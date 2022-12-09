@@ -1,0 +1,6 @@
+*.test.js
+*.html
+*.json
+*.md
+*.sql
+coverage/

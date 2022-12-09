@@ -1,0 +1,31 @@
+{
+    "extends": ["airbnb", "prettier"],
+    "env": {
+        "es2021": true,
+        "node": true,
+        "mocha": true
+    },
+    "plugins": ["mocha", "prettier"],
+    "parserOptions": {
+        "ecmaVersion": "latest"
+    },
+    "rules": {
+        "indent": ["error", 4, { "SwitchCase": 1 }],
+        "class-methods-use-this": "off",
+        "no-underscore-dangle": "off",
+        "max-len": ["error", { "code": 140 }],
+        "operator-linebreak": ["error", "after"],
+        "function-call-argument-newline": ["error", "never"],
+        "no-plusplus": "off",
+        "import/extensions": "always"
+    },
+    "overrides": [
+        {
+            "files": ["./tests/**"],
+            "rules": {
+                // TODO: Change all console.log on test files for a custom logger
+                "no-console": "off"
+            }
+        }
+    ]
+}
