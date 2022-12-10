@@ -4,3 +4,4 @@
 *.md
 *.sql
 coverage/
+dist/
