@@ -22,7 +22,6 @@ export { default as CountryToCodeMapping } from './lib/mappings/country_to_code.
 export { default as CountryNameToTwoLetterCode } from './lib/mappings/country_name_to_two_letter_code.json';
 export { default as UsStateNameToTwoLetterCode } from './lib/mappings/us_state_name_to_two_letter_code.json';
 
-export { default as handleRequest } from './lib/server/request-handler.js';
 export { default as Router } from './lib/server/router.js';
 
 export * as CommonSchema from './schema/common-schema.js';
