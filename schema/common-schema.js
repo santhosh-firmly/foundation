@@ -11,7 +11,10 @@ export const AddressInfo = Joi.object({
     country: Joi.string().trim().description('Country').required(),
     postal_code: Joi.string().trim().description('Postal code').required(),
     phone: Joi.string().trim().description('Phone').optional(),
-    email: Joi.string().email({ tlds: { allow: false } }).description('Email').optional(),
+    email: Joi.string()
+        .email({ tlds: { allow: false } })
+        .description('Email')
+        .optional(),
 });
 
 // TODO: Verify if we need this first_name and last_name fields on AddressInfo.
@@ -19,7 +22,10 @@ export const ShippingInfo = AddressInfo.keys({
     first_name: Joi.string().trim().description('First name').required(),
     last_name: Joi.string().trim().description('Last name').required(),
     phone: Joi.string().description('Phone').required(),
-    email: Joi.string().email({ tlds: { allow: false } }).description('Email').required(),
+    email: Joi.string()
+        .email({ tlds: { allow: false } })
+        .description('Email')
+        .required(),
 });
 
 export const CreditCard = Joi.object({

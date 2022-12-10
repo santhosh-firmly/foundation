@@ -18,11 +18,11 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
-        "got": "^12.5.2",
         "itty-router": "^2.6.6",
         "joi": "^17.6.3",
         "jose": "^4.11.1",
         "lodash": "^4.17.21",
+        "socks-proxy-agent": "^7.0.0",
         "tough-cookie": "^4.1.2",
         "uuid": "^9.0.0"
     },
@@ -46,8 +46,7 @@
         "nock": "^13.2.9",
         "prettier": "^2.7.1",
         "sinon": "^15.0.0",
-        "sinon-chai": "^3.7.0",
-        "socks-proxy-agent": "^7.0.0"
+        "sinon-chai": "^3.7.0"
     },
     "files": [
         "index.js",

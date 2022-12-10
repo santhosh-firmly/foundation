@@ -1,23 +1,43 @@
 {
     "extends": ["airbnb", "prettier"],
+    "globals": {
+        "process": true
+    },
     "env": {
         "es2021": true,
-        "node": true,
+        "worker": true,
         "mocha": true
     },
     "plugins": ["mocha", "prettier"],
     "parserOptions": {
         "ecmaVersion": "latest"
     },
+    "settings": {
+        "react": {
+            "version": "999.999.999"
+        }
+    },
     "rules": {
-        "indent": ["error", 4, { "SwitchCase": 1 }],
+        "indent": [
+            "error",
+            4,
+            {
+                "SwitchCase": 1
+            }
+        ],
         "class-methods-use-this": "off",
         "no-underscore-dangle": "off",
-        "max-len": ["error", { "code": 140 }],
+        "max-len": [
+            "error",
+            {
+                "code": 140
+            }
+        ],
         "operator-linebreak": ["error", "after"],
         "function-call-argument-newline": ["error", "never"],
         "no-plusplus": "off",
-        "import/extensions": "always"
+        "import/extensions": ["error", "always"],
+        "no-throw-literal": "off"
     },
     "overrides": [
         {

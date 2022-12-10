@@ -17,7 +17,7 @@ export { default as BaseObject } from './lib/base-object.js';
 // export { default as JwtVerify } from './lib/jwt-verify.js';
 export { default as SecretAccessor } from './lib/data-layer/secrets-accessor.js';
 
-export { default as Errors } from './lib/errors.json';
+export { default as Errors } from './lib/errors.js';
 export { default as CountryToCodeMapping } from './lib/mappings/country_to_code.json';
 export { default as CountryNameToTwoLetterCode } from './lib/mappings/country_name_to_two_letter_code.json';
 export { default as UsStateNameToTwoLetterCode } from './lib/mappings/us_state_name_to_two_letter_code.json';
