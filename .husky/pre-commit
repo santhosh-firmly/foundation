@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 . "$(dirname -- "$0")/_/husky.sh"
 
-npm outdated && \
-npx depcheck . && \
+npm outdated || (echo 'There are outdated libraries in the project. Please, update them before commiting with "npm update"'; exit 1)
+npx depcheck . || (echo 'There are unused libraries in the project. Please, remove them before committing'; exit 1)
 npm run lint-staged
