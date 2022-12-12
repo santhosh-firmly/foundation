@@ -15,12 +15,15 @@ export const AddressInfo = object({
     email: optional(email()),
 });
 
-export const ShippingInfo = assign(object({
-    first_name: trimmed(string()),
-    last_name: trimmed(string()),
-    phone: string(),
-    email: email(),
-}, AddressInfo),
+export const ShippingInfo = assign(
+    object(
+        {
+            first_name: trimmed(string()),
+            last_name: trimmed(string()),
+            phone: string(),
+            email: email(),
+        }, AddressInfo,
+    ),
 );
 
 export const CreditCard = object({
