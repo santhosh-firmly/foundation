@@ -187,7 +187,7 @@ function processRequest(route) {
             }
             return response;
         } catch (e) {
-            console.dir(e)
+            console.dir(e);
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!(e.error && e.description && e.code)) {
                 context.res = {
@@ -202,7 +202,7 @@ function processRequest(route) {
             }
             return formatResponse(context);
         }
-    }
+    };
 }
 
 export default class Router {

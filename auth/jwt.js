@@ -17,7 +17,8 @@ export async function sign(
     context,
     payload,
     expirationTime = context.env.ID_SERVICE_JWT_EXP || DEFAULT_JWT_EXP,
-    keyName = 'IdentityServiceSigningKey') {
+    keyName = 'IdentityServiceSigningKey',
+) {
     const alg = 'RS256';
     const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
