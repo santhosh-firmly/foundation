@@ -8,19 +8,19 @@ export function getBearerToken(headers) {
 
 export function getAuthorizationHeader(context) {
     try {
-        const { headers } = context;
+        const { headers } = context.req;
         return headers['x-firmly-authorization'] || getBearerToken(headers);
     } catch (e) {
         throw InvalidToken;
     }
 }
 
-export function getAzureADIssuer() {
-    return `https://sts.windows.net/${process.env.AZURE_TENANT_ID}/`;
+export function getAzureADIssuer(context) {
+    return `https://sts.windows.net/${context.env.AZURE_TENANT_ID}/`;
 }
 
-export function getIdentityServiceIssuer() {
-    return process.env.ID_SERVICE_ISS_URI;
+export function getIdentityServiceIssuer(context) {
+    return context.env.ID_SERVICE_ISS_URI;
 }
 
 export function getIssuerFromUnverifiedClaims(token) {

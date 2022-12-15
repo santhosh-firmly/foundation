@@ -1,7 +1,6 @@
 {
     "extends": ["airbnb", "prettier"],
     "globals": {
-        "process": true,
         "crypto": true
     },
     "env": {
@@ -40,14 +39,5 @@
         "import/extensions": ["error", "always"],
         "no-throw-literal": "off",
         "comma-dangle": ["error", "always-multiline"]
-    },
-    "overrides": [
-        {
-            "files": ["./tests/**"],
-            "rules": {
-                // TODO: Change all console.log on test files for a custom logger
-                "no-console": "off"
-            }
-        }
-    ]
+    }
 }

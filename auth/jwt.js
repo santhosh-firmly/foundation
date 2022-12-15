@@ -13,12 +13,15 @@ function _wrapError(e) {
     };
 }
 
-export async function sign(payload, expirationTime = process.env.ID_SERVICE_JWT_EXP || DEFAULT_JWT_EXP, testKeyName = null) {
-    const keyName = testKeyName || 'IdentityServiceSigningKey';
+export async function sign(
+    context,
+    payload,
+    expirationTime = context.env.ID_SERVICE_JWT_EXP || DEFAULT_JWT_EXP,
+    keyName = 'IdentityServiceSigningKey') {
     const alg = 'RS256';
-    const pkcs8 = process.env[`SECRET_${keyName}`];
+    const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
-    const version = process.env[`SECRET_${keyName}_version`];
+    const version = context.env[`SECRET_${keyName}_version`];
     const result = await new SignJWT(payload)
         .setProtectedHeader({ alg, kid: version })
         .setIssuedAt()
@@ -51,17 +54,17 @@ export function getClaims(jwt) {
     }
 }
 
-export async function verifyAdToken(adToken, audience, v2 = false) {
+export async function verifyAdToken(context, adToken, audience, v2 = false) {
     const jwks = createRemoteJWKSet(
         new URL(
             v2 ? 'https://login.microsoftonline.com/common/discovery/v2.0/keys' : 'https://login.microsoftonline.com/common/discovery/keys',
         ),
     );
-    return verify(adToken, jwks, { issuer: getAzureADIssuer(), audience });
+    return verify(adToken, jwks, { issuer: getAzureADIssuer(context), audience });
 }
 
-export async function verifyIdentityServiceToken(jwt, audience) {
-    const issuer = getIdentityServiceIssuer();
-    const jwks = createRemoteJWKSet(new URL(process.env.ID_SERVICE_JWK_URI));
+export async function verifyIdentityServiceToken(context, jwt, audience) {
+    const issuer = getIdentityServiceIssuer(context);
+    const jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
     return verify(jwt, jwks, { issuer, audience });
 }
