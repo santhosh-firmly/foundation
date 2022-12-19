@@ -1,5 +1,5 @@
-import { assign, enums, defaulted, object, array, string, number, integer, min, max, boolean, trimmed, optional } from 'superstruct';
-import { email, isoDate, uuid, uri } from './common.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed } from 'superstruct';
+import { email, isoDate, uri, uuid } from './common.js';
 
 export const AddressInfo = object({
     first_name: optional(trimmed(string())),
@@ -16,14 +16,12 @@ export const AddressInfo = object({
 });
 
 export const ShippingInfo = assign(
-    object(
-        {
-            first_name: trimmed(string()),
-            last_name: trimmed(string()),
-            phone: string(),
-            email: email(),
-        }, AddressInfo,
-    ),
+    object({
+        first_name: trimmed(string()),
+        last_name: trimmed(string()),
+        phone: string(),
+        email: email(),
+    }), AddressInfo,
 );
 
 export const CreditCard = object({
@@ -143,13 +141,15 @@ export const ShippingMethod = object({
 
 export const ShippingMethodCollection = array(ShippingMethod);
 
-export const ShippingMethodLineItem = ShippingMethod.keys({
-    // letting optional due to meta implementation
-    // TO-DO: Wait for PM analysis
-    line_item_id: optional(LineItemId),
-    applicable_line_items: optional(array(LineItemId)),
-    platform_line_item_id: optional(PlatformLineItemId),
-});
+export const ShippingMethodLineItem = assign(
+    object({
+        // letting optional due to meta implementation
+        // TO-DO: Wait for PM analysis
+        line_item_id: optional(LineItemId),
+        applicable_line_items: optional(array(LineItemId)),
+        platform_line_item_id: optional(PlatformLineItemId),
+    }), ShippingMethod,
+);
 
 export const PaymentSummary = object({
     payment_type: defaulted(enums(['AurusPay', 'CreditCard', 'PayPal']), () => 'CreditCard'),

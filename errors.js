@@ -82,6 +82,12 @@ export const CountryNotSupported = {
     description: "We don't currently support this country/region. Enter a new address and try again.",
 };
 
+export const OperationNotSupported = {
+    code: 412,
+    error: 'OperationNotSupported',
+    description: 'This operation is not supported for this store.',
+};
+
 export const InvalidState = {
     code: 400,
     error: 'InvalidState',
