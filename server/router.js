@@ -1,7 +1,8 @@
 /* eslint-disable no-console */
 /* eslint-disable no-restricted-syntax */
 import { Router as IttyRouter } from 'itty-router';
-import { Unexpected } from '../errors.js';
+import { create } from 'superstruct';
+import { RouteNotFound, Unexpected } from '../errors.js';
 
 async function parseRequestBody(request) {
     try {
@@ -75,17 +76,17 @@ async function formatResponse(context) {
     return new Response(body, { status: res.status, headers });
 }
 
-function validateSchema(schema, value, errorType, errorDescription = errorType) {
-    const [errors, validatedOutput] = schema.validate(value);
-    if (errors) {
+function validateSchema(schema, value, errorType) {
+    try {
+        return create(value, schema);
+    } catch (e) {
         throw {
             code: 400,
             error: errorType,
-            description: errorDescription,
-            details: errors,
+            description: e.message,
+            details: e,
         };
     }
-    return validatedOutput;
 }
 
 function validateInput(context, schema) {
@@ -141,23 +142,24 @@ function validateOutput(context, schema, returnValue) {
 async function getFromCache(context, alwaysCache) {
     if (alwaysCache) {
         const cache = caches.default;
-        const matchedResponse = cache.match(context.request);
+        const matchedResponse = await cache.match(context.request);
         if (matchedResponse) {
-            context.res.headers['x-firmly-cache'] = 'HIT';
-            return matchedResponse;
+            const newResponse = new Response(matchedResponse.body, matchedResponse);
+            newResponse.headers.set('x-firmly-cache', 'HIT');
+            return newResponse;
         }
 
         context.res.headers['x-firmly-cache'] = 'MISS';
-        context.res.headers['Cache-Control'] = `s-maxage: ${alwaysCache}`;
+        context.res.headers['Cache-Control'] = `s-maxage=${alwaysCache}`;
     }
 
     return null;
 }
 
-async function saveToCache(alwaysCache, request, response) {
+async function saveToCache(context, alwaysCache, request, response) {
     if (alwaysCache) {
         const cache = caches.default;
-        context.waitUntil(cache.put(request, response));
+        context.ctx.waitUntil(cache.put(request, response.clone()));
     }
 }
 
@@ -169,25 +171,23 @@ function replySuccess(context, result, statusCode, headers = {}) {
     };
 }
 
-function processRequest(route) {
+function processRequest(route, handler) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx);
         try {
             let response = await getFromCache(context, route.alwaysCache);
             if (!response) {
-                if (route.auth) {
-                    await route.auth(context);
-                }
+                await route?.auth?.(context);
                 await validateInput(context, route.schema?.input);
-                const returnValue = await route.handler(context);
-                replySuccess(context, returnValue);
-                validateOutput(context, route.schema?.output, returnValue);
-                response = formatResponse(context);
-                saveToCache(route.cache, context.request, response);
+                const returnValue = await handler(context);
+                await replySuccess(context, returnValue);
+                await validateOutput(context, route.schema?.output, returnValue);
+                response = await formatResponse(context);
+                await saveToCache(context, route.alwaysCache, context.request, response);
             }
             return response;
         } catch (e) {
-            console.dir(e);
+            console.log(e);
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!(e.error && e.description && e.code)) {
                 context.res = {
@@ -220,12 +220,10 @@ export default class Router {
         this.router.all('*', (context) => {
             context.res = {
                 status: 404,
-                body: {
-                    code: 404,
-                    error: 'NotFound',
-                    description: 'This route was not found in this server.',
-                },
+                body: RouteNotFound,
             };
+
+            return formatResponse(context);
         });
     }
 

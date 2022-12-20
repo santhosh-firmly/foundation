@@ -160,6 +160,12 @@ export const CartNotFound = {
     description: 'Cart was not found.',
 };
 
+export const DomainNotFound = {
+    code: 404,
+    error: 'DomainNotFound',
+    description: 'This domain was not found in firmly servers.',
+};
+
 export const InvalidShippingInfo = {
     code: 400,
     error: 'InvalidShippingInfo',
@@ -206,4 +212,10 @@ export const BadRequest = {
     code: 400,
     error: 'BadRequest',
     description: 'Request Syntax is not correct.',
+};
+
+export const RouteNotFound = {
+    code: 404,
+    error: 'RouteNotFound',
+    description: 'This route was not found in this server.',
 };

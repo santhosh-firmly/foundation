@@ -143,8 +143,6 @@ export const ShippingMethodCollection = array(ShippingMethod);
 
 export const ShippingMethodLineItem = assign(
     object({
-        // letting optional due to meta implementation
-        // TO-DO: Wait for PM analysis
         line_item_id: optional(LineItemId),
         applicable_line_items: optional(array(LineItemId)),
         platform_line_item_id: optional(PlatformLineItemId),
