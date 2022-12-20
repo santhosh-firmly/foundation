@@ -20,7 +20,6 @@
     "license": "ISC",
     "dependencies": {
         "itty-router": "^3.0.8",
-        "joi": "^17.6.3",
         "jose": "^4.11.1",
         "superstruct": "^1.0.3"
     },
