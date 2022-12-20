@@ -4,6 +4,8 @@ import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
 import { RouteNotFound, Unexpected } from '../errors.js';
 
+let totalRequests = 0;
+
 async function parseRequestBody(request) {
     try {
         const { headers } = request;
@@ -67,7 +69,11 @@ async function formatResponse(context) {
     let headers;
     if (typeof res.body === 'object') {
         body = JSON.stringify(res.body);
-        headers = { 'content-type': 'application/json;charset=UTF-8', ...res.headers };
+        headers = {
+            'content-type': 'application/json;charset=UTF-8',
+            'x-firmly-count': totalRequests,
+            ...res.headers,
+        };
     } else {
         body = res.body;
         headers = res.headers;
@@ -173,6 +179,7 @@ function replySuccess(context, result, statusCode, headers = {}) {
 
 function processRequest(route, handler) {
     return async (request, env, ctx) => {
+        totalRequests++;
         const context = await createContext(request, env, ctx);
         try {
             let response = await getFromCache(context, route.alwaysCache);
@@ -211,20 +218,26 @@ export default class Router {
     }
 
     registerRoutes(routes) {
-        for (const route of routes) {
-            for (const method of route.methods) {
-                this.router[method](route.path, processRequest(route, route.handler));
+        if (this.router.routes.length === 0) {
+            for (const route of routes) {
+                for (const method of route.methods) {
+                    this.router[method](route.path, processRequest(route, route.handler));
+                }
             }
+
+            this.router.all('*', (context) => {
+                context.res = {
+                    status: 404,
+                    body: RouteNotFound,
+                };
+
+                return formatResponse(context);
+            });
         }
+    }
 
-        this.router.all('*', (context) => {
-            context.res = {
-                status: 404,
-                body: RouteNotFound,
-            };
-
-            return formatResponse(context);
-        });
+    getRoutes() {
+        return this.router.routes.slice(0, -1);
     }
 
     async handle(request, env, ctx) {
