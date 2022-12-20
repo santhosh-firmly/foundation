@@ -213,7 +213,7 @@ export default class Router {
     registerRoutes(routes) {
         for (const route of routes) {
             for (const method of route.methods) {
-                this.router[method](route.path, processRequest(route));
+                this.router[method](route.path, processRequest(route, route.handler));
             }
         }
 
