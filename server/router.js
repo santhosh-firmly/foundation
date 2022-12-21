@@ -69,7 +69,7 @@ function processRequest(route, handler) {
         const context = await createContext(request, env, ctx);
         try {
             await route?.auth?.(context);
-            const response = cacheWrapper(context, route, async () => {
+            const response = cacheWrapper(context, route.cacheTtl, async () => {
                 await validateInput(context, route.schema?.input);
                 const returnValue = await handler(context);
                 await replySuccess(context, returnValue);
