@@ -219,3 +219,9 @@ export const RouteNotFound = {
     error: 'RouteNotFound',
     description: 'This route was not found in this server.',
 };
+
+export const CannotTransferSession = {
+    code: 409,
+    error: 'CannotTransferSession',
+    description: 'Required information to perform session transfer is not available.',
+};
