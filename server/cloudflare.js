@@ -44,10 +44,20 @@ export async function createContext(request, env, ctx) {
     return {
         request,
         req: {
-            body: await parseRequestBody(request),
+            get body() {
+                // This IFFE is needed to have an async getter
+                return (async () => {
+                    this.body = await parseRequestBody(request);
+                    return this.body;
+                })();
+            },
             params: request.params || {},
             query: request.query || {},
-            headers: Object.fromEntries(request.headers),
+            headers: new Proxy(
+                {}, {
+                    get: (_, headerName) => request.headers.get(headerName),
+                },
+            ),
         },
         res: {
             headers: {},
