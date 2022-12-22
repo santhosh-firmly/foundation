@@ -43,6 +43,7 @@
         "/auth",
         "/mappings",
         "/schema",
-        "/server"
+        "/server",
+        "/utils"
     ]
 }
