@@ -1,8 +1,15 @@
+import { filterObjectBy } from '../utils/dash.js';
+
 let totalRequests = 0;
 
 export async function parseRequestBody(request) {
     try {
         const { headers } = request;
+        const contentLength = headers.get('content-length') || 0;
+        if (!contentLength) {
+            return null;
+        }
+
         const contentType = headers.get('content-type') || '';
 
         if (contentType.startsWith('application/json')) {
@@ -32,6 +39,7 @@ export async function parseRequestBody(request) {
         // TODO: Throw unsupported content type error.
         return await request.text();
     } catch (e) {
+        console.log(e);
         throw {
             code: 422,
             error: 'InvalidInputBody',
@@ -40,7 +48,7 @@ export async function parseRequestBody(request) {
     }
 }
 
-export async function createContext(request, env, ctx) {
+export async function createContext(request, env, ctx, appVersion) {
     return {
         request,
         req: {
@@ -67,23 +75,25 @@ export async function createContext(request, env, ctx) {
         },
         env,
         ctx,
+        appVersion,
     };
 }
 
 export async function formatResponse(context) {
     const { res } = context;
     let body;
-    let headers;
+    const headers = filterObjectBy({
+        'x-firmly-count': totalRequests++,
+        'x-firmly-version': context.appVersion,
+        'x-firmly-cache': context.cacheResult,
+        ...res.headers,
+    });
+
     if (typeof res.body === 'object') {
         body = JSON.stringify(res.body);
-        headers = {
-            'content-type': 'application/json;charset=UTF-8',
-            'x-firmly-count': totalRequests++,
-            ...res.headers,
-        };
+        headers['content-type'] = 'application/json;charset=UTF-8';
     } else {
         body = res.body;
-        headers = res.headers;
     }
 
     return new Response(body, { status: res.status, headers });
@@ -94,12 +104,12 @@ export async function getFromCache(context, cacheTtl) {
         const cache = caches.default;
         const matchedResponse = await cache.match(context.request);
         if (matchedResponse) {
-            const newResponse = new Response(matchedResponse.body, matchedResponse);
-            newResponse.headers.set('x-firmly-cache', 'HIT');
-            return newResponse;
+            const response = new Response(matchedResponse.body, matchedResponse);
+            response.headers.set('x-firmly-count', totalRequests++);
+            return response;
         }
 
-        context.res.headers['x-firmly-cache'] = 'MISS';
+        context.cacheResult = 'MISS';
         context.res.headers['Cache-Control'] = `s-maxage=${cacheTtl}`;
     }
 
@@ -109,6 +119,10 @@ export async function getFromCache(context, cacheTtl) {
 export async function saveToCache(context, cacheTtl, request, response) {
     if (cacheTtl) {
         const cache = caches.default;
-        context.ctx.waitUntil(cache.put(request, response.clone()));
+        const responseToCache = response.clone();
+        // const responseToCache = new Response(response.body, response);
+        // Cache this response with HIT in the header for when it is served from cache
+        responseToCache.headers.set('x-firmly-cache', 'HIT');
+        context.ctx.waitUntil(cache.put(request, responseToCache));
     }
 }

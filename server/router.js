@@ -64,9 +64,9 @@ function replySuccess(context, result, statusCode, headers = {}) {
     };
 }
 
-function processRequest(route, handler) {
+function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
-        const context = await createContext(request, env, ctx);
+        const context = await createContext(request, env, ctx, appVersion);
         try {
             await route?.auth?.(context);
             const response = cacheWrapper(context, route.cacheTtl, async () => {
@@ -97,8 +97,9 @@ function processRequest(route, handler) {
 }
 
 export default class Router {
-    constructor() {
+    constructor(appVersion) {
         this.router = IttyRouter();
+        this.appVersion = appVersion;
     }
 
     registerRoutes(routes) {
@@ -106,7 +107,7 @@ export default class Router {
         if (this.router.routes.length === 0) {
             for (const route of routes) {
                 for (const method of route.methods) {
-                    this.router[method](route.path, processRequest(route, route.handler));
+                    this.router[method](route.path, processRequest(route, route.handler, this.appVersion));
                 }
             }
 
