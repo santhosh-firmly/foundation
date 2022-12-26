@@ -6,7 +6,7 @@
     "env": {
         "es2021": true,
         "worker": true,
-        "mocha": true
+        "jest": true
     },
     "plugins": ["mocha", "prettier"],
     "parserOptions": {

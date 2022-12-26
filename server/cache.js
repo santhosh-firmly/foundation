@@ -1,4 +1,4 @@
-import { getFromCache, saveToCache } from './cloudflare.js';
+import { getFromCache, saveToCache } from '../platforms/cloudflare/router.js';
 
 export default async function cacheWrapper(context, cacheTtl, supplier) {
     if (!cacheTtl) {

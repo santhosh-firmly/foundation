@@ -3,7 +3,7 @@ import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
 import cacheWrapper from './cache.js';
 import { RouteNotFound, Unexpected } from '../errors.js';
-import { createContext, formatResponse } from './cloudflare.js';
+import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 
 function validateSchema(schema, value, errorType, logOnly = false) {
     try {
@@ -120,10 +120,6 @@ export default class Router {
                 return formatResponse(context);
             });
         }
-    }
-
-    getRoutes() {
-        return this.router.routes.slice(0, -1); // Do not return the catch all 404 route.
     }
 
     async handle(request, env, ctx) {

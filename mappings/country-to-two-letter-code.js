@@ -2,7 +2,7 @@ const mapping = {
     'United States': 'US',
 };
 
-const reverseMapping = mapping.reduce((acc, name) => {
+const reverseMapping = Object.keys(mapping).reduce((acc, name) => {
     acc[mapping[name]] = name;
     return acc;
 }, {});

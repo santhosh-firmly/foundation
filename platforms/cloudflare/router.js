@@ -1,4 +1,4 @@
-import { filterObjectBy } from '../utils/dash.js';
+import { filterObjectBy } from '../../utils/dash.js';
 
 let totalRequests = 0;
 
@@ -83,9 +83,10 @@ export async function formatResponse(context) {
     const { res } = context;
     let body;
     const headers = filterObjectBy({
-        'x-firmly-count': totalRequests++,
+        'x-firmly-count': ++totalRequests,
         'x-firmly-version': context.appVersion,
         'x-firmly-cache': context.cacheResult,
+        Vary: 'Accept-Encoding',
         ...res.headers,
     });
 
@@ -102,11 +103,12 @@ export async function formatResponse(context) {
 export async function getFromCache(context, cacheTtl) {
     if (cacheTtl) {
         const cache = caches.default;
-        const matchedResponse = await cache.match(context.request);
+        let matchedResponse = await cache.match(context.request);
         if (matchedResponse) {
-            const response = new Response(matchedResponse.body, matchedResponse);
-            response.headers.set('x-firmly-count', totalRequests++);
-            return response;
+            matchedResponse = new Response(matchedResponse.body, matchedResponse);
+            matchedResponse.headers.set('x-firmly-count', ++totalRequests);
+            matchedResponse.headers.delete('cf-cache-status');
+            return matchedResponse;
         }
 
         context.cacheResult = 'MISS';
