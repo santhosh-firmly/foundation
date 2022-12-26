@@ -48,6 +48,7 @@
         "/mappings",
         "/schema",
         "/server",
-        "/utils"
+        "/utils",
+        "/platforms"
     ]
 }
