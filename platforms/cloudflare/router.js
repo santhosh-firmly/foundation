@@ -1,6 +1,5 @@
 import { filterObjectBy } from '../../utils/dash.js';
-
-let totalRequests = 0;
+import { incrementAndGetTotalRequests } from './common.js';
 
 export async function parseRequestBody(request) {
     try {
@@ -83,7 +82,7 @@ export async function formatResponse(context) {
     const { res } = context;
     let body;
     const headers = filterObjectBy({
-        'x-firmly-count': ++totalRequests,
+        'x-firmly-count': incrementAndGetTotalRequests(),
         'x-firmly-version': context.appVersion,
         'x-firmly-cache': context.cacheResult,
         Vary: 'Accept-Encoding',
@@ -98,33 +97,4 @@ export async function formatResponse(context) {
     }
 
     return new Response(body, { status: res.status, headers });
-}
-
-export async function getFromCache(context, cacheTtl) {
-    if (cacheTtl) {
-        const cache = caches.default;
-        let matchedResponse = await cache.match(context.request);
-        if (matchedResponse) {
-            matchedResponse = new Response(matchedResponse.body, matchedResponse);
-            matchedResponse.headers.set('x-firmly-count', ++totalRequests);
-            matchedResponse.headers.delete('cf-cache-status');
-            return matchedResponse;
-        }
-
-        context.cacheResult = 'MISS';
-        context.res.headers['Cache-Control'] = `s-maxage=${cacheTtl}`;
-    }
-
-    return null;
-}
-
-export async function saveToCache(context, cacheTtl, request, response) {
-    if (cacheTtl) {
-        const cache = caches.default;
-        const responseToCache = response.clone();
-        // const responseToCache = new Response(response.body, response);
-        // Cache this response with HIT in the header for when it is served from cache
-        responseToCache.headers.set('x-firmly-cache', 'HIT');
-        context.ctx.waitUntil(cache.put(request, responseToCache));
-    }
 }

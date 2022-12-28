@@ -57,15 +57,15 @@ const reverseMapping = Object.keys(mapping).reduce((acc, name) => {
     return acc;
 }, {});
 
-export function codeToStateName(code) {
+export function getStateName(code) {
     if (code && code.length > 2 && Object.keys(mapping).indexOf(code) >= 0) {
         return code;
     }
     return reverseMapping[code];
 }
 
-export function nameToStateCode(name) {
-    if (name && name.length === 2) {
+export function getStateCode(name) {
+    if (name && name.length === 2 && Object.keys(reverseMapping).indexOf(name) >= 0) {
         return name;
     }
     return mapping[name];

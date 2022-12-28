@@ -61,7 +61,7 @@ export default function createContextMock() {
             SECRET_IdentityServiceSigningKey_version: '1234567890',
             ID_SERVICE_JWK_URI: 'https://keyissues.firmly.ai/key',
             ID_SERVICE_ISS_URI: 'https://keyissues.firmly.ai',
-            AZURE_TENANT_ID: '12345',
+            AZURE_TENANT_ID: '98186320-48ac-4b11-b1af-9f6b0b140a45',
         },
     };
 }

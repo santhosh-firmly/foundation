@@ -20,7 +20,7 @@ export default {
     collectCoverage: true,
 
     // An array of glob patterns indicating a set of files for which coverage information should be collected
-    collectCoverageFrom: ['auth/*', 'schema/*', 'server/*', 'mappings/*'],
+    collectCoverageFrom: ['auth/**', 'schema/**', 'server/**', 'mappings/**', 'platforms/**', 'utils/**'],
 
     // The directory where Jest should output its coverage files
     coverageDirectory: 'coverage',
@@ -30,9 +30,6 @@ export default {
 
     // Indicates which provider should be used to instrument code for coverage
     coverageProvider: 'v8',
-
-    setupFilesAfterEnv: ['jest-allure/dist/setup'],
-    testRunner: 'jest-jasmine2',
 
     // A list of reporter names that Jest uses when writing coverage reports
     coverageReporters: [
@@ -112,10 +109,10 @@ export default {
     // reporters: undefined,
 
     // Automatically reset mock state before every test
-    // resetMocks: false,
+    resetMocks: true,
 
     // Reset the module registry before running each individual test
-    // resetModules: false,
+    resetModules: true,
 
     // A path to a custom resolver
     // resolver: undefined,
@@ -138,7 +135,7 @@ export default {
     // setupFiles: [],
 
     // A list of paths to modules that run some code to configure or set up the testing framework before each test
-    // setupFilesAfterEnv: [],
+    setupFilesAfterEnv: ['jest-allure/dist/setup', './tests/setup-each.js'],
 
     // The number of seconds after which a test is considered as slow and reported as such in the results.
     // slowTestThreshold: 5,
@@ -147,7 +144,7 @@ export default {
     // snapshotSerializers: [],
 
     // The test environment that will be used for testing
-    // testEnvironment: "jest-environment-node",
+    // testEnvironment: "miniflare",
 
     // Options that will be passed to the testEnvironment
     // testEnvironmentOptions: {},
@@ -173,7 +170,7 @@ export default {
     // testResultsProcessor: undefined,
 
     // This option allows use of a custom test runner
-    // testRunner: "jest-circus/runner",
+    testRunner: 'jest-jasmine2',
 
     // A map from regular expressions to paths to transformers
     transform: {},

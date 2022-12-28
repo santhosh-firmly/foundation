@@ -1,15 +1,22 @@
 import { InvalidToken, Unauthorized } from '../errors.js';
 
 export function getBearerToken(headers) {
-    const authHeader = headers.Authorization || headers.authorization;
-    const parts = authHeader.split(' ');
-    return parts[1];
+    const authHeader = headers.authorization;
+    if (authHeader) {
+        const [scope, token] = authHeader.split(' ');
+        return scope.toLowerCase() === 'bearer' ? token : null;
+    }
+    return null;
 }
 
 export function getAuthorizationHeader(context) {
     try {
         const { headers } = context.req;
-        return headers['x-firmly-authorization'] || getBearerToken(headers);
+        const token = headers['x-firmly-authorization'] || getBearerToken(headers);
+        if (!token) {
+            throw InvalidToken;
+        }
+        return token;
     } catch (e) {
         throw InvalidToken;
     }

@@ -1,9 +1,8 @@
 import { jest } from '@jest/globals';
+import * as originaljose from 'jose';
 import { importSPKI } from 'jose';
-import { getClaims, sign, verify, verifyAdToken, verifyIdentityServiceToken } from '../../auth/jwt.js';
-import nock from 'nock';
+import { getClaims, sign, verify } from '../../auth/jwt.js';
 
-import * as jwtModule from '../../auth/jwt.js';
 import createContextMock from '../mocks/context.js';
 
 jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
@@ -52,7 +51,7 @@ const expiredJwt =
 
 const malformedJwt = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMzQ1Njc4OTAifQ';
 
-describe('jwt', () => {
+describe('JWT Utils', () => {
     describe('sign', () => {
         it('should correctly sign the JWT using the provided private key', async () => {
             const context = createContextMock();
@@ -134,19 +133,52 @@ describe('jwt', () => {
         });
     });
 
+    // TODO Mock the JWT verification logic for testing.
     describe('verifyAdToken', () => {
-        it.skip('should correctly verify a MS issued token', async () => {
+        it('should correctly verify a MS issued token', async () => {
             const context = createContextMock();
-            const result = await verifyAdToken(context, 'adToken', 'audience', false);
-            console.log(result);
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createRemoteJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyAdToken(context, 'jwt', 'audience', false);
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://login.microsoftonline.com/common/discovery/keys'));
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
+                audience: 'audience',
+                issuer: 'https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/',
+            });
         });
     });
 
     describe('verifyIdentityServiceToken', () => {
-        it.skip('should correctly retrieve the identity service key', async () => {
+        it('should correctly retrieve the identity service key', async () => {
             const context = createContextMock();
-            console.log(context.env.ID_SERVICE_JWK_URI);
-            await verifyIdentityServiceToken(context, 'jwt', 'audience');
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createRemoteJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://keyissues.firmly.ai/key'));
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
+                audience: 'audience',
+                issuer: 'https://keyissues.firmly.ai',
+            });
         });
     });
 });

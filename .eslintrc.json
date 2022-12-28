@@ -39,6 +39,7 @@
         "import/extensions": ["error", "always"],
         "no-throw-literal": "off",
         "comma-dangle": ["error", "always-multiline"],
-        "no-restricted-syntax": "off"
+        "no-restricted-syntax": "off",
+        "import/prefer-default-export": "off"
     }
 }

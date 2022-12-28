@@ -1,7 +1,6 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
-import cacheWrapper from './cache.js';
 import { RouteNotFound, Unexpected } from '../errors.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 
@@ -9,21 +8,20 @@ function validateSchema(schema, value, errorType, logOnly = false) {
     try {
         return create(value, schema);
     } catch (e) {
-        if (!logOnly) {
-            throw {
-                code: 400,
-                error: errorType,
-                description: e.message,
-                details: e,
-            };
-        }
-
         console.error('validateSchema', {
             message: 'API response schema error',
             error: errorType,
             description: e.description,
             details: e,
         });
+
+        if (!logOnly) {
+            throw {
+                code: 400,
+                error: errorType,
+                description: e.message,
+            };
+        }
 
         return value;
     }
@@ -51,7 +49,7 @@ function validateOutput(context, schema, value) {
     if (schema) {
         const { res } = context;
         if (value && schema.body) {
-            res.body = validateSchema(schema.body, value, 'InvalidReturnValue', true);
+            res.body = validateSchema(schema.body, value, 'InvalidReturnValue', !context.env?.VALIDATE_OUTPUT_SCHEMA);
         }
     }
 }
@@ -68,15 +66,18 @@ function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
         try {
+            // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
-            const response = cacheWrapper(context, route.cacheTtl, async () => {
-                await validateInput(context, route.schema?.input);
+
+            // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
+            const cacheWrapper = route?.cacheStrategy || ((c, supplier) => supplier());
+            return await cacheWrapper(context, async () => {
+                validateInput(context, route.schema?.input);
                 const returnValue = await handler(context);
-                await replySuccess(context, returnValue);
-                await validateOutput(context, route.schema?.output, returnValue);
+                replySuccess(context, returnValue);
+                validateOutput(context, route.schema?.output, returnValue);
                 return formatResponse(context);
             });
-            return response;
         } catch (e) {
             console.log(e);
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
@@ -123,17 +124,6 @@ export default class Router {
     }
 
     async handle(request, env, ctx) {
-        try {
-            return await this.router.handle(request, env, ctx);
-        } catch (err) {
-            let body;
-            // TODO: Remove this in order to not expose the internal errors.
-            if (err instanceof Error) {
-                body = JSON.stringify(err, Object.getOwnPropertyNames(err));
-            } else {
-                body = JSON.stringify(err);
-            }
-            return new Response(body, { status: err.code || 500, headers: { 'content-type': 'application/json;charset=UTF-8' } });
-        }
+        return this.router.handle(request, env, ctx);
     }
 }

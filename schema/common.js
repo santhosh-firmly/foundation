@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import { define } from 'superstruct';
+import { define } from './definitions.js';
 
 export function uuid() {
     const v4Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-[4][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
