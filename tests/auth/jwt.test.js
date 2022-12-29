@@ -159,7 +159,7 @@ describe('JWT Utils', () => {
     });
 
     describe('verifyIdentityServiceToken', () => {
-        it('should correctly retrieve the identity service key', async () => {
+        it('should correctly retrieve the identity service key through HTTP call', async () => {
             const context = createContextMock();
             const jwkProviderMock = jest.fn();
             const joseMock = {
@@ -174,6 +174,74 @@ describe('JWT Utils', () => {
             await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://keyissues.firmly.ai/key'));
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
+                audience: 'audience',
+                issuer: 'https://keyissues.firmly.ai',
+            });
+        });
+
+        it('should correctly retrieve the identity service key through service binding (Not Cached)', async () => {
+            const context = createContextMock();
+            context.env.identity = {
+                fetch: jest.fn().mockReturnValue(new Response('{ "data": "keyDetails" }')),
+            };
+            context.ctx = {
+                waitUntil: jest.fn(),
+            };
+
+            const cacheMatchSpy = jest.spyOn(global.caches.default, 'match');
+            const cachePutSpy = jest.spyOn(global.caches.default, 'put');
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createLocalJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
+            expect(cacheMatchSpy).toHaveBeenCalled();
+            expect(cachePutSpy).toHaveBeenCalled();
+            expect(context.ctx.waitUntil).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
+                audience: 'audience',
+                issuer: 'https://keyissues.firmly.ai',
+            });
+        });
+
+        it('should correctly retrieve the identity service key through service binding (Cached)', async () => {
+            const context = createContextMock();
+            context.env.identity = {
+                fetch: jest.fn(),
+            };
+            context.ctx = {
+                waitUntil: jest.fn(),
+            };
+
+            const cacheMatchSpy = jest.spyOn(global.caches.default, 'match').mockReturnValue(new Response('{ "data": "keyDetails" }'));
+            const cachePutSpy = jest.spyOn(global.caches.default, 'put');
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createLocalJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
+            expect(cacheMatchSpy).toHaveBeenCalled();
+            expect(cachePutSpy).not.toHaveBeenCalled();
+            expect(context.ctx.waitUntil).not.toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
                 audience: 'audience',
