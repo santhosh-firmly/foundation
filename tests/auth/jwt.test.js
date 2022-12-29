@@ -53,7 +53,7 @@ const malformedJwt = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMzQ1Njc4OTAifQ';
 
 describe('JWT Utils', () => {
     describe('sign', () => {
-        it('should correctly sign the JWT using the provided private key', async () => {
+        it.concurrent('should correctly sign the JWT using the provided private key', async () => {
             const context = createContextMock();
             const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
             const verifiedJwt = await verify(signedJwt, pubKey);
@@ -62,7 +62,7 @@ describe('JWT Utils', () => {
     });
 
     describe('verify', () => {
-        it('should throw error if the keys do not match', async () => {
+        it.concurrent('should throw error if the keys do not match', async () => {
             const context = createContextMock();
             const signedJwt = await sign(context, jwtPayload);
             await expect(verify(signedJwt, invalidPubKey)).rejects.toEqual({
@@ -72,7 +72,7 @@ describe('JWT Utils', () => {
             });
         });
 
-        it('should throw error if the JWT is expired', async () => {
+        it.concurrent('should throw error if the JWT is expired', async () => {
             await expect(verify(expiredJwt, pubKey)).rejects.toEqual({
                 code: 401,
                 description: 'JWTExpired: "exp" claim timestamp check failed',
@@ -80,7 +80,7 @@ describe('JWT Utils', () => {
             });
         });
 
-        it('should throw error if the audience does not match', async () => {
+        it.concurrent('should throw error if the audience does not match', async () => {
             const context = createContextMock();
             const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
             await expect(verify(signedJwt, pubKey, { audience: 'ad65fc44-3cd6-4210-b940-22a7a467c7f8' })).rejects.toEqual({
@@ -90,7 +90,7 @@ describe('JWT Utils', () => {
             });
         });
 
-        it('should throw error if the expected issuer does not match', async () => {
+        it.concurrent('should throw error if the expected issuer does not match', async () => {
             const context = createContextMock();
             const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
             await expect(verify(signedJwt, pubKey, { issuer: 'invalid.issuer' })).rejects.toEqual({
@@ -102,7 +102,7 @@ describe('JWT Utils', () => {
     });
 
     describe('getClaims', () => {
-        it('should correct retrieve the JWT claims', async () => {
+        it.concurrent('should correct retrieve the JWT claims', async () => {
             const claims = getClaims(expiredJwt);
             expect(claims).toEqual({
                 aio: 'E2ZgYFDvF0wuVnj76/m0EEYe0+B7AA==',
@@ -124,7 +124,7 @@ describe('JWT Utils', () => {
             });
         });
 
-        it('should throw error if a malformed token is provided', async () => {
+        it.concurrent('should throw error if a malformed token is provided', async () => {
             await expect(async () => getClaims(malformedJwt)).rejects.toEqual({
                 code: 400,
                 description: 'Jwt token is invalid',

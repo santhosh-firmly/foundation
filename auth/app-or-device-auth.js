@@ -12,12 +12,12 @@ export default async function appOrDeviceAuth(context) {
     const jwt = getAuthorizationHeader(context);
     switch (getIssuerFromUnverifiedClaims(jwt)) {
         case getAzureADIssuer(context):
-            context.app_claims = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
-            assertClaims(context.app_claims, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
+            context.authInfo = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
+            assertClaims(context.authInfo, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
             break;
         case getIdentityServiceIssuer(context):
-            context.app_claims = await verifyIdentityServiceToken(context, jwt);
-            assertClaims(context.app_claims, ['appid', 'aud', 'deviceid']);
+            context.authInfo = await verifyIdentityServiceToken(context, jwt);
+            assertClaims(context.authInfo, ['appid', 'aud', 'deviceid']);
             break;
         default:
             throw InvalidToken;

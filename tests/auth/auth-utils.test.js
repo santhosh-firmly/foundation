@@ -10,33 +10,33 @@ import createContextMock from '../mocks/context.js';
 
 describe('Auth Utils', () => {
     describe('getBearerToken', () => {
-        it('Should correctly extract the token from the Authorization header', async () => {
+        it.concurrent('Should correctly extract the token from the Authorization header', async () => {
             const headers = {
                 authorization: 'Bearer 123',
             };
             expect(getBearerToken(headers)).toEqual('123');
         });
 
-        it('Should correctly extract the token from the Authorization header (Scope case insensitive)', async () => {
+        it.concurrent('Should correctly extract the token from the Authorization header (Scope case insensitive)', async () => {
             const headers = {
                 authorization: 'bearer 123',
             };
             expect(getBearerToken(headers)).toEqual('123');
         });
 
-        it('Should not extract if the scope does not match', async () => {
+        it.concurrent('Should not extract if the scope does not match', async () => {
             const headers = {
                 authorization: 'Basic 123',
             };
             expect(getBearerToken(headers)).toBeNull();
         });
 
-        it('Should return null if the header does not exist', async () => {
+        it.concurrent('Should return null if the header does not exist', async () => {
             const headers = {};
             expect(getBearerToken(headers)).toBeNull();
         });
 
-        it('Should return null if the header does not contain space', async () => {
+        it.concurrent('Should return null if the header does not contain space', async () => {
             const headers = {
                 authorization: 'Invalid',
             };
@@ -45,7 +45,7 @@ describe('Auth Utils', () => {
     });
 
     describe('getAuthorizationHeader', () => {
-        it('Should extract the contents of x-firmly-authorization', async () => {
+        it.concurrent('Should extract the contents of x-firmly-authorization', async () => {
             const context = {
                 req: {
                     headers: {
@@ -56,7 +56,7 @@ describe('Auth Utils', () => {
             expect(getAuthorizationHeader(context)).toEqual('token');
         });
 
-        it('Should fallback to the Authorization header', async () => {
+        it.concurrent('Should fallback to the Authorization header', async () => {
             const context = {
                 req: {
                     headers: {
@@ -67,7 +67,7 @@ describe('Auth Utils', () => {
             expect(getAuthorizationHeader(context)).toEqual('123');
         });
 
-        it('Should throw invalid token if no token can be found', async () => {
+        it.concurrent('Should throw invalid token if no token can be found', async () => {
             const context = {
                 req: {
                     headers: {},
@@ -82,21 +82,21 @@ describe('Auth Utils', () => {
     });
 
     describe('getAzureADIssuer', () => {
-        it('Should componse the issues based on the configured tenant id', async () => {
+        it.concurrent('Should componse the issues based on the configured tenant id', async () => {
             const context = createContextMock();
             expect(getAzureADIssuer(context)).toEqual('https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/');
         });
     });
 
     describe('getIdentityServiceIssuer', () => {
-        it('Should retrieve the configured issuer in the environment variable', async () => {
+        it.concurrent('Should retrieve the configured issuer in the environment variable', async () => {
             const context = createContextMock();
             expect(getIdentityServiceIssuer(context)).toEqual('https://keyissues.firmly.ai');
         });
     });
 
     describe('getIssuerFromUnverifiedClaims', () => {
-        it('Should retrieve issuer from a JWT', async () => {
+        it.concurrent('Should retrieve issuer from a JWT', async () => {
             const jwt =
                 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsIng1dCI6Ii1LSTNROW5OUjdiUm9meG1lWm9YcWJIWkdldyIsImtpZCI6Ii1LSTNROW5OUjdiUm9meG1lWm9YcWJIWkdldyJ9.' +
                 'eyJhdWQiOiJmNDgwNDk1Ny02OGQyLTQzODQtYTBiYS1kOWVjNTljNGI4YTciLCJpc3MiOiJodHRwczovL3N0cy53aW5kb3dzLm5ldC85ODE4NjMyMC00OGFjLTRiMTEtYjFhZi05ZjZiM' +
@@ -112,7 +112,7 @@ describe('Auth Utils', () => {
             expect(getIssuerFromUnverifiedClaims(jwt)).toEqual('https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/');
         });
 
-        it('Should throw error if the token is invalid', async () => {
+        it.concurrent('Should throw error if the token is invalid', async () => {
             const jwt = 'invalidJwt';
 
             await expect(async () => getIssuerFromUnverifiedClaims(jwt)).rejects.toEqual({
@@ -124,7 +124,7 @@ describe('Auth Utils', () => {
     });
 
     describe('assertClaims', () => {
-        it('Should not throw if all claims are present', async () => {
+        it.concurrent('Should not throw if all claims are present', async () => {
             const claims = {
                 aud: 'audience',
                 iss: 'issuer',
@@ -134,7 +134,7 @@ describe('Auth Utils', () => {
             assertClaims(claims, ['aud', 'iss', 'customClaim']);
         });
 
-        it('Should enforce mandatory claims', async () => {
+        it.concurrent('Should enforce mandatory claims', async () => {
             const claims = {
                 aud: 'audience',
                 iss: 'issuer',
@@ -148,7 +148,7 @@ describe('Auth Utils', () => {
             });
         });
 
-        it('Should not throw if all groups are present', async () => {
+        it.concurrent('Should not throw if all groups are present', async () => {
             const claims = {
                 aud: 'audience',
                 iss: 'issuer',
@@ -158,7 +158,7 @@ describe('Auth Utils', () => {
             assertClaims(claims, null, ['group1', 'group2']);
         });
 
-        it('Should enforce mandatory groups', async () => {
+        it.concurrent('Should enforce mandatory groups', async () => {
             const claims = {
                 aud: 'audience',
                 iss: 'issuer',

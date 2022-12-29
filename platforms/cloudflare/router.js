@@ -38,7 +38,6 @@ export async function parseRequestBody(request) {
         // TODO: Throw unsupported content type error.
         return await request.text();
     } catch (e) {
-        console.log(e);
         throw {
             code: 422,
             error: 'InvalidInputBody',
@@ -50,7 +49,9 @@ export async function parseRequestBody(request) {
 export async function createContext(request, env, ctx, appVersion) {
     return {
         request,
+        tracer: request.tracer,
         req: {
+            method: request.method,
             body: await parseRequestBody(request),
             // Async getter has an issue that needs to be fixed
             // get body() {

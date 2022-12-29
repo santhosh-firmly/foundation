@@ -8,8 +8,15 @@ export function alwaysCache(cacheTtl) {
 
         let response = await getFromCache(context, cacheTtl);
         if (!response) {
+            context.tracer?.addData?.({
+                cache: 'MISS',
+            });
             response = await supplier();
             await saveToCache(context, cacheTtl, response);
+        } else {
+            context.tracer?.addData?.({
+                cache: 'HIT',
+            });
         }
 
         return response;

@@ -9,6 +9,6 @@ export default async function appAuth(context) {
     if (getIssuerFromUnverifiedClaims(jwt) !== getAzureADIssuer(context)) {
         throw InvalidToken;
     }
-    context.app_claims = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
-    assertClaims(context.app_claims, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
+    context.authInfo = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
+    assertClaims(context.authInfo, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
 }

@@ -1,210 +1,210 @@
 import * as Dash from '../../utils/dash.js';
 
 describe('Dash', () => {
-    it('filterObjectBy-null', () => {
+    it.concurrent('filterObjectBy-null', async () => {
         let t1 = { a: null, b: 10, c: 'jj' };
         expect(Dash.filterObjectBy(t1)).toEqual({ b: 10, c: 'jj' });
     });
 
-    it('filterObjectBy-undefined', () => {
+    it.concurrent('filterObjectBy-undefined', async () => {
         let t1 = { a: undefined, b: 10, c: 'xx' };
         expect(Dash.filterObjectBy(t1)).toEqual({ b: 10, c: 'xx' });
     });
 
-    it('filterObjectBy-same', () => {
+    it.concurrent('filterObjectBy-same', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.filterObjectBy(t1)).toEqual(t1);
     });
 
-    it('pick', () => {
+    it.concurrent('pick', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.pick(t1, 'a')).toEqual({ a: true });
     });
 
-    it('omit', () => {
+    it.concurrent('omit', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.omit(t1, 'a')).toEqual({ b: 10, c: 'yy' });
     });
 
-    it('isChanged-true', () => {
+    it.concurrent('isChanged-true', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: false, b: 10, c: 'zz' };
         expect(Dash.isChanged(t1, t2, ['b'])).toBeFalsy();
     });
 
-    it('isChanged-false', () => {
+    it.concurrent('isChanged-false', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: false, b: 10, c: 'zz' };
         expect(Dash.isChanged(t1, t2, ['a', 'b'])).toBeTruthy();
     });
 
-    it('isEqual-true', () => {
+    it.concurrent('isEqual-true', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(t1, t2)).toBeTruthy();
     });
 
-    it('isEqual-false', () => {
+    it.concurrent('isEqual-false', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: false, b: 10, c: 'zz' };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEqual-same object', () => {
+    it.concurrent('isEqual-same object', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(t1, t1)).toBeTruthy();
     });
 
-    it('isEqual-object null', () => {
+    it.concurrent('isEqual-object null', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(t1, null)).toBeFalsy();
     });
 
-    it('isEqual-null object', () => {
+    it.concurrent('isEqual-null object', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(null, t1)).toBeFalsy();
     });
 
-    it('isEqual-number and object', () => {
+    it.concurrent('isEqual-number and object', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(14.2, t1)).toBeFalsy();
     });
 
-    it('isEqual-object and number', () => {
+    it.concurrent('isEqual-object and number', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         expect(Dash.isEqual(t1, 12)).toBeFalsy();
     });
 
-    it('isEqual-different keys length', () => {
+    it.concurrent('isEqual-different keys length', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: 1.2 };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEqual-different keys set', () => {
+    it.concurrent('isEqual-different keys set', async () => {
         let t1 = { a: true, b: 10, c: 'yy' };
         let t2 = { a: true, b: 10, d: 1.2 };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEqual-arrays false', () => {
+    it.concurrent('isEqual-arrays false', async () => {
         let t1 = [1, 2, 3];
         let t2 = [1, '2', 3];
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeFalsy();
     });
 
-    it('isEqual-arrays true', () => {
+    it.concurrent('isEqual-arrays true', async () => {
         let t1 = [1, 2, 3];
         let t2 = [1, 2, 3];
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeTruthy();
     });
 
-    it('isEqual-number true', () => {
+    it.concurrent('isEqual-number true', async () => {
         let t1 = 2;
         let t2 = 2;
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeTruthy();
     });
 
-    it('isEqual-number false', () => {
+    it.concurrent('isEqual-number false', async () => {
         let t1 = 2;
         let t2 = 3;
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeFalsy();
     });
 
-    it('isEqual-string true', () => {
+    it.concurrent('isEqual-string true', async () => {
         let t1 = '2';
         let t2 = '2';
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeTruthy();
     });
 
-    it('isEqual-string false', () => {
+    it.concurrent('isEqual-string false', async () => {
         let t1 = '2';
         let t2 = 3;
         let r = Dash.isEqual(t1, t2);
         expect(r).toBeFalsy();
     });
 
-    it('isEqual-object & number false', () => {
+    it.concurrent('isEqual-object & number false', async () => {
         let t1 = { a: true, b: 10, d: { da: 'one', db: 12 }, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: 1.2 };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEqual-depth object true', () => {
+    it.concurrent('isEqual-depth object true', async () => {
         let t1 = { a: true, b: 10, d: { da: 'one', db: 12 }, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: { da: 'one', db: 12 } };
         expect(Dash.isEqual(t1, t2)).toBeTruthy();
     });
 
-    it('isEqual-depth object false', () => {
+    it.concurrent('isEqual-depth object false', async () => {
         let t1 = { a: true, b: 10, d: { da: 'one', db: 12 }, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: { da: 'one', db: 14 } };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEqual-depth object-second level true', () => {
+    it.concurrent('isEqual-depth object-second level true', async () => {
         let t1 = { a: true, b: 10, d: { da: 'one', db: 12, dc: { dc1: 'water', dc2: 100 } }, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: { da: 'one', dc: { dc1: 'water', dc2: 100 }, db: 12 } };
         expect(Dash.isEqual(t1, t2)).toBeTruthy();
     });
 
-    it('isEqual-depth object-second level false', () => {
+    it.concurrent('isEqual-depth object-second level false', async () => {
         let t1 = { a: true, b: 10, d: { da: 'one', db: 12, dc: { dc1: '1water', dc2: 100 } }, c: 'yy' };
         let t2 = { a: true, b: 10, c: 'yy', d: { da: 'one', dc: { dc1: 'water', dc2: 100 }, db: 12 } };
         expect(Dash.isEqual(t1, t2)).toBeFalsy();
     });
 
-    it('isEmpty-string false', () => {
+    it.concurrent('isEmpty-string false', async () => {
         let t1 = '2';
         expect(Dash.isEmpty(t1)).toBeFalsy();
     });
 
-    it('isEmpty-string space false', () => {
+    it.concurrent('isEmpty-string space false', async () => {
         let t1 = ' 2 some a . ';
         expect(Dash.isEmpty(t1)).toBeFalsy();
     });
 
-    it('isEmpty-string true', () => {
+    it.concurrent('isEmpty-string true', async () => {
         let t1 = '';
         expect(Dash.isEmpty(t1)).toBeTruthy();
     });
 
-    it('isEmpty-null true', () => {
+    it.concurrent('isEmpty-null true', async () => {
         let t1 = null;
         expect(Dash.isEmpty(t1)).toBeTruthy();
     });
 
-    it('isEmpty-undefined true', () => {
+    it.concurrent('isEmpty-undefined true', async () => {
         let t1 = undefined;
         expect(Dash.isEmpty(t1)).toBeTruthy();
     });
 
-    it('isEmpty-object true', () => {
+    it.concurrent('isEmpty-object true', async () => {
         let t1 = {};
         expect(Dash.isEmpty(t1)).toBeTruthy();
     });
 
-    it('isEmpty-object false', () => {
+    it.concurrent('isEmpty-object false', async () => {
         let t1 = { a: 1 };
         expect(Dash.isEmpty(t1)).toBeFalsy();
     });
 
-    it('isEmpty-number false', () => {
+    it.concurrent('isEmpty-number false', async () => {
         let t1 = 1;
         expect(Dash.isEmpty(t1)).toBeFalsy();
     });
 
-    it('isEmpty-array true', () => {
+    it.concurrent('isEmpty-array true', async () => {
         let t1 = [];
         expect(Dash.isEmpty(t1)).toBeTruthy();
     });
 
-    it('isEmpty-array false', () => {
+    it.concurrent('isEmpty-array false', async () => {
         let t1 = [1];
         expect(Dash.isEmpty(t1)).toBeFalsy();
     });

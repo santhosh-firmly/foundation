@@ -15,6 +15,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -32,7 +35,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -57,6 +60,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -79,7 +85,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -105,6 +111,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('ErrorResponse'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -122,7 +131,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/unknown/route',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('ErrorResponse');
         expect(handler).toHaveBeenCalledTimes(0);
@@ -149,6 +158,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('ErrorResponse'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -166,7 +178,7 @@ describe('Router', () => {
             method: 'POST',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('ErrorResponse');
         expect(handler).toHaveBeenCalledTimes(0);
@@ -209,6 +221,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -244,7 +259,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(0);
@@ -295,6 +310,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -330,7 +348,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(0);
@@ -381,6 +399,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -422,7 +443,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -467,6 +488,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -500,7 +524,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -532,6 +556,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -565,7 +592,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -599,6 +626,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -633,7 +663,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -668,6 +698,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -687,7 +720,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(mockAuthStrategy).toHaveBeenCalledTimes(1);
@@ -713,6 +746,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -736,7 +772,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(mockAuthStrategy).toHaveBeenCalledTimes(1);
@@ -766,6 +802,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -785,7 +824,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(mockCacheStrategy).toHaveBeenCalledTimes(1);
@@ -811,6 +850,9 @@ describe('Router', () => {
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('version');
@@ -828,7 +870,7 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handle(request, {}, {});
+        const response = await router.handler.fetch(request, {}, {});
 
         expect(response).toBe('Response');
         expect(handler).toHaveBeenCalledTimes(1);
@@ -843,6 +885,63 @@ describe('Router', () => {
                     error: 'Unexpected',
                 },
             },
+        });
+    });
+
+    it('Should correctly add metrics to the tracer when available', async () => {
+        const addDataMock = jest.fn();
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue({
+                tracer: {
+                    addData: addDataMock,
+                },
+                req: {
+                    method: 'GET',
+                },
+                res: {
+                    headers: {},
+                },
+            }),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('version');
+        const handler = jest.fn().mockRejectedValue(new Error('Oops...'));
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                auth: (context) => {
+                    context.authInfo = {
+                        deviceid: 'deviceId',
+                        partner: 'partner',
+                    };
+                },
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        expect(addDataMock).toHaveBeenCalledTimes(2);
+        expect(addDataMock).toHaveBeenCalledWith({
+            deviceId: 'deviceId',
+            partner: 'partner',
+        });
+        expect(addDataMock).toHaveBeenCalledWith({
+            method: 'GET',
+            route_path: '/api/v1/common/discovery/keys',
         });
     });
 });

@@ -15,6 +15,13 @@ describe('toCurrency', () => {
         });
     });
 
+    it('should consider 0 if no value is provided', () => {
+        expect(toCurrency('USD')).toEqual({
+            currency: 'USD',
+            value: 0,
+        });
+    });
+
     it('should have up to 2 decimal places when having float precission errors from JS', () => {
         expect(toCurrency('USD', 5357.99 + 267.9)).toEqual({
             currency: 'USD',

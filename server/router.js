@@ -3,6 +3,7 @@ import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
 import { RouteNotFound, Unexpected } from '../errors.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
+import wrapRequest from './metrics.js';
 
 function validateSchema(schema, value, errorType, logOnly = false) {
     try {
@@ -65,9 +66,17 @@ function replySuccess(context, result, statusCode, headers = {}) {
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
+        context.tracer?.addData?.({
+            route_path: route.path,
+            method: context.req?.method,
+        });
         try {
             // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
+            context.tracer?.addData?.({
+                deviceId: context.authInfo?.deviceid,
+                partner: context.authInfo?.partner,
+            });
 
             // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
             const cacheWrapper = route?.cacheStrategy || ((c, supplier) => supplier());
@@ -123,7 +132,7 @@ export default class Router {
         }
     }
 
-    async handle(request, env, ctx) {
-        return this.router.handle(request, env, ctx);
-    }
+    handler = wrapRequest(this.name, this.appVersion, {
+        fetch: async (request, env, ctx) => this.router.handle(request, env, ctx),
+    });
 }
