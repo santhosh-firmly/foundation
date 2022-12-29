@@ -107,8 +107,9 @@ function processRequest(route, handler, appVersion) {
 }
 
 export default class Router {
-    constructor(appVersion) {
+    constructor(appName, appVersion) {
         this.router = IttyRouter();
+        this.appName = appName;
         this.appVersion = appVersion;
     }
 
@@ -132,7 +133,7 @@ export default class Router {
         }
     }
 
-    handler = wrapRequest(this.name, this.appVersion, {
+    handler = wrapRequest(this.appName, this.appVersion, {
         fetch: async (request, env, ctx) => this.router.handle(request, env, ctx),
     });
 }
