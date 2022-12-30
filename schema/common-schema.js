@@ -117,7 +117,7 @@ export const LineItem = object({
     universal_product_id: optional(string()),
     sku: string(),
     base_sku: optional(string()),
-    variant_option_list: array(string()),
+    variant_handles: array(string()),
     variant_description: optional(string()),
     quantity: integer(),
     parent_line_item_id: optional(uuid()),
