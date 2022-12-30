@@ -40,7 +40,7 @@ function validateInput(context, schema) {
                 req.query = validateSchema(schema.query, query, 'InvalidInputQuery');
             }
             if (schema.body) {
-                req.body = validateSchema(schema.body, body, 'InvalidInputBody');
+                req.body = validateSchema(schema.body, body || {}, 'InvalidInputBody');
             }
         }
     }
