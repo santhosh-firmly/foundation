@@ -225,3 +225,15 @@ export const CannotTransferSession = {
     error: 'CannotTransferSession',
     description: 'Required information to perform session transfer is not available.',
 };
+
+export const CartAlreadyLoggedIn = {
+    code: 409,
+    error: 'CartAlreadyLoggedIn',
+    description: 'This cart already belongs to a logged in customer.',
+};
+
+export const UserMustLogin = {
+    code: 409,
+    error: 'UserMustLogin',
+    description: 'This merchant requires the user to be logged in at this step.',
+};
