@@ -90,6 +90,10 @@ export async function formatResponse(context) {
         ...res.headers,
     });
 
+    if (res.body instanceof Response) {
+        return res.body;
+    }
+
     if (!(res.body instanceof ReadableStream) && typeof res.body === 'object') {
         body = JSON.stringify(res.body);
         headers['content-type'] = 'application/json;charset=UTF-8';
