@@ -51,6 +51,7 @@
         "/schema",
         "/server",
         "/utils",
-        "/platforms"
+        "/platforms",
+        "/crypto"
     ]
 }
