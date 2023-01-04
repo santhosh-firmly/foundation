@@ -1,0 +1,57 @@
+import { jest } from '@jest/globals';
+import { aesGcmDecryptObject } from '../../crypto/decryption-manager.js';
+
+describe('Encryption Manager', () => {
+    describe('aesGcmEncryptObject', () => {
+        it('Should successfully encrypt AES 256bits with GCM chaining', async () => {
+            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const getAESKeyMock = jest.fn().mockResolvedValue({ key, version: 'v1' });
+            jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                getPrivateKeyById: jest.fn(),
+                getAESKey: getAESKeyMock,
+            }));
+
+            const randomValuesMock = jest.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map((e) => 1));
+
+            const encryptionManager = await import('../../crypto/encryption-manager.js');
+
+            const result = await encryptionManager.aesGcmEncryptObject({
+                description: 'Super secret object to be encrypted',
+            });
+
+            expect(randomValuesMock).toHaveBeenCalledTimes(1);
+            expect(randomValuesMock.mock.calls[0][0]).not.toBeFalsy();
+            expect(randomValuesMock.mock.calls[0][0] instanceof Uint8Array).toBeTruthy();
+            expect(getAESKeyMock).toHaveBeenCalledTimes(1);
+            expect(getAESKeyMock).toHaveBeenCalledWith(undefined);
+            expect(result).toEqual(
+                'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==',
+            );
+        });
+
+        it('Should return UnprocessableEntity in case of failure', async () => {
+            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const getAESKeyMock = jest.fn().mockResolvedValue({ key, version: 'v1' });
+            jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                getPrivateKeyById: jest.fn(),
+                getAESKey: getAESKeyMock,
+            }));
+
+            const randomValuesMock = jest.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map((e) => 1));
+
+            const encryptionManager = await import('../../crypto/encryption-manager.js');
+
+            const objectToBeEncrypted = {
+                description: 'Super secret object to be encrypted',
+                toJSON: () => {
+                    throw new Error('Cannot stringify this object');
+                },
+            };
+            await expect(encryptionManager.aesGcmEncryptObject(objectToBeEncrypted)).rejects.toEqual({
+                code: 422,
+                error: 'UnprocessableEntity',
+                description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
+            });
+        });
+    });
+});

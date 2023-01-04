@@ -1,0 +1,32 @@
+import { UnprocessableEntity } from '../errors.js';
+import { concat } from './common.js';
+import { getAESKey } from './key-manager.js';
+
+async function _aesGcmEncInternal(plain, key, iv) {
+    const data = await crypto.subtle.encrypt(
+        {
+            name: 'AES-GCM',
+            iv,
+        }, key, plain,
+    );
+
+    const authTagOffset = data.byteLength - 128 / 8;
+
+    return {
+        data: data.slice(0, authTagOffset),
+        authTag: data.slice(authTagOffset),
+    };
+}
+
+export async function aesGcmEncryptObject(obj, keyVersion) {
+    try {
+        const { key, version } = await getAESKey(keyVersion);
+        const iv = crypto.getRandomValues(new Uint8Array(16));
+        const { data, authTag } = await _aesGcmEncInternal(JSON.stringify(obj), key, iv);
+        const b64encoded = btoa(String.fromCharCode.apply(null, concat([iv, authTag, data])));
+        return `${version}|${b64encoded}`;
+    } catch (e) {
+        // console.error('aesGcmencryptObject', { message: 'Unable to encrypt data', e });
+        throw UnprocessableEntity;
+    }
+}

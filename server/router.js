@@ -66,10 +66,20 @@ function replySuccess(context, result, statusCode, headers = {}) {
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
-        context.tracer?.addData?.({
-            route_path: route.path,
-            method: context.req?.method,
-        });
+        if (context.tracer) {
+            // Replace log functions and send them using the tracer.
+            if (context.tracer.log) {
+                console.log = context.tracer.log;
+                console.warn = context.tracer.log;
+                console.error = context.tracer.log;
+                console.debug = context.tracer.log;
+            }
+
+            context.tracer.addData?.({
+                route_path: route.path,
+                method: context.req?.method,
+            });
+        }
         try {
             // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
