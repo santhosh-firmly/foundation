@@ -52,16 +52,7 @@ export async function createContext(request, env, ctx, appVersion) {
         tracer: request.tracer,
         req: {
             method: request.method,
-            body: await parseRequestBody(request),
-            // Async getter has an issue that needs to be fixed
-            // get body() {
-            //     // This IFFE is needed to have an async getter
-            //     return (async () => {
-            //         delete this.body;
-            //         this.body = await parseRequestBody(request);
-            //         return this.body;
-            //     })();
-            // },
+            getBody: async () => parseRequestBody(request),
             params: request.params || {},
             query: request.query || {},
             headers: new Proxy(

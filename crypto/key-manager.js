@@ -28,30 +28,3 @@ export async function getAESKey(context, version = 'current') {
 
     return aesKey;
 }
-
-export async function getNewestPublicKey(format = 'JWK') {
-    const vaultKeys = await global.firmly.vault_messenger_rsa_keys;
-    const mostRecentKey = vaultKeys.sort((a, b) => b.created_on - a.created_on)[0];
-
-    switch (format) {
-        case 'PEM':
-            return mostRecentKey.pem_public_key;
-        case 'JKW':
-        default:
-            return {
-                kid: mostRecentKey.version,
-                ...mostRecentKey.jwk_public_key,
-            };
-    }
-}
-
-export async function getPrivateKeyById(keyId) {
-    const vaultKeys = await global.firmly.vault_messenger_rsa_keys;
-    const key = vaultKeys.find((k) => k.version === keyId);
-    if (!key) {
-        // console.error('getPrivateKeyById', `Error retrieving private key (${keyId})`);
-        throw InvalidKey;
-    }
-
-    return key.private_key;
-}

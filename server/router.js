@@ -28,11 +28,12 @@ function validateSchema(schema, value, errorType, logOnly = false) {
     }
 }
 
-function validateInput(context, schema) {
+async function validateInput(context, schema) {
     if (schema) {
         const { req } = context;
         if (req) {
-            const { params, query, body } = req;
+            const { params, query } = req;
+            const body = await req.getBody();
             if (schema.params) {
                 req.params = validateSchema(schema.params, params, 'InvalidInputParams');
             }
@@ -63,20 +64,33 @@ function replySuccess(context, result, statusCode, headers = {}) {
     };
 }
 
+function wrapConsole(context, logFunc) {
+    const original = console[logFunc];
+    return (...args) => {
+        original(...args);
+        context.tracer.log(...args);
+    };
+}
+
+function addLogTracer(context) {
+    if (context.tracer?.log) {
+        console.log = wrapConsole(context, 'log');
+        console.info = wrapConsole(context, 'info');
+        console.debug = wrapConsole(context, 'debug');
+        console.warn = wrapConsole(context, 'warn');
+        console.error = wrapConsole(context, 'error');
+    }
+}
+
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
         if (context.tracer) {
             // Replace log functions and send them using the tracer.
-            if (context.tracer.log) {
-                console.log = context.tracer.log;
-                console.warn = context.tracer.log;
-                console.error = context.tracer.log;
-                console.debug = context.tracer.log;
-            }
+            addLogTracer(context);
 
             context.tracer.addData?.({
-                route_path: route.path,
+                route: route.path,
                 method: context.req?.method,
             });
         }
@@ -91,7 +105,7 @@ function processRequest(route, handler, appVersion) {
             // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
             const cacheWrapper = route?.cacheStrategy || ((c, supplier) => supplier());
             return await cacheWrapper(context, async () => {
-                validateInput(context, route.schema?.input);
+                await validateInput(context, route.schema?.input);
                 const returnValue = await handler(context);
                 replySuccess(context, returnValue);
                 validateOutput(context, route.schema?.output, returnValue);

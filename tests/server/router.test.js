@@ -200,24 +200,25 @@ describe('Router', () => {
     });
 
     it('Should validate input schema (URL)', async () => {
+        const rawContext = {
+            res: {
+                headers: {},
+            },
+            req: {
+                query: {
+                    page: '-1',
+                },
+                params: {
+                    type: 'keys',
+                },
+                getBody: () => ({
+                    bodyParam: ' not trimmed string ',
+                }),
+            },
+        };
         const cloudflareRouterMock = {
             ...originalCloudflareRouter,
-            createContext: jest.fn().mockReturnValue({
-                res: {
-                    headers: {},
-                },
-                req: {
-                    query: {
-                        page: '-1',
-                    },
-                    params: {
-                        type: 'keys',
-                    },
-                    body: {
-                        bodyParam: ' not trimmed string ',
-                    },
-                },
-            }),
+            createContext: jest.fn().mockReturnValue(rawContext),
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
@@ -266,17 +267,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            req: {
-                body: {
-                    bodyParam: ' not trimmed string ',
-                },
-                params: {
-                    type: 'keys',
-                },
-                query: {
-                    page: '-1',
-                },
-            },
+            ...rawContext,
             res: {
                 body: {
                     code: 400,
@@ -289,24 +280,25 @@ describe('Router', () => {
     });
 
     it('Should validate input schema (Query)', async () => {
+        const rawContext = {
+            res: {
+                headers: {},
+            },
+            req: {
+                query: {
+                    page: '-1',
+                },
+                params: {
+                    type: 'keys',
+                },
+                getBody: () => ({
+                    bodyParam: ' not trimmed string ',
+                }),
+            },
+        };
         const cloudflareRouterMock = {
             ...originalCloudflareRouter,
-            createContext: jest.fn().mockReturnValue({
-                res: {
-                    headers: {},
-                },
-                req: {
-                    query: {
-                        page: '-1',
-                    },
-                    params: {
-                        type: 'keys',
-                    },
-                    body: {
-                        bodyParam: ' not trimmed string ',
-                    },
-                },
-            }),
+            createContext: jest.fn().mockReturnValue(rawContext),
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
@@ -355,17 +347,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            req: {
-                body: {
-                    bodyParam: ' not trimmed string ',
-                },
-                params: {
-                    type: 'keys',
-                },
-                query: {
-                    page: '-1',
-                },
-            },
+            ...rawContext,
             res: {
                 body: {
                     code: 400,
@@ -378,24 +360,25 @@ describe('Router', () => {
     });
 
     it('Should validate input schema (Body)', async () => {
+        const rawContext = {
+            res: {
+                headers: {},
+            },
+            req: {
+                query: {
+                    page: '1',
+                },
+                params: {
+                    type: 'keys',
+                },
+                getBody: () => ({
+                    bodyParam: ' not trimmed string ',
+                }),
+            },
+        };
         const cloudflareRouterMock = {
             ...originalCloudflareRouter,
-            createContext: jest.fn().mockReturnValue({
-                res: {
-                    headers: {},
-                },
-                req: {
-                    query: {
-                        page: '1',
-                    },
-                    params: {
-                        type: 'keys',
-                    },
-                    body: {
-                        bodyParam: ' not trimmed string ',
-                    },
-                },
-            }),
+            createContext: jest.fn().mockReturnValue(rawContext),
             formatResponse: jest.fn().mockReturnValue('Response'),
         };
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
@@ -450,17 +433,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            req: {
-                body: {
-                    bodyParam: 'not trimmed string',
-                },
-                params: {
-                    type: 'keys',
-                },
-                query: {
-                    page: 1,
-                },
-            },
+            ...rawContext,
             res: {
                 body: {
                     someResponseObject: {
@@ -941,7 +914,7 @@ describe('Router', () => {
         });
         expect(addDataMock).toHaveBeenCalledWith({
             method: 'GET',
-            route_path: '/api/v1/common/discovery/keys',
+            route: '/api/v1/common/discovery/keys',
         });
     });
 });
