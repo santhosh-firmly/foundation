@@ -7,4 +7,5 @@ npm run lint-staged
 npm test
 if grep -r '\.only' ./tests/; then
     echo "\n\n\tDid you forget any test with the \".only\" attribute? 👆\n\n"
+    exit 1
 fi

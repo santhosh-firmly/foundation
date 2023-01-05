@@ -5,8 +5,6 @@ import { getClaims, sign, verify } from '../../auth/jwt.js';
 
 import createContextMock from '../mocks/context.js';
 
-jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
-
 const jwtPayload = {
     aud: 'f4804957-68d2-4384-a0ba-d9ec59c4b8a7',
     iss: 'https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/',
@@ -53,7 +51,12 @@ const malformedJwt = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjEyMzQ1Njc4OTAifQ';
 
 describe('JWT Utils', () => {
     describe('sign', () => {
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
         it.concurrent('should correctly sign the JWT using the provided private key', async () => {
+            jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
             const context = createContextMock();
             const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
             const verifiedJwt = await verify(signedJwt, pubKey);
