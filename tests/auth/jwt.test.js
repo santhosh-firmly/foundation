@@ -159,6 +159,30 @@ describe('JWT Utils', () => {
                 issuer: 'https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/',
             });
         });
+
+        it('should correctly verify a v2 MS issued token', async () => {
+            const context = createContextMock();
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createRemoteJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyAdToken(context, 'jwt', 'audience', true);
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
+            expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(
+                new URL('https://login.microsoftonline.com/common/discovery/v2.0/keys'),
+            );
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
+                audience: 'audience',
+                issuer: 'https://sts.windows.net/98186320-48ac-4b11-b1af-9f6b0b140a45/',
+            });
+        });
     });
 
     describe('verifyIdentityServiceToken', () => {

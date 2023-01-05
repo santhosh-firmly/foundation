@@ -1,9 +1,9 @@
 import { jest } from '@jest/globals';
-import { aesGcmDecryptObject } from '../../crypto/decryption-manager.js';
 
 describe('Decryption Manager', () => {
     describe('aesGcmDecryptEncapsulatedObject', () => {
         it('Should successfully destructure the object and call the decryption function', async () => {
+            const context = {};
             const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
             const enc =
                 'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==';
@@ -16,10 +16,10 @@ describe('Decryption Manager', () => {
 
             const decryptionManager = await import('../../crypto/decryption-manager.js');
 
-            const result = await decryptionManager.aesGcmDecryptEncapsulatedObject(enc);
+            const result = await decryptionManager.aesGcmDecryptEncapsulatedObject(context, enc);
 
             expect(getAESKeyMock).toHaveBeenCalledTimes(1);
-            expect(getAESKeyMock).toHaveBeenCalledWith('v1');
+            expect(getAESKeyMock).toHaveBeenCalledWith(context, 'v1');
             expect(result).toEqual({
                 data: {
                     description: 'Super secret object to be encrypted',
@@ -29,6 +29,7 @@ describe('Decryption Manager', () => {
         });
 
         it('Should return UnprocessableEntity in case of failure', async () => {
+            const context = {};
             const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
@@ -49,7 +50,29 @@ describe('Decryption Manager', () => {
                 'xjx/9PGcc/Sb9bzj9IR1lVTFg/f39/WBWHP39/f0E/f0S/f39/Xv9UP1W/f0oG' +
                 '0QFF/9/f1v/f39ck5xYf0RABH9/f39/Q==';
 
-            await expect(decryptionManager.aesGcmDecryptEncapsulatedObject(input)).rejects.toEqual({
+            await expect(decryptionManager.aesGcmDecryptEncapsulatedObject(context, input)).rejects.toEqual({
+                code: 422,
+                error: 'UnprocessableEntity',
+                description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
+            });
+        });
+
+        it('Should return UnprocessableEntity in case of failure', async () => {
+            const context = {};
+            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+
+            const getAESKeyMock = jest.fn().mockResolvedValue({ key });
+            jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                getPrivateKeyById: jest.fn(),
+                getAESKey: getAESKeyMock,
+            }));
+
+            const decryptionManager = await import('../../crypto/decryption-manager.js');
+
+            const input =
+                'v1|AQEBAQEBAQEBAQEBAQEBAay768WWfw1P0/6xiIyie9pPlVE1q6hJaYWtCzRMS8/mDq1GbN5lBvp2SC3ycOM+Zahe21G6aBB1xMjY9EGeeDFQrTtmWV4=';
+
+            await expect(decryptionManager.aesGcmDecryptEncapsulatedObject(context, input)).rejects.toEqual({
                 code: 422,
                 error: 'UnprocessableEntity',
                 description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',

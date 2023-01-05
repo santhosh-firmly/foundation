@@ -171,5 +171,15 @@ describe('Auth Utils', () => {
                 error: 'Unauthorized',
             });
         });
+
+        it.concurrent('Should not crash if groups are not present', async () => {
+            const claims = {
+                aud: 'audience',
+                iss: 'issuer',
+                groups: ['group1', 'group2'],
+            };
+
+            assertClaims(claims, null);
+        });
     });
 });

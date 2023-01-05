@@ -1,6 +1,6 @@
 import { jest } from '@jest/globals';
 import createContextMock from '../mocks/context.js';
-import { integer, string, object, min, max, trimmed, coerce } from '../../schema/definitions.js';
+import { integer, string, object, min, max, trimmed, coerce, optional } from '../../schema/definitions.js';
 import * as originalCloudflareRouter from '../../platforms/cloudflare/router.js';
 
 describe('Router', () => {
@@ -20,7 +20,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         router.registerRoutes([
             {
@@ -65,7 +65,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -116,7 +116,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         router.registerRoutes([
             {
@@ -163,7 +163,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         router.registerRoutes([
             {
@@ -227,7 +227,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -307,7 +307,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -387,7 +387,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -466,7 +466,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -534,7 +534,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: 1,
@@ -604,7 +604,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockReturnValue({
             someResponseObject: {
                 first: '1',
@@ -676,7 +676,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         const mockAuthStrategy = jest.fn();
         router.registerRoutes([
@@ -724,7 +724,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         const mockAuthStrategy = jest.fn().mockRejectedValue({
             code: 401,
@@ -780,7 +780,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn();
         const mockCacheStrategy = jest.fn().mockImplementation((c, supplier) => supplier());
         router.registerRoutes([
@@ -828,7 +828,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockRejectedValue(new Error('Oops...'));
         router.registerRoutes([
             {
@@ -884,7 +884,7 @@ describe('Router', () => {
         }));
 
         const { default: Router } = await import('../../server/router.js');
-        const router = new Router('version');
+        const router = new Router('name', 'version');
         const handler = jest.fn().mockRejectedValue(new Error('Oops...'));
         router.registerRoutes([
             {
@@ -915,6 +915,147 @@ describe('Router', () => {
         expect(addDataMock).toHaveBeenCalledWith({
             method: 'GET',
             route: '/api/v1/common/discovery/keys',
+        });
+    });
+
+    it('Should correctly add console statements to the tracer when available', async () => {
+        const logSpy = jest.spyOn(console, 'log');
+        const warnSpy = jest.spyOn(console, 'warn');
+        const debugSpy = jest.spyOn(console, 'debug');
+        const errorSpy = jest.spyOn(console, 'error');
+        const infoSpy = jest.spyOn(console, 'info');
+        const logMock = jest.fn();
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue({
+                tracer: {
+                    log: logMock,
+                },
+                req: {
+                    method: 'GET',
+                },
+                res: {
+                    headers: {},
+                },
+            }),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = jest.fn().mockImplementation(() => {
+            console.log('log');
+            console.warn('warn');
+            console.debug('debug');
+            console.error('error');
+            console.info('info');
+        });
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                auth: (context) => {
+                    context.authInfo = {
+                        deviceid: 'deviceId',
+                        partner: 'partner',
+                    };
+                },
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        expect(logSpy).toHaveBeenCalledTimes(1);
+        expect(logSpy).toHaveBeenCalledWith('log');
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+        expect(warnSpy).toHaveBeenCalledWith('warn');
+        expect(debugSpy).toHaveBeenCalledTimes(1);
+        expect(debugSpy).toHaveBeenCalledWith('debug');
+        expect(errorSpy).toHaveBeenCalledTimes(1);
+        expect(errorSpy).toHaveBeenCalledWith('error');
+        expect(infoSpy).toHaveBeenCalledTimes(1);
+        expect(infoSpy).toHaveBeenCalledWith('info');
+        expect(logMock).toHaveBeenCalledTimes(5);
+        expect(logMock).toHaveBeenCalledWith('log');
+        expect(logMock).toHaveBeenCalledWith('warn');
+        expect(logMock).toHaveBeenCalledWith('debug');
+        expect(logMock).toHaveBeenCalledWith('error');
+        expect(logMock).toHaveBeenCalledWith('info');
+    });
+
+    it('Should not crash if a optional body is not provided', async () => {
+        const rawContext = {
+            res: {
+                headers: {},
+            },
+            req: {
+                query: {},
+                params: {},
+                getBody: () => null,
+            },
+        };
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue(rawContext),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = jest.fn().mockReturnValue();
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                methods: ['POST'],
+                path: '/api/v1/common/discovery/keys',
+                schema: {
+                    input: {
+                        body: optional(
+                            object({
+                                bodyParam: optional(trimmed(string())),
+                                bodyParam2: optional(
+                                    object({
+                                        something: string(),
+                                    }),
+                                ),
+                            }),
+                        ),
+                    },
+                },
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'POST',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        const response = await router.handler.fetch(request, {}, {});
+
+        expect(handler).toHaveBeenCalledTimes(1);
+        expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
+        expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+        expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            ...rawContext,
+            res: {
+                body: undefined,
+                headers: {},
+                status: 204,
+            },
         });
     });
 });

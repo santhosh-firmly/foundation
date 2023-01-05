@@ -1,20 +1,27 @@
 import { InvalidKey } from '../errors.js';
+import { base64ToArrayBuffer } from './common.js';
 
 export async function getAESKey(context, version = 'current') {
-    // const vaultKeys = await global.firmly.vault_messenger_aes_keys;
     const AesEncKeys = Object.keys(context.env)
         .filter((k) => k.startsWith('InternalCommsKey_'))
-        .sort();
+        .sort()
+        .reverse();
     let aesKey = null;
     if (version === 'current' && AesEncKeys.length > 0) {
         const [, , keyVersion] = AesEncKeys[0].split('_');
-        const key = context.env[AesEncKeys[0]];
+        const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[AesEncKeys[0]]), 'AES-GCM', true, [
+            'encrypt',
+            'decrypt',
+        ]);
         aesKey = { key, version: keyVersion };
     } else {
         const keyMetadata = AesEncKeys.find((k) => k.endsWith(version));
         if (keyMetadata) {
             const [, , keyVersion] = keyMetadata.split('_');
-            const key = context.env[keyMetadata];
+            const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[keyMetadata]), 'AES-GCM', true, [
+                'encrypt',
+                'decrypt',
+            ]);
             aesKey = { key, version: keyVersion };
         }
     }

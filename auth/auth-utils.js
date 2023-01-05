@@ -48,11 +48,9 @@ export function assertClaims(claims, mandatoryClaims, mandatoryGroups = null) {
         }
     });
 
-    if (mandatoryGroups) {
-        (mandatoryGroups || []).forEach((group) => {
-            if (claims.groups.indexOf(group) < 0) {
-                throw Unauthorized;
-            }
-        });
-    }
+    (mandatoryGroups || []).forEach((group) => {
+        if (claims.groups.indexOf(group) < 0) {
+            throw Unauthorized;
+        }
+    });
 }

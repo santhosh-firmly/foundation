@@ -18,11 +18,12 @@ async function _aesGcmEncInternal(plain, key, iv) {
     };
 }
 
-export async function aesGcmEncryptObject(obj, keyVersion) {
+export async function aesGcmEncryptObject(context, obj, keyVersion) {
     try {
-        const { key, version } = await getAESKey(keyVersion);
+        const { key, version } = await getAESKey(context, keyVersion);
         const iv = crypto.getRandomValues(new Uint8Array(16));
-        const { data, authTag } = await _aesGcmEncInternal(JSON.stringify(obj), key, iv);
+        const encoder = new TextEncoder();
+        const { data, authTag } = await _aesGcmEncInternal(encoder.encode(JSON.stringify(obj)), key, iv);
         const b64encoded = btoa(String.fromCharCode.apply(null, concat([iv, authTag, data])));
         return `${version}|${b64encoded}`;
     } catch (e) {
