@@ -8,8 +8,6 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
         .reverse();
     let aesKey = null;
 
-    console.log('key', name, version);
-
     if (version === 'current' && AesEncKeys.length > 0) {
         const [, , keyVersion] = AesEncKeys[0].split('_');
         const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[AesEncKeys[0]]), 'AES-GCM', true, [
@@ -29,7 +27,6 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
         }
     }
 
-    console.log('key', aesKey);
     if (!aesKey) {
         // console.error('getAESKey', `Error retrieving AES key (${version})`);
         throw InvalidKey;

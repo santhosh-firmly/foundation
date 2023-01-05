@@ -7,6 +7,7 @@ export async function getFromCache(context, cacheTtl) {
         if (matchedResponse) {
             matchedResponse = new Response(matchedResponse.body, matchedResponse);
             matchedResponse.headers.set('x-firmly-count', incrementAndGetTotalRequests());
+            matchedResponse.headers.set('x-firmly-version', context.appVersion);
             matchedResponse.headers.delete('cf-cache-status');
             return matchedResponse;
         }
