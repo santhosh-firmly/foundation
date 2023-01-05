@@ -24,7 +24,7 @@ describe('Encryption Manager', () => {
             expect(randomValuesMock.mock.calls[0][0]).not.toBeFalsy();
             expect(randomValuesMock.mock.calls[0][0] instanceof Uint8Array).toBeTruthy();
             expect(getAESKeyMock).toHaveBeenCalledTimes(1);
-            expect(getAESKeyMock).toHaveBeenCalledWith(context, undefined);
+            expect(getAESKeyMock).toHaveBeenCalledWith(context, undefined, undefined);
             expect(result).toEqual(
                 'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==',
             );

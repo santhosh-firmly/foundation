@@ -19,12 +19,9 @@ describe('Decryption Manager', () => {
             const result = await decryptionManager.aesGcmDecryptEncapsulatedObject(context, enc);
 
             expect(getAESKeyMock).toHaveBeenCalledTimes(1);
-            expect(getAESKeyMock).toHaveBeenCalledWith(context, 'v1');
+            expect(getAESKeyMock).toHaveBeenCalledWith(context, undefined, 'v1');
             expect(result).toEqual({
-                data: {
-                    description: 'Super secret object to be encrypted',
-                },
-                keyVersion: 'v1',
+                description: 'Super secret object to be encrypted',
             });
         });
 

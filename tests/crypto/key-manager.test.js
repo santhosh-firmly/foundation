@@ -48,7 +48,7 @@ describe('Key Manager', () => {
                 },
             };
 
-            const result = await getAESKey(context, '4ecf3eaa-db4c-446e-b320-35d65f287183');
+            const result = await getAESKey(context, undefined, '4ecf3eaa-db4c-446e-b320-35d65f287183');
             expect(result.version).toEqual('4ecf3eaa-db4c-446e-b320-35d65f287183');
             expect(await crypto.subtle.exportKey('jwk', result.key)).toEqual({
                 key_ops: ['encrypt', 'decrypt'],

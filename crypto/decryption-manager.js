@@ -35,9 +35,9 @@ async function _aesGcmDecInternal(data, key, iv, authTag) {
  *
  * @returns {object} JSON object parsed from the decrypted data.
  */
-export async function aesGcmDecryptObject(context, data, iv, authTag, keyVersion) {
+export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion) {
     try {
-        const { key } = await getAESKey(context, keyVersion);
+        const { key } = await getAESKey(context, keyName, keyVersion);
         const decrypted = await _aesGcmDecInternal(data, key, iv, authTag);
         return JSON.parse(String.fromCharCode.apply(null, new Uint8Array(decrypted)));
     } catch (e) {
@@ -54,7 +54,7 @@ export async function aesGcmDecryptObject(context, data, iv, authTag, keyVersion
  * @param {string} input Key version and Base64 string of the encrypted binary concated by a pipe char (|)
  * @returns {object} JSON object parsed from the decrypted data and the AES key version used in the decryption.
  */
-export async function aesGcmDecryptEncapsulatedObject(context, input) {
+export async function aesGcmDecryptEncapsulatedObject(context, input, keyName) {
     try {
         const [keyVersion, encoded] = input.split('|');
 
@@ -65,10 +65,7 @@ export async function aesGcmDecryptEncapsulatedObject(context, input) {
         );
         const [iv, authTag, data] = split(enc, [IV_SIZE, AUTH_TAG_SIZE]);
 
-        return {
-            data: await aesGcmDecryptObject(context, data, iv, authTag, keyVersion),
-            keyVersion,
-        };
+        return await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion);
     } catch (e) {
         // console.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;
