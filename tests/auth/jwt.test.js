@@ -136,7 +136,6 @@ describe('JWT Utils', () => {
         });
     });
 
-    // TODO Mock the JWT verification logic for testing.
     describe('verifyAdToken', () => {
         it('should correctly verify a MS issued token', async () => {
             const context = createContextMock();
