@@ -33,6 +33,8 @@ export function filterObjectBy(obj, filterFunction = ([, value]) => value !== un
     return Object.fromEntries(Object.entries(obj).filter(filterFunction));
 }
 
+export const omitBy = filterObjectBy;
+
 export function pick(input, ...p) {
     return Object.fromEntries(p.filter((key) => key in input).map((key) => [key, input[key]]));
 }

@@ -19,7 +19,7 @@ describe('Auth Strategy', () => {
             const context = createContextMock();
             await expect(appAuth(context)).rejects.toEqual({
                 code: 400,
-                description: 'Jwt token is invalid',
+                description: 'Jwt token is invalid.',
                 error: 'InvalidToken',
             });
 

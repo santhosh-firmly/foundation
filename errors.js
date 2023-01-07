@@ -31,7 +31,7 @@ export const StartCheckoutNeedsToBeCalled = {
 export const Unexpected = {
     code: 500,
     error: 'Unexpected',
-    description: 'Unexpected server error',
+    description: 'Unexpected server error.',
 };
 
 export const CheckoutError = {
@@ -43,7 +43,7 @@ export const CheckoutError = {
 export const InvalidPromoCode = {
     code: 409,
     error: 'InvalidPromoCode',
-    description: 'Enter a valid discount code',
+    description: 'Enter a valid discount code.',
 };
 
 export const PromoNotAvailable = {
@@ -55,19 +55,19 @@ export const PromoNotAvailable = {
 export const MissingShippingInfo = {
     code: 412,
     error: 'MissingShippingInfo',
-    description: 'Shipping info needs to be set',
+    description: 'Shipping info needs to be set.',
 };
 
 export const MissingShippingMethod = {
     code: 412,
     error: 'MissingShippingMethod',
-    description: 'Shipping method needs to be set',
+    description: 'Shipping method needs to be set.',
 };
 
 export const InvalidShippingMethod = {
     code: 400,
     error: 'InvalidShippingMethod',
-    description: 'Invalid shipping method',
+    description: 'Invalid shipping method.',
 };
 
 export const ShippingMethodUnavailable = {
@@ -97,13 +97,13 @@ export const InvalidState = {
 export const InvalidToken = {
     code: 400,
     error: 'InvalidToken',
-    description: 'Jwt token is invalid',
+    description: 'Jwt token is invalid.',
 };
 
 export const InventoryError = {
     code: 409,
     error: 'InventoryError',
-    description: 'Inventory has changed. Quantity should not exceed new maximum quantity',
+    description: 'Inventory has changed. Quantity should not exceed new maximum quantity.',
 };
 
 export const NotEnoughStockError = {
@@ -133,7 +133,7 @@ export const InvalidDeviceIssuedJWT = {
 export const DatabaseError = {
     code: 500,
     error: 'DatabaseError',
-    description: 'A data access error has ocurred.  If the error persists, please contact the admin',
+    description: 'A data access error has ocurred.  If the error persists, please contact the admin.',
 };
 
 export const NotImplemented = {

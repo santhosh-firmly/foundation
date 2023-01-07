@@ -115,6 +115,8 @@ function processRequest(route, handler, appVersion) {
             console.log(e);
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!(e.error && e.description && e.code)) {
+                // TODO: If local environment just throw here for better debugging
+                // throw e;
                 context.res = {
                     body: Unexpected,
                     status: Unexpected.code,

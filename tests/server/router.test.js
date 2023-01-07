@@ -854,7 +854,7 @@ describe('Router', () => {
                 status: 500,
                 body: {
                     code: 500,
-                    description: 'Unexpected server error',
+                    description: 'Unexpected server error.',
                     error: 'Unexpected',
                 },
             },

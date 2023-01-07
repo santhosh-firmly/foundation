@@ -78,7 +78,7 @@ describe('Auth Strategy', () => {
             const context = createContextMock();
             await expect(appOrDeviceAuth(context)).rejects.toEqual({
                 code: 400,
-                description: 'Jwt token is invalid',
+                description: 'Jwt token is invalid.',
                 error: 'InvalidToken',
             });
             expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledTimes(1);

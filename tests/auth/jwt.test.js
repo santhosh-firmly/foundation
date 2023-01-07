@@ -130,7 +130,7 @@ describe('JWT Utils', () => {
         it.concurrent('should throw error if a malformed token is provided', async () => {
             await expect(async () => getClaims(malformedJwt)).rejects.toEqual({
                 code: 400,
-                description: 'Jwt token is invalid',
+                description: 'Jwt token is invalid.',
                 error: 'InvalidToken',
             });
         });
