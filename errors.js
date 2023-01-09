@@ -237,3 +237,9 @@ export const UserMustLogin = {
     error: 'UserMustLogin',
     description: 'This merchant requires the user to be logged in at this step.',
 };
+
+export const TooManyRetries = {
+    code: 429,
+    error: 'TooManyRetries',
+    description: 'Given request is not available. Retry changing the parameters or try again later.',
+};

@@ -1,4 +1,4 @@
-function _isEqual(l, r, level = 0) {
+export function _isEqual(l, r, level = 0) {
     if (l == null || r == null || typeof l !== 'object' || typeof r !== 'object') {
         return false;
     }
