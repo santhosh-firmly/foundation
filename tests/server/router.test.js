@@ -882,6 +882,9 @@ describe('Router', () => {
         jest.unstable_mockModule('../../server/metrics.js', () => ({
             default: jest.fn().mockImplementation((name, version, entry) => entry),
         }));
+        jest.unstable_mockModule('../../platforms/cloudflare/common.js', () => ({
+            getInstanceId: jest.fn().mockReturnValue('123456'),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('name', 'version');
@@ -909,11 +912,13 @@ describe('Router', () => {
 
         expect(addDataMock).toHaveBeenCalledTimes(2);
         expect(addDataMock).toHaveBeenCalledWith({
-            deviceId: 'deviceId',
+            device_id: 'deviceId',
             partner: 'partner',
         });
         expect(addDataMock).toHaveBeenCalledWith({
             method: 'GET',
+            instance: '123456',
+            name: 'getKeys',
             route: '/api/v1/common/discovery/keys',
         });
     });
@@ -986,11 +991,11 @@ describe('Router', () => {
         expect(infoSpy).toHaveBeenCalledTimes(1);
         expect(infoSpy).toHaveBeenCalledWith('info');
         expect(logMock).toHaveBeenCalledTimes(5);
-        expect(logMock).toHaveBeenCalledWith('log');
-        expect(logMock).toHaveBeenCalledWith('warn');
-        expect(logMock).toHaveBeenCalledWith('debug');
-        expect(logMock).toHaveBeenCalledWith('error');
-        expect(logMock).toHaveBeenCalledWith('info');
+        expect(logMock).toHaveBeenCalledWith(['log']);
+        expect(logMock).toHaveBeenCalledWith(['warn']);
+        expect(logMock).toHaveBeenCalledWith(['debug']);
+        expect(logMock).toHaveBeenCalledWith(['error']);
+        expect(logMock).toHaveBeenCalledWith(['info']);
     });
 
     it('Should not crash if a optional body is not provided', async () => {

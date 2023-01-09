@@ -1,5 +1,5 @@
 import { filterObjectBy } from '../../utils/dash.js';
-import { incrementAndGetTotalRequests } from './common.js';
+import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
 export async function parseRequestBody(request) {
     try {
@@ -74,6 +74,7 @@ export async function formatResponse(context) {
     const { res } = context;
     let body;
     const headers = filterObjectBy({
+        'x-firmly-instance': getInstanceId(),
         'x-firmly-count': incrementAndGetTotalRequests(),
         'x-firmly-version': context.appVersion,
         'x-firmly-cache': context.cacheResult,

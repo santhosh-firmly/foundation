@@ -2,6 +2,7 @@
 import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
 import { RouteNotFound, Unexpected } from '../errors.js';
+import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
@@ -71,7 +72,7 @@ function wrapConsole(context, logFunc) {
     const original = console[logFunc];
     return (...args) => {
         original(...args);
-        context.tracer.log(...args);
+        context.tracer.log(args);
     };
 }
 
@@ -85,15 +86,22 @@ function addLogTracer(context) {
     }
 }
 
+function addFetch(context) {
+    context.fetch = context.tracer?.fetch ? context.tracer.fetch.bind(context.tracer) : fetch;
+}
+
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
         if (context.tracer) {
             // Replace log functions and send them using the tracer.
             addLogTracer(context);
+            addFetch(context);
 
             context.tracer.addData?.({
+                name: route.name,
                 route: route.path,
+                instance: getInstanceId(),
                 method: context.req?.method,
             });
         }
@@ -101,7 +109,7 @@ function processRequest(route, handler, appVersion) {
             // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
             context.tracer?.addData?.({
-                deviceId: context.authInfo?.deviceid,
+                device_id: context.authInfo?.deviceid,
                 partner: context.authInfo?.partner,
             });
 
@@ -115,7 +123,7 @@ function processRequest(route, handler, appVersion) {
                 return formatResponse(context);
             });
         } catch (e) {
-            logger.error('processRequest', e);
+            logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!(e.error && e.description && e.code)) {
                 // TODO: If local environment just throw here for better debugging
