@@ -1,5 +1,3 @@
-import { jest } from '@jest/globals';
-import { aesGcmDecryptObject } from '../../crypto/decryption-manager.js';
 import { getAESKey } from '../../crypto/key-manager.js';
 
 describe('Key Manager', () => {

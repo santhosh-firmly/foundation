@@ -14,7 +14,7 @@ describe('Decryption Manager', () => {
                 getAESKey: getAESKeyMock,
             }));
 
-            const decryptionManager = await import('../../crypto/decryption-manager.js');
+            const decryptionManager = await import('../../crypto/decryptor.js');
 
             const result = await decryptionManager.aesGcmDecryptEncapsulatedObject(context, enc);
 
@@ -35,7 +35,7 @@ describe('Decryption Manager', () => {
                 getAESKey: getAESKeyMock,
             }));
 
-            const decryptionManager = await import('../../crypto/decryption-manager.js');
+            const decryptionManager = await import('../../crypto/decryptor.js');
 
             const input =
                 'Z6iFgaKLIvX7DuP37AkPZ/M41Ch5YJsEShq6f/lUrVIB/Wz9/f39VAlD/Qz9' +
@@ -64,7 +64,7 @@ describe('Decryption Manager', () => {
                 getAESKey: getAESKeyMock,
             }));
 
-            const decryptionManager = await import('../../crypto/decryption-manager.js');
+            const decryptionManager = await import('../../crypto/decryptor.js');
 
             const input =
                 'v1|AQEBAQEBAQEBAQEBAQEBAay768WWfw1P0/6xiIyie9pPlVE1q6hJaYWtCzRMS8/mDq1GbN5lBvp2SC3ycOM+Zahe21G6aBB1xMjY9EGeeDFQrTtmWV4=';

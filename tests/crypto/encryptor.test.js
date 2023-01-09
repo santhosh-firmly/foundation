@@ -1,5 +1,4 @@
 import { jest } from '@jest/globals';
-import { aesGcmDecryptObject } from '../../crypto/decryption-manager.js';
 
 describe('Encryption Manager', () => {
     describe('aesGcmEncryptObject', () => {
@@ -14,7 +13,7 @@ describe('Encryption Manager', () => {
 
             const randomValuesMock = jest.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map((e) => 1));
 
-            const encryptionManager = await import('../../crypto/encryption-manager.js');
+            const encryptionManager = await import('../../crypto/encryptor.js');
 
             const result = await encryptionManager.aesGcmEncryptObject(context, {
                 description: 'Super secret object to be encrypted',
@@ -41,7 +40,7 @@ describe('Encryption Manager', () => {
 
             const randomValuesMock = jest.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map((e) => 1));
 
-            const encryptionManager = await import('../../crypto/encryption-manager.js');
+            const encryptionManager = await import('../../crypto/encryptor.js');
 
             const objectToBeEncrypted = {
                 description: 'Super secret object to be encrypted',

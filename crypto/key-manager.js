@@ -1,5 +1,8 @@
 import { InvalidKey } from '../errors.js';
+import { getLogger } from '../utils/log.js';
 import { base64ToArrayBuffer } from './common.js';
+
+const logger = getLogger('KeyManager');
 
 export async function getAESKey(context, name = 'InternalCommsKey', version = 'current') {
     const AesEncKeys = Object.keys(context.env)
@@ -28,7 +31,7 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
     }
 
     if (!aesKey) {
-        // console.error('getAESKey', `Error retrieving AES key (${version})`);
+        logger.error('getAESKey', `Error retrieving AES key (${version})`);
         throw InvalidKey;
     }
 

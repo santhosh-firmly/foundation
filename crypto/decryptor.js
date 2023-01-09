@@ -1,6 +1,9 @@
 import { UnprocessableEntity } from '../errors.js';
+import { getLogger } from '../utils/log.js';
 import { AUTH_TAG_SIZE, concat, IV_SIZE, split } from './common.js';
 import { getAESKey } from './key-manager.js';
+
+const logger = getLogger('Decryptor');
 
 /**
  * Internal function to decrypt AES 256 bits with GCM chaning mode.
@@ -41,7 +44,7 @@ export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, k
         const decrypted = await _aesGcmDecInternal(data, key, iv, authTag);
         return JSON.parse(String.fromCharCode.apply(null, new Uint8Array(decrypted)));
     } catch (e) {
-        // console.error('aesGcmDecryptObject', { message: 'Unable to decrypt data', e });
+        logger.error('aesGcmDecryptObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;
     }
 }
@@ -67,7 +70,7 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName) {
 
         return await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion);
     } catch (e) {
-        // console.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
+        logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;
     }
 }

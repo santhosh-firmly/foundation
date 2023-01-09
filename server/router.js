@@ -3,13 +3,16 @@ import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
 import { RouteNotFound, Unexpected } from '../errors.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
+import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
+
+const logger = getLogger('Router');
 
 function validateSchema(schema, value, errorType, logOnly = false) {
     try {
         return create(value, schema);
     } catch (e) {
-        console.error('validateSchema', {
+        logger.error('validateSchema', {
             message: 'API response schema error',
             error: errorType,
             description: e.description,
@@ -112,7 +115,7 @@ function processRequest(route, handler, appVersion) {
                 return formatResponse(context);
             });
         } catch (e) {
-            console.log(e);
+            logger.error('processRequest', e);
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!(e.error && e.description && e.code)) {
                 // TODO: If local environment just throw here for better debugging
