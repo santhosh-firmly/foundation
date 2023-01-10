@@ -75,8 +75,8 @@ describe('Auth Utils', () => {
             };
             await expect(async () => getAuthorizationHeader(context)).rejects.toEqual({
                 code: 400,
-                description: 'Jwt token is invalid.',
-                error: 'InvalidToken',
+                description: 'x-firmly-authorization header is missing or invalid.',
+                error: 'MissingAuthHeader',
             });
         });
     });

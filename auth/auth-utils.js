@@ -1,4 +1,4 @@
-import { InvalidToken, Unauthorized } from '../errors.js';
+import { InvalidToken, MissingAuthHeader, Unauthorized } from '../errors.js';
 
 export function getBearerToken(headers) {
     const authHeader = headers.authorization;
@@ -14,11 +14,11 @@ export function getAuthorizationHeader(context) {
         const { headers } = context.req;
         const token = headers['x-firmly-authorization'] || getBearerToken(headers);
         if (!token) {
-            throw InvalidToken;
+            throw MissingAuthHeader;
         }
         return token;
     } catch (e) {
-        throw InvalidToken;
+        throw MissingAuthHeader;
     }
 }
 

@@ -1,5 +1,5 @@
 import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, createLocalJWKSet } from 'jose';
-import { InvalidToken } from '../errors.js';
+import { FirmlyError, InvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
 import { getAzureADIssuer } from './auth-utils.js';
@@ -11,6 +11,10 @@ const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES51
 const logger = getLogger('jwt');
 
 function _wrapError(e) {
+    if (e instanceof FirmlyError) {
+        return e;
+    }
+
     return {
         code: 401,
         error: 'InvalidJWTToken',

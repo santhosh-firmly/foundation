@@ -1,251 +1,265 @@
-export const ShopNotFound = {
+export class FirmlyError {
+    constructor(e) {
+        this.code = e.code;
+        this.error = e.error;
+        this.description = e.description;
+    }
+}
+
+export const ShopNotFound = new FirmlyError({
     code: 404,
     error: 'ShopNotFound',
     description: 'The shop is not setup in our system.',
-};
+});
 
-export const ProductNotFound = {
+export const ProductNotFound = new FirmlyError({
     code: 404,
     error: 'ProductNotFound',
     description: 'Product not found.',
-};
+});
 
-export const ItemNotFound = {
+export const ItemNotFound = new FirmlyError({
     code: 404,
     error: 'ItemNotFound',
     description: 'Item not found.',
-};
+});
 
-export const NoLineItemError = {
+export const NoLineItemError = new FirmlyError({
     code: 412,
     error: 'NoLineItemError',
     description: 'Cart does not have any line item. Add an item at least and try again.',
-};
+});
 
-export const StartCheckoutNeedsToBeCalled = {
+export const StartCheckoutNeedsToBeCalled = new FirmlyError({
     code: 412,
     error: 'StartCheckoutNeedsToBeCalled',
     description: 'startCheckout method needs to be called first.',
-};
+});
 
-export const Unexpected = {
+export const Unexpected = new FirmlyError({
     code: 500,
     error: 'Unexpected',
     description: 'Unexpected server error.',
-};
+});
 
-export const CheckoutError = {
+export const CheckoutError = new FirmlyError({
     code: 412,
     error: 'CheckoutError',
     description: 'Payment info or billing address invalid.',
-};
+});
 
-export const InvalidPromoCode = {
+export const InvalidPromoCode = new FirmlyError({
     code: 409,
     error: 'InvalidPromoCode',
     description: 'Enter a valid discount code.',
-};
+});
 
-export const PromoNotAvailable = {
+export const PromoNotAvailable = new FirmlyError({
     code: 409,
     error: 'PromoNotAvailable',
     description: 'This merchant does not allow promotions for this cart.',
-};
+});
 
-export const MissingShippingInfo = {
+export const MissingShippingInfo = new FirmlyError({
     code: 412,
     error: 'MissingShippingInfo',
     description: 'Shipping info needs to be set.',
-};
+});
 
-export const MissingShippingMethod = {
+export const MissingShippingMethod = new FirmlyError({
     code: 412,
     error: 'MissingShippingMethod',
     description: 'Shipping method needs to be set.',
-};
+});
 
-export const InvalidShippingMethod = {
+export const InvalidShippingMethod = new FirmlyError({
     code: 400,
     error: 'InvalidShippingMethod',
     description: 'Invalid shipping method.',
-};
+});
 
-export const ShippingMethodUnavailable = {
+export const ShippingMethodUnavailable = new FirmlyError({
     code: 412,
     error: 'ShippingMethodUnavailable',
     description: 'The precondition is not satisfied: Given shipping method is unavailable or not applicable to the current cart.',
-};
+});
 
-export const CountryNotSupported = {
+export const CountryNotSupported = new FirmlyError({
     code: 412,
     error: 'CountryNotSupported',
     description: "We don't currently support this country/region. Enter a new address and try again.",
-};
+});
 
-export const OperationNotSupported = {
+export const OperationNotSupported = new FirmlyError({
     code: 412,
     error: 'OperationNotSupported',
     description: 'This operation is not supported for this store.',
-};
+});
 
-export const InvalidState = {
+export const InvalidState = new FirmlyError({
     code: 400,
     error: 'InvalidState',
     description: 'This state is not valid for the given country.',
-};
+});
 
-export const InvalidToken = {
+export const InvalidToken = new FirmlyError({
     code: 400,
     error: 'InvalidToken',
     description: 'Jwt token is invalid.',
-};
+});
 
-export const InvalidAPIToken = {
+export const MissingAuthHeader = new FirmlyError({
+    code: 400,
+    error: 'MissingAuthHeader',
+    description: 'x-firmly-authorization header is missing or invalid.',
+});
+
+export const InvalidAPIToken = new FirmlyError({
     code: 400,
     error: 'InvalidAPIToken',
     description: 'API token is invalid.',
-};
+});
 
-export const InventoryError = {
+export const InventoryError = new FirmlyError({
     code: 409,
     error: 'InventoryError',
     description: 'Inventory has changed. Quantity should not exceed new maximum quantity.',
-};
+});
 
-export const NotEnoughStockError = {
+export const NotEnoughStockError = new FirmlyError({
     code: 409,
     error: 'NotEnoughStockError',
     description: 'The amount of the required item it not available in stock.',
-};
+});
 
-export const Unauthorized = {
+export const Unauthorized = new FirmlyError({
     code: 401,
     error: 'Unauthorized',
     description: 'Caller is not authroized to make this call',
-};
+});
 
-export const UnregisteredDevice = {
+export const UnregisteredDevice = new FirmlyError({
     code: 404,
     error: 'UnregisteredDevice',
     description: 'Device does not have an active registration in the system.',
-};
+});
 
-export const InvalidDeviceIssuedJWT = {
+export const InvalidDeviceIssuedJWT = new FirmlyError({
     code: 401,
     error: 'InvalidDeviceIssuedJWT',
     description: 'Device issued JWT is invalid.  Either it has expired or the signature is incorrect.',
-};
+});
 
-export const DatabaseError = {
+export const DatabaseError = new FirmlyError({
     code: 500,
     error: 'DatabaseError',
     description: 'A data access error has ocurred.  If the error persists, please contact the admin.',
-};
+});
 
-export const NotImplemented = {
+export const NotImplemented = new FirmlyError({
     code: 501,
     error: 'NotImplemented',
     description: 'This action is not implemented. Please contact the admin.',
-};
+});
 
-export const MultipleDiscountCodesNotSupported = {
+export const MultipleDiscountCodesNotSupported = new FirmlyError({
     code: 409,
     error: 'MultipleDiscountCodesNotSupported',
     description: 'This store does not support multiple discount codes.',
-};
+});
 
-export const UnprocessableEntity = {
+export const UnprocessableEntity = new FirmlyError({
     code: 422,
     error: 'UnprocessableEntity',
     description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
-};
+});
 
-export const CartNotFound = {
+export const CartNotFound = new FirmlyError({
     code: 404,
     error: 'CartNotFound',
     description: 'Cart was not found.',
-};
+});
 
-export const DomainNotFound = {
+export const DomainNotFound = new FirmlyError({
     code: 404,
     error: 'DomainNotFound',
     description: 'This domain was not found in firmly servers.',
-};
+});
 
-export const InvalidShippingInfo = {
+export const InvalidShippingInfo = new FirmlyError({
     code: 400,
     error: 'InvalidShippingInfo',
     description: 'The shipping info provided is not valid.',
-};
+});
 
-export const MissingEmailAddressOnCheckout = {
+export const MissingEmailAddressOnCheckout = new FirmlyError({
     code: 412,
     error: 'MissingEmailAddressOnCheckout',
     description: 'Missing email address during checkout phase.',
-};
+});
 
-export const CheckoutBeginFailed = {
+export const CheckoutBeginFailed = new FirmlyError({
     code: 500,
     error: 'CheckoutBeginFailed',
     description: 'Checkout begin failed.',
-};
+});
 
-export const PlaceOrderFailed = {
+export const PlaceOrderFailed = new FirmlyError({
     code: 500,
     error: 'PlaceOrderFailed',
     description: 'Place order failed.',
-};
+});
 
-export const SetBillingInfoFailed = {
+export const SetBillingInfoFailed = new FirmlyError({
     code: 500,
     error: 'SetBillingInfoFailed',
     description: 'Set billing info failed.',
-};
+});
 
-export const SubmitPaymentFailed = {
+export const SubmitPaymentFailed = new FirmlyError({
     code: 500,
     error: 'SubmitPaymentFailed',
     description: 'Submit payment failed.',
-};
+});
 
-export const InvalidKey = {
+export const InvalidKey = new FirmlyError({
     code: 409,
     error: 'InvalidKey',
     description: 'The key used for encryption in this request does not exist or is no longer valid.',
-};
+});
 
-export const BadRequest = {
+export const BadRequest = new FirmlyError({
     code: 400,
     error: 'BadRequest',
     description: 'Request Syntax is not correct.',
-};
+});
 
-export const RouteNotFound = {
+export const RouteNotFound = new FirmlyError({
     code: 404,
     error: 'RouteNotFound',
     description: 'This route was not found in this server.',
-};
+});
 
-export const CannotTransferSession = {
+export const CannotTransferSession = new FirmlyError({
     code: 409,
     error: 'CannotTransferSession',
     description: 'Required information to perform session transfer is not available.',
-};
+});
 
-export const CartAlreadyLoggedIn = {
+export const CartAlreadyLoggedIn = new FirmlyError({
     code: 409,
     error: 'CartAlreadyLoggedIn',
     description: 'This cart already belongs to a logged in customer.',
-};
+});
 
-export const UserMustLogin = {
+export const UserMustLogin = new FirmlyError({
     code: 409,
     error: 'UserMustLogin',
     description: 'This merchant requires the user to be logged in at this step.',
-};
+});
 
-export const TooManyRetries = {
+export const TooManyRetries = new FirmlyError({
     code: 429,
     error: 'TooManyRetries',
     description: 'Given request is not available. Retry changing the parameters or try again later.',
-};
+});
