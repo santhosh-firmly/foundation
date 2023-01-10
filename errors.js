@@ -100,6 +100,12 @@ export const InvalidToken = {
     description: 'Jwt token is invalid.',
 };
 
+export const InvalidAPIToken = {
+    code: 400,
+    error: 'InvalidAPIToken',
+    description: 'API token is invalid.',
+};
+
 export const InventoryError = {
     code: 409,
     error: 'InventoryError',

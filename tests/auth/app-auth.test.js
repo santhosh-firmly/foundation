@@ -1,66 +1,21 @@
 import { jest } from '@jest/globals';
 import * as originalAuthUtils from '../../auth/auth-utils.js';
-import * as originalJwt from '../../auth/jwt.js';
 import createContextMock from '../mocks/context.js';
 
 describe('Auth Strategy', () => {
-    describe('Application Auth', () => {
-        it('Should throw error if the JWT issues does not match', async () => {
-            const mockAuthUtils = {
-                ...originalAuthUtils,
-                getIssuerFromUnverifiedClaims: jest.fn().mockReturnValue('issuer'),
-                getAzureADIssuer: jest.fn().mockReturnValue('different_issuer'),
-                assertClaims: jest.fn(),
-                getAuthorizationHeader: jest.fn().mockReturnValue('jwt'),
+    describe('App Auth', () => {
+        it('Should correctly redirect the request to the api token auth', async () => {
+            const apiTokenAuthMock = {
+                default: jest.fn(),
             };
-            jest.unstable_mockModule('../../auth/auth-utils.js', () => mockAuthUtils);
-
-            const appAuth = (await import('../../auth/app-auth.js')).default;
-            const context = createContextMock();
-            await expect(appAuth(context)).rejects.toEqual({
-                code: 400,
-                description: 'Jwt token is invalid.',
-                error: 'InvalidToken',
-            });
-
-            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledWith(context);
-            expect(mockAuthUtils.getIssuerFromUnverifiedClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getIssuerFromUnverifiedClaims).toBeCalledWith('jwt');
-            expect(mockAuthUtils.getAzureADIssuer).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getAzureADIssuer).toHaveBeenCalledWith(context);
-        });
-
-        it('Should successfully validate the JWT', async () => {
-            const mockJwt = {
-                ...originalJwt,
-                verifyAdToken: jest.fn().mockReturnValue('claims'),
-            };
-
-            const mockAuthUtils = {
-                ...originalAuthUtils,
-                getIssuerFromUnverifiedClaims: jest.fn().mockReturnValue('issuer'),
-                getAzureADIssuer: jest.fn().mockReturnValue('issuer'),
-                assertClaims: jest.fn(),
-                getAuthorizationHeader: jest.fn().mockReturnValue('jwt'),
-            };
-            jest.unstable_mockModule('../../auth/jwt.js', () => mockJwt);
-            jest.unstable_mockModule('../../auth/auth-utils.js', () => mockAuthUtils);
+            jest.unstable_mockModule('../../auth/api-token-auth.js', () => apiTokenAuthMock);
 
             const appAuth = (await import('../../auth/app-auth.js')).default;
 
             const context = createContextMock();
             await appAuth(context);
-            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledWith(context);
-            expect(mockAuthUtils.getIssuerFromUnverifiedClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getIssuerFromUnverifiedClaims).toBeCalledWith('jwt');
-            expect(mockAuthUtils.getAzureADIssuer).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.getAzureADIssuer).toHaveBeenCalledWith(context);
-            expect(mockJwt.verifyAdToken).toHaveBeenCalledTimes(1);
-            expect(mockJwt.verifyAdToken).toHaveBeenCalledWith(context, 'jwt', undefined);
-            expect(mockAuthUtils.assertClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith('claims', ['appid', 'aud'], ['']);
+            expect(apiTokenAuthMock.default).toHaveBeenCalledTimes(1);
+            expect(apiTokenAuthMock.default).toHaveBeenCalledWith(context);
         });
     });
 });

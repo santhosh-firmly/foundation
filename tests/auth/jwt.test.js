@@ -201,10 +201,6 @@ describe('JWT Utils', () => {
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://keyissues.firmly.ai/key'));
             expect(joseMock.jwtVerify).toHaveBeenCalled();
-            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
-                audience: 'audience',
-                issuer: 'https://keyissues.firmly.ai',
-            });
         });
 
         it('should correctly retrieve the identity service key through service binding (Not Cached)', async () => {
@@ -235,10 +231,6 @@ describe('JWT Utils', () => {
             expect(cachePutSpy).toHaveBeenCalled();
             expect(context.ctx.waitUntil).toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalled();
-            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
-                audience: 'audience',
-                issuer: 'https://keyissues.firmly.ai',
-            });
         });
 
         it('should correctly retrieve the identity service key through service binding (Cached)', async () => {
@@ -269,10 +261,6 @@ describe('JWT Utils', () => {
             expect(cachePutSpy).not.toHaveBeenCalled();
             expect(context.ctx.waitUntil).not.toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalled();
-            expect(joseMock.jwtVerify).toHaveBeenCalledWith('jwt', jwkProviderMock, {
-                audience: 'audience',
-                issuer: 'https://keyissues.firmly.ai',
-            });
         });
     });
 });

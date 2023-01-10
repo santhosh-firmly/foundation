@@ -2,7 +2,7 @@ import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, create
 import { InvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
-import { getAzureADIssuer, getIdentityServiceIssuer } from './auth-utils.js';
+import { getAzureADIssuer } from './auth-utils.js';
 
 const DEFAULT_JWT_EXP = '1 hour';
 
@@ -68,8 +68,7 @@ export async function verifyAdToken(context, adToken, audience, v2 = false) {
     return verify(adToken, jwks, { issuer: getAzureADIssuer(context), audience });
 }
 
-export async function verifyIdentityServiceToken(context, jwt, audience) {
-    const issuer = getIdentityServiceIssuer(context);
+export async function verifyIdentityServiceToken(context, jwt) {
     // In cloudflare we can leverage the service binding to retrieve the key from Identity.
     // TODO: Move this to cloudflare specific code.
     // TODO: Add metrics for more visibility here.
@@ -88,5 +87,5 @@ export async function verifyIdentityServiceToken(context, jwt, audience) {
         jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
     }
 
-    return verify(jwt, jwks, { issuer, audience });
+    return verify(jwt, jwks);
 }

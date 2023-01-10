@@ -42,6 +42,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -92,6 +93,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 200,
                 headers: {},
@@ -504,6 +506,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -572,6 +575,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 body: {
                     someResponseObject: {
@@ -643,6 +647,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -701,6 +706,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -753,6 +759,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 401,
                 body: {
@@ -805,6 +812,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -850,6 +858,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            fetch,
             res: {
                 status: 500,
                 body: {

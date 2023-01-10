@@ -167,8 +167,7 @@ export default class Router {
                     headers: {
                         'Access-Control-Allow-Origin': '*',
                         'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
-                        'Access-Control-Request-Headers': 'origin, x-requested-with, x-firmly-authorization',
-
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, content-type',
                     },
                 };
 

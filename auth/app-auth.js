@@ -1,14 +1,7 @@
-import { verifyAdToken } from './jwt.js';
-import { getAuthorizationHeader, getIssuerFromUnverifiedClaims, getAzureADIssuer, assertClaims } from './auth-utils.js';
-import { InvalidToken } from '../errors.js';
+import apiTokenAuth from './api-token-auth.js';
 
 export default async function appAuth(context) {
-    const jwt = getAuthorizationHeader(context);
-    //  Verify the Azure v1 token.
-    //  TODO:  Needs  to migrate to v2 when there is a suitable nodejs lib.
-    if (getIssuerFromUnverifiedClaims(jwt) !== getAzureADIssuer(context)) {
-        throw InvalidToken;
-    }
-    context.authInfo = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
-    assertClaims(context.authInfo, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
+    // This file controls what is the primary Application Authentication.
+    // Currently, the primary authentication is a static API key.
+    return apiTokenAuth(context);
 }

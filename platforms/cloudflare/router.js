@@ -82,7 +82,7 @@ export async function formatResponse(context) {
         // CORS headers enabled temporarily
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
-        'Access-Control-Request-Headers': 'origin, x-requested-with, x-firmly-authorization',
+        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization,  content-type',
 
         Vary: 'Accept-Encoding',
         ...res.headers,
