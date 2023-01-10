@@ -78,6 +78,12 @@ export async function formatResponse(context) {
         'x-firmly-count': incrementAndGetTotalRequests(),
         'x-firmly-version': context.appVersion,
         'x-firmly-cache': context.cacheResult,
+
+        // CORS headers enabled temporarily
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
+        'Access-Control-Request-Headers': 'origin, x-requested-with, x-firmly-authorization',
+
         Vary: 'Accept-Encoding',
         ...res.headers,
     });

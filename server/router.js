@@ -93,10 +93,10 @@ function addFetch(context) {
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
+        addFetch(context);
         if (context.tracer) {
             // Replace log functions and send them using the tracer.
             addLogTracer(context);
-            addFetch(context);
 
             context.tracer.addData?.({
                 name: route.name,
@@ -158,6 +158,22 @@ export default class Router {
                     this.router[method](route.path, processRequest(route, route.handler, this.appVersion));
                 }
             }
+
+            // Enable CORS for all routes temporarily
+            this.router.options('*', (context) => {
+                context.res = {
+                    status: 204,
+                    body: '',
+                    headers: {
+                        'Access-Control-Allow-Origin': '*',
+                        'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
+                        'Access-Control-Request-Headers': 'origin, x-requested-with, x-firmly-authorization',
+
+                    },
+                };
+
+                return formatResponse(context);
+            });
 
             this.router.all('*', (context) => {
                 context.res = {
