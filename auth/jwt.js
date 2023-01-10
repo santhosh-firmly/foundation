@@ -6,6 +6,8 @@ import { getAzureADIssuer } from './auth-utils.js';
 
 const DEFAULT_JWT_EXP = '1 hour';
 
+const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];
+
 const logger = getLogger('jwt');
 
 function _wrapError(e) {
@@ -34,11 +36,24 @@ export async function sign(
     return result;
 }
 
+export function getHeader(jwt) {
+    try {
+        const [header] = jwt.split('.');
+        return JSON.parse(atob(header));
+    } catch {
+        throw InvalidToken;
+    }
+}
+
 export async function verify(jwt, publicKey, opts) {
     try {
         let key;
         if (typeof publicKey === 'string') {
-            key = await importSPKI(publicKey, 'RS256');
+            const header = getHeader(jwt);
+            if (SUPPORTED_JWT_SIGNATURE_ALGS.indexOf(header.alg) < 0) {
+                throw `Algorithm not supported (${header.alg}). Use one of ${SUPPORTED_JWT_SIGNATURE_ALGS.join(', ')}.`;
+            }
+            key = await importSPKI(publicKey, header.alg);
         } else {
             key = publicKey;
         }
