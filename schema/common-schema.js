@@ -1,5 +1,5 @@
 import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed } from 'superstruct';
-import { email, isoDate, uri, uuid } from './common.js';
+import { email, integerOrString, isoDate, uri, uuid } from './common.js';
 
 export const AddressInfo = object({
     first_name: optional(trimmed(string())),
@@ -28,8 +28,8 @@ export const CreditCard = object({
     number: string(),
     name: string(),
     verification_value: string(),
-    month: max(min(integer(), 1), 12),
-    year: min(integer(), 2022),
+    month: max(min(integerOrString(), 1), 12),
+    year: min(integerOrString(), 2022),
 });
 
 export const CreditCardInfo = object({
@@ -152,8 +152,8 @@ export const ShippingMethodLineItem = assign(
 export const PaymentSummary = object({
     payment_type: defaulted(enums(['AurusPay', 'CreditCard', 'PayPal']), () => 'CreditCard'),
     last_four: string(),
-    month: max(min(integer(), 1), 12),
-    year: min(integer(), 2022),
+    month: max(min(integerOrString(), 1), 12),
+    year: min(integerOrString(), 2022),
     card_type: optional(string()),
 });
 
