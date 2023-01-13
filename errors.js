@@ -1,8 +1,14 @@
 export class FirmlyError {
     constructor(e) {
-        this.code = e.code;
-        this.error = e.error;
-        this.description = e.description;
+        Object.assign(this, e);
+        Object.freeze(this);
+    }
+
+    extend(e) {
+        return new FirmlyError({
+            ...this,
+            ...e,
+        });
     }
 }
 
