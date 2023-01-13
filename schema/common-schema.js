@@ -9,6 +9,7 @@ export const AddressInfo = object({
     address2: optional(trimmed(string())),
     city: trimmed(string()),
     state_or_province: trimmed(string()),
+    state_name: optional(trimmed(string())),
     country: trimmed(string()),
     postal_code: trimmed(string()),
     phone: optional(trimmed(string())),
