@@ -84,6 +84,12 @@ export const InvalidShippingMethod = new FirmlyError({
     description: 'Invalid shipping method.',
 });
 
+export const ShippingNotNeeded = new FirmlyError({
+    code: 400,
+    error: 'ShippingNotNeeded',
+    description: "You don't have any items that require shipping",
+});
+
 export const ShippingMethodUnavailable = new FirmlyError({
     code: 412,
     error: 'ShippingMethodUnavailable',
