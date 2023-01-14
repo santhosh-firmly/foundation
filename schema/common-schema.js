@@ -1,26 +1,30 @@
-import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed } from 'superstruct';
+import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, size, string, trimmed } from 'superstruct';
 import { email, integerOrString, isoDate, uri, uuid } from './common.js';
 
+// TODO: Validate these definitions with Product
+const MinStringSize = 1;
+const MaxStringSize = 32;
+
 export const AddressInfo = object({
-    first_name: optional(trimmed(string())),
-    last_name: optional(trimmed(string())),
-    company: optional(trimmed(string())),
-    address1: trimmed(string()),
+    first_name: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
+    last_name: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
+    company: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
+    address1: trimmed(size(string(), MinStringSize, MaxStringSize)),
     address2: optional(trimmed(string())),
-    city: trimmed(string()),
-    state_or_province: trimmed(string()),
+    city: trimmed(size(string(), MinStringSize, MaxStringSize)),
+    state_or_province: trimmed(size(string(), MinStringSize, MaxStringSize)),
     state_name: optional(trimmed(string())),
-    country: trimmed(string()),
-    postal_code: trimmed(string()),
-    phone: optional(trimmed(string())),
+    country: trimmed(size(string(), MinStringSize, MaxStringSize)),
+    postal_code: trimmed(size(string(), MinStringSize, MaxStringSize)),
+    phone: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
     email: optional(email()),
 });
 
 export const ShippingInfo = assign(
     object({
-        first_name: trimmed(string()),
-        last_name: trimmed(string()),
-        phone: string(),
+        first_name: trimmed(size(string(), MinStringSize, MaxStringSize)),
+        last_name: trimmed(size(string(), MinStringSize, MaxStringSize)),
+        phone: size(string(), MinStringSize, MaxStringSize),
         email: email(),
     }), AddressInfo,
 );
