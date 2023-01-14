@@ -79,11 +79,6 @@ export async function formatResponse(context) {
         'x-firmly-version': context.appVersion,
         'x-firmly-cache': context.cacheResult,
 
-        // CORS headers enabled temporarily
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
-        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
-
         Vary: 'Accept-Encoding',
         ...res.headers,
     });
@@ -92,7 +87,7 @@ export async function formatResponse(context) {
         return res.body;
     }
 
-    if (!(res.body instanceof ReadableStream) && typeof res.body === 'object') {
+    if (res.body !== null && res.body !== undefined && !(res.body instanceof ReadableStream) && typeof res.body === 'object') {
         body = JSON.stringify(res.body);
         headers['content-type'] = 'application/json;charset=UTF-8';
     } else {

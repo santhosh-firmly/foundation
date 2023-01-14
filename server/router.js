@@ -113,8 +113,11 @@ function processRequest(route, handler, appVersion) {
                 partner: context.authInfo?.partner,
             });
 
+            // Process CORS strategy if there is one
+            await route.corsStrategy?.process?.(context, route);
+
             // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
-            const cacheWrapper = route?.cacheStrategy || ((c, supplier) => supplier());
+            const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
             return await cacheWrapper(context, async () => {
                 await validateInput(context, route.schema?.input);
                 const returnValue = await handler(context);
@@ -155,29 +158,20 @@ export default class Router {
         if (this.router.routes.length === 0) {
             for (const route of routes) {
                 for (const method of route.methods) {
-                    this.router[method](route.path, processRequest(route, route.handler, this.appVersion));
+                    route.corsStrategy?.register?.(this.router, route);
+                    const paths = route.paths || [route.path];
+                    for (const path of paths) {
+                        this.router[method](path, processRequest(route, route.handler, this.appVersion));
+                    }
                 }
             }
 
-            // Enable CORS for all routes temporarily
-            this.router.options('*', (context) => {
-                context.res = {
-                    status: 204,
-                    body: '',
-                    headers: {
-                        'Access-Control-Allow-Origin': '*',
-                        'Access-Control-Methods': 'POST, GET, HEAD, OPTIONS, DELETE, PUT',
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+            this.router.all('*', () => {
+                const context = {
+                    res: {
+                        status: 404,
+                        body: RouteNotFound,
                     },
-                };
-
-                return formatResponse(context);
-            });
-
-            this.router.all('*', (context) => {
-                context.res = {
-                    status: 404,
-                    body: RouteNotFound,
                 };
 
                 return formatResponse(context);

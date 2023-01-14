@@ -2,6 +2,8 @@ import { jest } from '@jest/globals';
 import createContextMock from '../mocks/context.js';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../schema/definitions.js';
 import * as originalCloudflareRouter from '../../platforms/cloudflare/router.js';
+import { FirmlyError } from '../../errors.js';
+import { allowAllDomains } from '../../server/cors.js';
 
 describe('Router', () => {
     it('Should successfuly register routes and return 204 if there is no body', async () => {
@@ -139,18 +141,14 @@ describe('Router', () => {
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            method: 'GET',
-            params: {},
-            query: {},
             res: {
-                body: {
+                body: new FirmlyError({
                     code: 404,
                     description: 'This route was not found in this server.',
                     error: 'RouteNotFound',
-                },
+                }),
                 status: 404,
             },
-            url: 'https://api.firmly.ai/unknown/route',
         });
     });
 
@@ -186,18 +184,14 @@ describe('Router', () => {
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            method: 'POST',
-            params: {},
-            query: {},
             res: {
-                body: {
+                body: new FirmlyError({
                     code: 404,
                     description: 'This route was not found in this server.',
                     error: 'RouteNotFound',
-                },
+                }),
                 status: 404,
             },
-            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         });
     });
 
@@ -1070,6 +1064,263 @@ describe('Router', () => {
                 headers: {},
                 status: 204,
             },
+        });
+    });
+
+    describe('Cors Module', () => {
+        it('Should correctly allow all domains', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                // createContext: jest.fn().mockReturnValue({
+                //     res: {
+                //         headers: {},
+                //     },
+                // }),
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowAllDomains(),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'OPTIONS',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://origin.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            // expect(handler).toHaveBeenCalledTimes(1);
+            // expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                res: {
+                    status: 204,
+                    headers: {
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Methods': 'GET',
+                        'Access-Control-Allow-Origin': 'https://origin.com',
+                    },
+                },
+            });
+        });
+
+        it('Should correctly allow only certain domains', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'OPTIONS',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://allowed.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                res: {
+                    status: 204,
+                    headers: {
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Methods': 'GET',
+                        'Access-Control-Allow-Origin': 'https://allowed.com',
+                    },
+                },
+            });
+        });
+
+        it('Should block if the domain is not in the list', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'OPTIONS',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://not-allowed.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                res: {
+                    status: 403,
+                },
+            });
+        });
+
+        it('Should add headers to non OPTIONS request when allowed', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                createContext: jest.fn().mockReturnValue({
+                    req: {
+                        headers: {
+                            origin: 'https://origin.com',
+                        },
+                    },
+                    res: {
+                        headers: {},
+                    },
+                }),
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowAllDomains(),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://origin.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(handler).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                fetch,
+                req: {
+                    headers: {
+                        origin: 'https://origin.com',
+                    },
+                },
+                res: {
+                    status: 204,
+                    headers: {
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Methods': 'GET',
+                        'Access-Control-Allow-Origin': 'https://origin.com',
+                    },
+                },
+            });
+        });
+
+        it('Should not add headers to non OPTIONS request when not allowed', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                createContext: jest.fn().mockReturnValue({
+                    req: {
+                        headers: new Map([['origin', 'https://notallowed.com']]),
+                    },
+                    res: {
+                        headers: {},
+                    },
+                }),
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://notallowed.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(handler).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                fetch,
+                req: {
+                    headers: new Map([['origin', 'https://notallowed.com']]),
+                },
+                res: {
+                    status: 204,
+                    headers: {},
+                },
+            });
         });
     });
 });

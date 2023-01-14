@@ -1,1 +1,58 @@
-export function allowAllDomains() {}
+import { formatResponse } from '../platforms/cloudflare/router.js';
+
+const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, authorization, content-type';
+
+function processRequest(isAllowedFunc) {
+    return (context, route) => {
+        const allowed = isAllowedFunc(context.req);
+        if (allowed) {
+            context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
+            context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
+            context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
+        }
+    };
+}
+
+function registerOptionsRequest(isAllowedFunc) {
+    return (router, route) => {
+        const paths = route.paths || [route.path];
+        for (const path of paths) {
+            router.options(path, (request) => {
+                const allowed = isAllowedFunc(request);
+                const context = {};
+                if (allowed) {
+                    context.res = {
+                        status: 204,
+                        headers: {
+                            'Access-Control-Allow-Origin': request.headers.get('origin'),
+                            'Access-Control-Allow-Methods': route.methods.join(', '),
+                            'Access-Control-Allow-Headers': allowedHeaders,
+                        },
+                    };
+                } else {
+                    context.res = {
+                        status: 403,
+                    };
+                }
+
+                return formatResponse(context);
+            });
+        }
+    };
+}
+
+export function allowAllDomains() {
+    const isAllowedFunc = () => true;
+    return {
+        register: registerOptionsRequest(isAllowedFunc),
+        process: processRequest(isAllowedFunc),
+    };
+}
+
+export function allowDomains(urlListPatterns) {
+    const isAllowedFunc = (request) => urlListPatterns.some((u) => u.test(request.headers.get('origin')));
+    return {
+        register: registerOptionsRequest(isAllowedFunc),
+        process: processRequest(isAllowedFunc),
+    };
+}

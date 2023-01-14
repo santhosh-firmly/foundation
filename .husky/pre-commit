@@ -4,8 +4,12 @@
 npx depcheck . --ignores jest-allure,jest-jasmine2 || (echo 'There are unused libraries in the project. Please, remove them before committing'; exit 1)
 npm outdated || (echo 'There are outdated libraries in the project. Please, update them before commiting with "npm update"'; exit 1)
 npm run lint-staged
-if grep -r '\.only' ./tests/; then
+if grep --color=auto -r '\.only' ./tests/; then
     echo "\n\n\tDid you forget any test with the \".only\" attribute? 👆\n\n"
+    exit 1
+fi
+if grep --color=auto -r -E '^\s*fit\(' ./tests/; then
+    echo "\n\n\tDid you forget any test with the \"focus\" prefix? 👆\n\n"
     exit 1
 fi
 npm test
