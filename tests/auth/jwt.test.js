@@ -102,6 +102,29 @@ describe('JWT Utils', () => {
                 error: 'InvalidJWTToken',
             });
         });
+
+        it.concurrent('should throw error if the JWT is invalid', async () => {
+            await expect(verify('invalid', 'pubKey', { issuer: 'invalid.issuer' })).rejects.toEqual({
+                code: 400,
+                description: 'Jwt token is invalid.',
+                error: 'InvalidToken',
+            });
+        });
+
+        it.concurrent('should not accept unsecure signature algorithms', async () => {
+            const signedJwt = await new originaljose.SignJWT({})
+                .setProtectedHeader({ alg: 'HS256' })
+                .setIssuedAt()
+                .setExpirationTime('1 hour')
+                .sign(new Uint8Array(32));
+
+            await expect(verify(signedJwt, pubKey, { issuer: 'invalid.issuer' })).rejects.toEqual({
+                code: 401,
+                description:
+                    'Algorithm not supported (HS256). Use one of EdDSA, ES256, ES256K, ES384, ES512, PS256, PS384, PS512, RS256, RS384, RS512.',
+                error: 'InvalidJWTToken',
+            });
+        });
     });
 
     describe('getClaims', () => {
