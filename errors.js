@@ -84,6 +84,12 @@ export const InvalidShippingMethod = new FirmlyError({
     description: 'Invalid shipping method.',
 });
 
+export const GatewayNotFound = new FirmlyError({
+    code: 404,
+    error: 'GatewayNotFound',
+    description: 'Invalid payment gateway.',
+});
+
 export const ShippingNotNeeded = new FirmlyError({
     code: 400,
     error: 'ShippingNotNeeded',
@@ -95,6 +101,12 @@ export const ShippingMethodUnavailable = new FirmlyError({
     error: 'ShippingMethodUnavailable',
     description: 'The precondition is not satisfied: Given shipping method is unavailable or not applicable to the current cart.',
 });
+
+export const PreconditionError = new FirmlyError({
+    "code": 412,
+    "error": "PreconditionError",
+    "description": "A precondition was not completed.",
+})
 
 export const CountryNotSupported = new FirmlyError({
     code: 412,
