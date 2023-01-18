@@ -35,12 +35,18 @@ export function split(buffer, sizeList) {
     return result;
 }
 
-export function base64ToArrayBuffer(base64) {
-    const binaryString = atob(base64);
-    const len = binaryString.length;
+export function stringToUint8Array(rawString) {
+    const len = rawString.length;
     const bytes = new Uint8Array(len);
     for (let i = 0; i < len; i++) {
-        bytes[i] = binaryString.charCodeAt(i);
+        bytes[i] = rawString.charCodeAt(i);
     }
+
+    return bytes;
+}
+
+export function base64ToArrayBuffer(base64) {
+    const binaryString = atob(base64);
+    const bytes = stringToUint8Array(binaryString);
     return bytes.buffer;
 }
