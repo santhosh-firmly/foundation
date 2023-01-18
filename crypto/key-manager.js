@@ -39,3 +39,7 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
 
     return aesKey;
 }
+
+/* eslint-disable */
+export async function getNewestPublicKey(format = 'JWK') {}
+/* eslint-enable */

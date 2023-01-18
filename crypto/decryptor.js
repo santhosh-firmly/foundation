@@ -79,3 +79,15 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
         throw UnprocessableEntity;
     }
 }
+
+/**
+ * Decrypt the incoming KSM information.
+ *
+ * @param {object} input.metadata AES metadata encrypted with RSA 4096 bits encryption encoded with base64.
+ * @param {object} input.data Encrypted bytes in base64 encoding.
+ *
+ * @returns {object} JSON object parsed from the decrypted data.
+ */
+/* eslint-disable */
+export async function ksmDecrypt({ metadata, data }) {}
+/* eslint-enable */
