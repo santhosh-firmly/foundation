@@ -7,7 +7,7 @@ describe('Log module', () => {
         const spy = jest.spyOn(console, 'debug');
         getLogger('scope').debug('test');
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith('scope', new Date('2023-01-01T00:00:00.000Z'), 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), 'scope', 'test');
     });
 
     it.concurrent('should correctly log with info level', async () => {
@@ -15,7 +15,7 @@ describe('Log module', () => {
         const spy = jest.spyOn(console, 'info');
         getLogger('scope').info('test');
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith('scope', new Date('2023-01-01T00:00:00.000Z'), 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), 'scope', 'test');
     });
 
     it.concurrent('should correctly log with warn level', async () => {
@@ -23,7 +23,7 @@ describe('Log module', () => {
         const spy = jest.spyOn(console, 'warn');
         getLogger('scope').warn('test');
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith('scope', new Date('2023-01-01T00:00:00.000Z'), 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), 'scope', 'test');
     });
 
     it.concurrent('should correctly log with error level', async () => {
@@ -31,6 +31,6 @@ describe('Log module', () => {
         const spy = jest.spyOn(console, 'error');
         getLogger('scope').error('test');
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith('scope', new Date('2023-01-01T00:00:00.000Z'), 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), 'scope', 'test');
     });
 });

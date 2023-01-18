@@ -10,12 +10,12 @@ const logger = getLogger('Decryptor');
  * This function takes raw information as buffers and decrypts its contents,
  * returning a binary buffer of the decrypted information.
  *
- * @param {buffer} data    Raw byte buffer with encrypted information
- * @param {buffer} key     Raw byte buffer with the AES key. Must have 32 bytes.
- * @param {buffer} iv      Raw byte buffer with the AES initial vector. Must have 16 bytes.
- * @param {buffer} authTag Raw byte buffer with the GCM auth tag (counter). Must have 16 bytes.
+ * @param {Uint8Array} data    Raw byte buffer with encrypted information
+ * @param {Uint8Array} key     Raw byte buffer with the AES key. Must have 32 bytes.
+ * @param {Uint8Array} iv      Raw byte buffer with the AES initial vector. Must have 16 bytes.
+ * @param {Uint8Array} authTag Raw byte buffer with the GCM auth tag (counter). Must have 16 bytes.
  *
- * @returns {buffer} Raw buffer with the decrypted bytes
+ * @returns {Uint8Array} Raw buffer with the decrypted bytes
  */
 async function _aesGcmDecInternal(data, key, iv, authTag) {
     return crypto.subtle.decrypt(
@@ -31,18 +31,20 @@ async function _aesGcmDecInternal(data, key, iv, authTag) {
  * Retrieves the correct decryption key and decrypts the contents of a raw byte buffer.
  * Returns a JSON object parsed from the decrypted data.
  *
- * @param {buffer} data       Uint8Array with encrypted information
- * @param {buffer} iv         Uint8Array with the AES initial vector. Must have 16 bytes.
- * @param {buffer} authTag    Uint8Array with the GCM auth tag (counter). Must have 16 bytes.
- * @param {string} keyVersion String representing the AES key version to be used for decryption.
+ * @param {Uint8Array} data       Uint8Array with encrypted information
+ * @param {Uint8Array} iv         Uint8Array with the AES initial vector. Must have 16 bytes.
+ * @param {Uint8Array} authTag    Uint8Array with the GCM auth tag (counter). Must have 16 bytes.
+ * @param {string}     keyVersion String representing the AES key version to be used for decryption.
+ * @param {boolean}    parseObj   States whether or not to parse the output as a JS object.
  *
  * @returns {object} JSON object parsed from the decrypted data.
  */
-export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion) {
+export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj) {
     try {
         const { key } = await getAESKey(context, keyName, keyVersion);
         const decrypted = await _aesGcmDecInternal(data, key, iv, authTag);
-        return JSON.parse(String.fromCharCode.apply(null, new Uint8Array(decrypted)));
+        const result = String.fromCharCode.apply(null, new Uint8Array(decrypted));
+        return parseObj ? JSON.parse(result) : result;
     } catch (e) {
         logger.error('aesGcmDecryptObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;
@@ -54,10 +56,13 @@ export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, k
  * This function takes the raw opaque handle input, extracts the key version, manages the entire
  * decryption and returns a parsed JSON object from the resulting decrypted data.
  *
- * @param {string} input Key version and Base64 string of the encrypted binary concated by a pipe char (|)
+ * @param {string}  input    Key version and Base64 string of the encrypted binary concated by a pipe char (|)
+ * @param {string}  keyName  Name of the key to be retrieve from the secret storage
+ * @param {boolean} parseObj States whether or not to parse the output as a JS object.
+ *
  * @returns {object} JSON object parsed from the decrypted data and the AES key version used in the decryption.
  */
-export async function aesGcmDecryptEncapsulatedObject(context, input, keyName) {
+export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, parseObj = true) {
     try {
         const [keyVersion, encoded] = input.split('|');
 
@@ -68,7 +73,7 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName) {
         );
         const [iv, authTag, data] = split(enc, [IV_SIZE, AUTH_TAG_SIZE]);
 
-        return await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion);
+        return await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj);
     } catch (e) {
         logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;

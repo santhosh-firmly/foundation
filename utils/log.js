@@ -15,19 +15,19 @@ class Logger {
     }
 
     debug(...args) {
-        console.debug(this.scope, new Date(), ...args);
+        console.debug(new Date().toISOString(), this.scope, ...args);
     }
 
     info(...args) {
-        console.info(this.scope, new Date(), ...args);
+        console.info(new Date().toISOString(), this.scope, ...args);
     }
 
     warn(...args) {
-        console.warn(this.scope, new Date(), ...args);
+        console.warn(new Date().toISOString(), this.scope, ...args);
     }
 
     error(...args) {
-        console.error(this.scope, new Date(), ...args);
+        console.error(new Date().toISOString(), this.scope, ...args);
     }
 }
 

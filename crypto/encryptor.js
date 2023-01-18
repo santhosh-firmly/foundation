@@ -20,10 +20,11 @@ async function _aesGcmEncInternal(plain, key, iv) {
 
 export async function aesGcmEncryptObject(context, obj, keyName, keyVersion) {
     try {
+        const plain = typeof obj === 'string' ? obj : JSON.stringify(obj);
         const { key, version } = await getAESKey(context, keyName, keyVersion);
         const iv = crypto.getRandomValues(new Uint8Array(16));
         const encoder = new TextEncoder();
-        const { data, authTag } = await _aesGcmEncInternal(encoder.encode(JSON.stringify(obj)), key, iv);
+        const { data, authTag } = await _aesGcmEncInternal(encoder.encode(plain), key, iv);
         const b64encoded = btoa(String.fromCharCode.apply(null, concat([iv, authTag, data])));
         return `${version}|${b64encoded}`;
     } catch (e) {
