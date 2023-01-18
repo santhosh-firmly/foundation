@@ -275,3 +275,9 @@ export const TooManyRetries = new FirmlyError({
     error: 'TooManyRetries',
     description: 'Given request is not available. Retry changing the parameters or try again later.',
 });
+
+export const CannotCreateCart = new FirmlyError({
+    code: 409,
+    error: 'CannotCreateCart',
+    description: 'Could not create cart',
+});
