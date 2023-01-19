@@ -299,3 +299,33 @@ export const CannotCreateCart = new FirmlyError({
     error: 'CannotCreateCart',
     description: 'Could not create cart',
 });
+
+export const ErrorAllProductsNotFound = new FirmlyError({
+    code: 404,
+    error: 'AllProductsNotFound',
+    description: 'All Products not found.',
+});
+
+export const ErrorDomainNotFound = new FirmlyError({
+    code: 404,
+    error: 'DomainNotFound',
+    description: 'Domain not found.',
+});
+
+export const ErrorAllProductsNotImplemented = new FirmlyError({
+    code: 404,
+    error: 'AllProductsNotImplemented',
+    description: 'All Products not Implemented.',
+});
+
+export const ErrorProductNotFound = new FirmlyError({
+    code: 404,
+    error: 'ProductNotFound',
+    description: 'Product not found.',
+});
+
+export const ErrorProductListNotFound = new FirmlyError({
+    code: 404,
+    error: 'ProductListNotFound',
+    description: 'Product list not found.',
+});
