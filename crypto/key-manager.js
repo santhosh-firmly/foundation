@@ -40,6 +40,16 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
     return aesKey;
 }
 
-/* eslint-disable */
-export async function getNewestPublicKey(format = 'JWK') {}
-/* eslint-enable */
+export async function getNewestPublicKey(context, name, format = 'JWK') {
+    const publicKeys = Object.keys(context.env)
+        .filter((k) => k.startsWith(`${name}_`))
+        .sort()
+        .reverse();
+
+    if (publicKeys.length > 0) {
+        const keyInfo = JSON.parse(context.env[publicKeys[0]]);
+        return keyInfo[format];
+    }
+
+    return null;
+}
