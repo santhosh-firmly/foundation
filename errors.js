@@ -282,6 +282,12 @@ export const UserMustLogin = new FirmlyError({
     description: 'This merchant requires the user to be logged in at this step.',
 });
 
+export const LoginFailed = new FirmlyError({
+    code: 409,
+    error: 'LoginFailed',
+    description: 'An error happened during during login. Please try login again.',
+});
+
 export const TooManyRetries = new FirmlyError({
     code: 429,
     error: 'TooManyRetries',
