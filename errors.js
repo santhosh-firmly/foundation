@@ -285,7 +285,7 @@ export const UserMustLogin = new FirmlyError({
 export const LoginFailed = new FirmlyError({
     code: 409,
     error: 'LoginFailed',
-    description: 'An error happened during during login. Please try login again.',
+    description: 'An error happened during during login. Please, try to login again.',
 });
 
 export const TooManyRetries = new FirmlyError({
