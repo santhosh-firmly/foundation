@@ -329,3 +329,15 @@ export const ErrorProductListNotFound = new FirmlyError({
     error: 'ProductListNotFound',
     description: 'Product list not found.',
 });
+
+export const ErrorProductListNotImplemented = new FirmlyError({
+    code: 404,
+    error: 'ProductListNotImplemented',
+    description: 'Product list not implemented.',
+});
+
+export const ErrorProductNotImplemented = new FirmlyError({
+    code: 404,
+    error: 'ProductNotImplemented',
+    description: 'Product not Implemented.',
+});

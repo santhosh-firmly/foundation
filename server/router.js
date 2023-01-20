@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
-import { RouteNotFound, Unexpected } from '../errors.js';
+import { FirmlyError, RouteNotFound, Unexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
@@ -128,7 +128,7 @@ function processRequest(route, handler, appVersion) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
-            if (!(e.error && e.description && e.code)) {
+            if (!(e instanceof FirmlyError)) {
                 // TODO: If local environment just throw here for better debugging
                 // throw e;
                 context.res = {
