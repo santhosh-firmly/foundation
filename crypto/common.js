@@ -50,3 +50,7 @@ export function base64ToArrayBuffer(base64) {
     const bytes = stringToUint8Array(binaryString);
     return bytes.buffer;
 }
+
+export function ab2str(buf) {
+    return String.fromCharCode.apply(null, new Uint8Array(buf));
+}
