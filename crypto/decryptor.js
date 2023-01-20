@@ -1,6 +1,6 @@
 import { UnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
-import { AUTH_TAG_SIZE, concat, IV_SIZE, split } from './common.js';
+import { AUTH_TAG_SIZE, base64ToArrayBuffer, concat, KEY_SIZE, IV_SIZE, split, ab2str } from './common.js';
 import { getAESKey } from './key-manager.js';
 
 const logger = getLogger('Decryptor');
@@ -80,6 +80,19 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
     }
 }
 
+async function importRsaPrivateKey(context, keyName) {
+    const privateKeyObjectKey = Object.keys(context.env).find((k) => k.startsWith(`${keyName}`));
+    // TODO: Validate keyVersion
+    const privateKeyPem = context.env[privateKeyObjectKey];
+    const privateKeyArrayBuffer = base64ToArrayBuffer(privateKeyPem);
+    return crypto.subtle.importKey(
+        'pkcs8', privateKeyArrayBuffer, {
+        name: 'RSA-OAEP',
+        hash: { name: 'SHA-1' },
+    }, true, ['decrypt'],
+    );
+}
+
 /**
  * Decrypt the incoming KSM information.
  *
@@ -89,5 +102,52 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
  * @returns {object} JSON object parsed from the decrypted data.
  */
 /* eslint-disable */
-export async function ksmDecrypt({ metadata, data }) {}
+export async function ksmDecrypt(context, metadata, data, rsaKeyName) {
+    try {
+        const [keyVersion, encoded] = metadata.split('|');
+        // TODO: Validate keyVersion
+
+        const privateKey = await importRsaPrivateKey(context, rsaKeyName);
+        const encodedArrayBuffer = base64ToArrayBuffer(encoded)
+        const aesMetadata = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, encodedArrayBuffer);
+
+        const [rawKey, iv, authTag] = split(new Uint8Array(aesMetadata), [KEY_SIZE, IV_SIZE, AUTH_TAG_SIZE]);
+
+        const key = await crypto.subtle.importKey('raw', rawKey, 'AES-GCM', true, ['decrypt']);
+        const dataArrayBuffer = base64ToArrayBuffer(data);
+        const dec = await _aesGcmDecInternal(dataArrayBuffer, key, iv, authTag);
+
+        return JSON.parse(ab2str(dec));
+    } catch (e) {
+        // me.error(scope, 'ksmDecrypt', { message: 'Unable to decrypt data', e });
+        // TODO: Enhance log
+        throw UnprocessableEntity;
+    }
+}
 /* eslint-enable */
+
+/**
+ * Data must be in key_version|base_64_encoded format
+ * @param {} data
+ * @param {*} keyName
+ * @returns
+ */
+export async function decryptBase64DataUsingPrivateKey(context, data, keyName) {
+    const base64regex = /^([0-9a-zA-Z+/]{4})*(([0-9a-zA-Z+/]{2}==)|([0-9a-zA-Z+/]{3}=))?$/;
+
+    try {
+        const [keyVersion, encoded] = data.split('|');
+        if (keyVersion && encoded && base64regex.test(encoded)) {
+            const privateKey = await importRsaPrivateKey(context, keyName);
+            const encodedArrayBuffer = base64ToArrayBuffer(encoded);
+            const decryptedData = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, privateKey, encodedArrayBuffer);
+            return decryptedData;
+        }
+
+        throw UnprocessableEntity;
+    } catch (e) {
+        // TODO: Implement log
+        // me.error(scope, 'privateKeyDecrypt', { message: 'Unable to decrypt data', e });
+        throw UnprocessableEntity;
+    }
+}
