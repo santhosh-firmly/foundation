@@ -1,3 +1,63 @@
+import { CartNotFound } from '../../errors.js';
+
+class SessionStateMock {
+    constructor(data = {}) {
+        this.data = data;
+    }
+
+    getCartId() {
+        return '00000000-0000-0000-0000-000000000000';
+    }
+
+    setExternalCartId(externalCartId) {
+        this.data.external_cart_id = externalCartId;
+        return this.data.external_cart_id;
+    }
+
+    getExternalCartId(throwOnError = true) {
+        if (throwOnError && !this.data.external_cart_id) {
+            throw CartNotFound;
+        }
+        return this.data.external_cart_id;
+    }
+
+    getLineItemId() {
+        return '00000000-0000-0000-0000-000000000000';
+    }
+
+    get(key) {
+        return this.data[key];
+    }
+
+    set(key, value) {
+        this.data[key] = value;
+        return this.data[key];
+    }
+}
+
+export function createContextMockWithFetch(sessionStateContents) {
+    let cachedSessionState;
+    return {
+        // In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
+        // it is needed to add the global fetch function.
+        fetch,
+        shopConfig: {
+            base_url: 'https://demandwarewebsite.com',
+            store_info: {
+                client_id: 'clientId',
+                site_id: 'siteId',
+            },
+        },
+        getSessionState: async () => {
+            if (!cachedSessionState) {
+                cachedSessionState = new SessionStateMock(sessionStateContents);
+            }
+
+            return cachedSessionState;
+        },
+    };
+}
+
 export default function createContextMock() {
     return {
         env: {
