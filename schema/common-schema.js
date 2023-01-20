@@ -1,30 +1,41 @@
-import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, size, string, trimmed } from 'superstruct';
+import {
+    array,
+    assign,
+    boolean,
+    defaulted,
+    enums,
+    integer,
+    max,
+    min,
+    number,
+    object,
+    optional,
+    string,
+    trimmed,
+    nonempty,
+} from './definitions.js';
 import { email, integerOrString, isoDate, uri, uuid } from './common.js';
 
-// TODO: Validate these definitions with Product
-const MinStringSize = 1;
-const MaxStringSize = 32;
-
 export const AddressInfo = object({
-    first_name: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
-    last_name: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
-    company: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
-    address1: trimmed(size(string(), MinStringSize, MaxStringSize)),
+    first_name: optional(nonempty(trimmed(string()))),
+    last_name: optional(nonempty(trimmed(string()))),
+    company: optional(nonempty(trimmed(string()))),
+    address1: nonempty(trimmed(string())),
     address2: optional(trimmed(string())),
-    city: trimmed(size(string(), MinStringSize, MaxStringSize)),
-    state_or_province: trimmed(size(string(), MinStringSize, MaxStringSize)),
+    city: nonempty(trimmed(string())),
+    state_or_province: nonempty(trimmed(string())),
     state_name: optional(trimmed(string())),
-    country: trimmed(size(string(), MinStringSize, MaxStringSize)),
-    postal_code: trimmed(size(string(), MinStringSize, MaxStringSize)),
-    phone: optional(trimmed(size(string(), MinStringSize, MaxStringSize))),
+    country: nonempty(trimmed(string())),
+    postal_code: nonempty(trimmed(string())),
+    phone: optional(nonempty(trimmed(string()))),
     email: optional(email()),
 });
 
 export const ShippingInfo = assign(
     object({
-        first_name: trimmed(size(string(), MinStringSize, MaxStringSize)),
-        last_name: trimmed(size(string(), MinStringSize, MaxStringSize)),
-        phone: size(string(), MinStringSize, MaxStringSize),
+        first_name: nonempty(trimmed(string())),
+        last_name: nonempty(trimmed(string())),
+        phone: nonempty(trimmed(string())), // TODO: Use regex do validate the phone
         email: email(),
     }), AddressInfo,
 );
