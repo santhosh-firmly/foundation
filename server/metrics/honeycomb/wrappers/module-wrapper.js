@@ -4,6 +4,8 @@ const instanceOf = (name) => (e) => e.constructor?.name === name;
 
 const isKV = instanceOf('KvNamespace');
 const isR2 = () => false;
+// const isD1 = () => false;
+// const isQueues = () => false;
 const isServiceBinding = instanceOf('Fetcher');
 const isDurableObject = instanceOf('DurableObjectNamespace');
 
