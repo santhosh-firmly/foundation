@@ -1,6 +1,9 @@
 import { UnprocessableEntity } from '../errors.js';
+import { getLogger } from '../utils/log.js';
 import { concat } from './common.js';
 import { getAESKey } from './key-manager.js';
+
+const logger = getLogger('Encryptor');
 
 async function _aesGcmEncInternal(plain, key, iv) {
     const data = await crypto.subtle.encrypt(
@@ -28,7 +31,7 @@ export async function aesGcmEncryptObject(context, obj, keyName, keyVersion) {
         const b64encoded = btoa(String.fromCharCode.apply(null, concat([iv, authTag, data])));
         return `${version}|${b64encoded}`;
     } catch (e) {
-        // console.error('aesGcmencryptObject', { message: 'Unable to encrypt data', e });
+        logger.error('aesGcmencryptObject', { message: 'Unable to encrypt data', e });
         throw UnprocessableEntity;
     }
 }

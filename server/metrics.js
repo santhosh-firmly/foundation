@@ -1,4 +1,4 @@
-import { wrapModule } from '@cloudflare/workers-honeycomb-logger';
+import { cloudFlareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
 export default function wrapRequest(serviceName, version, entryPoint) {
     // TODO: Generalize how the metrics will be collected and reported among platforms.
@@ -11,7 +11,7 @@ export default function wrapRequest(serviceName, version, entryPoint) {
         serviceName,
     };
 
-    const wrappedFetch = wrapModule(config, entryPoint);
+    const wrappedFetch = cloudFlareWorkerWrapper(config, entryPoint);
 
     return {
         fetch(request, env, ctx) {

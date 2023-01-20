@@ -103,10 +103,10 @@ export const ShippingMethodUnavailable = new FirmlyError({
 });
 
 export const PreconditionError = new FirmlyError({
-    "code": 412,
-    "error": "PreconditionError",
-    "description": "A precondition was not completed.",
-})
+    code: 412,
+    error: 'PreconditionError',
+    description: 'A precondition was not completed.',
+});
 
 export const CountryNotSupported = new FirmlyError({
     code: 412,
@@ -340,4 +340,10 @@ export const ErrorProductNotImplemented = new FirmlyError({
     code: 404,
     error: 'ProductNotImplemented',
     description: 'Product not Implemented.',
+});
+
+export const InvalidJWTToken = new FirmlyError({
+    code: 401,
+    error: 'InvalidJWTToken',
+    description: 'The JWT token is invalid.',
 });

@@ -726,11 +726,13 @@ describe('Router', () => {
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('name', 'version');
         const handler = jest.fn();
-        const mockAuthStrategy = jest.fn().mockRejectedValue({
-            code: 401,
-            description: 'Not authorized',
-            error: 'Unauthorized',
-        });
+        const mockAuthStrategy = jest.fn().mockRejectedValue(
+            new FirmlyError({
+                code: 401,
+                description: 'Not authorized',
+                error: 'Unauthorized',
+            }),
+        );
         router.registerRoutes([
             {
                 name: 'getKeys',
@@ -871,6 +873,7 @@ describe('Router', () => {
             createContext: jest.fn().mockReturnValue({
                 tracer: {
                     addData: addDataMock,
+                    setName: jest.fn(),
                 },
                 req: {
                     method: 'GET',
@@ -921,7 +924,6 @@ describe('Router', () => {
         expect(addDataMock).toHaveBeenCalledWith({
             method: 'GET',
             instance: '123456',
-            name: 'getKeys',
             route: '/api/v1/common/discovery/keys',
         });
     });
@@ -938,6 +940,7 @@ describe('Router', () => {
             createContext: jest.fn().mockReturnValue({
                 tracer: {
                     log: logMock,
+                    setName: jest.fn(),
                 },
                 req: {
                     method: 'GET',

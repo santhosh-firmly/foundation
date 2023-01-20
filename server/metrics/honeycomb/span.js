@@ -1,0 +1,146 @@
+const redactHeaders = (from, toRedact = []) => {
+    const to = {};
+    for (const [key, value] of from.entries()) {
+        const lowerKey = key.toLowerCase();
+        to[lowerKey] = toRedact.includes(lowerKey) ? 'REDACTED' : value;
+    }
+
+    return to;
+};
+
+export class Span {
+    eventMeta;
+
+    data = {};
+
+    childSpans = [];
+
+    request;
+
+    response;
+
+    constructor(init, config) {
+        this.config = config;
+        this.eventMeta = {
+            timestamp: Date.now(),
+            name: init.name,
+            trace: init.trace_context,
+            service: init.service,
+        };
+    }
+
+    toHoneycombEvents() {
+        const event = { ...this.data, ...this.eventMeta };
+        const childEvents = this.childSpans.map((span) => span.toHoneycombEvents()).flat(1);
+        return [event, ...childEvents];
+    }
+
+    setName(name) {
+        if (name) {
+            this.eventMeta.name = name;
+        }
+    }
+
+    addData(data) {
+        Object.assign(this.data, data);
+    }
+
+    addRequest(request) {
+        if (!request) return;
+
+        this.request = request;
+        const { cf } = request;
+
+        const json = {
+            headers: request.headers ? redactHeaders(request.headers, this.config.redactRequestHeaders) : undefined,
+            method: request.method,
+            redirect: request.redirect,
+            referrer: request.headers.get('referer'),
+            url: request.url,
+            user_agent: request.headers.get('user-agent'),
+            proto: request.headers.get('proto'),
+            // tls_cipher: cf?.tlsCipher,
+            tls_version: cf?.tlsVersion,
+            edge_request_keep_alive_status: cf?.edgeRequestKeepAliveStatus,
+            http_protocol: cf?.httpProtocol,
+        };
+
+        this.addData({
+            request: json,
+            ray: request.headers.get('cf-ray'),
+            client_ip: request.headers.get('cf-connecting-ip'),
+            continent: cf?.continent,
+            longitude: cf?.longitude,
+            latitude: cf?.latitude,
+            asn: cf?.asn,
+            country: cf?.country,
+            colo: cf?.colo,
+            city: cf?.city,
+            region: cf?.region,
+            region_code: cf?.regionCode,
+            as_organization: cf?.asOrganization,
+            metro_code: cf?.metroCode,
+            postal_code: cf?.postalCode,
+        });
+    }
+
+    addResponse(response) {
+        if (!response) return;
+        this.response = response;
+        const json = {
+            headers: response.headers ? redactHeaders(response.headers, this.config.redactResponseHeaders) : undefined,
+            ok: response.ok,
+            redirected: response.redirected,
+            status: response.status,
+            statusText: response.statusText,
+            url: response.url,
+        };
+        this.addData({ response: json });
+    }
+
+    log(...message) {
+        this.data.logs = this.data.logs || [];
+        this.data.logs.push(message);
+    }
+
+    start() {
+        this.eventMeta.timestamp = Date.now();
+    }
+
+    finish() {
+        this.eventMeta.duration_ms = Date.now() - this.eventMeta.timestamp;
+    }
+
+    async fetch(input, init) {
+        const request = new Request(input, init);
+        const childSpan = this.startChildSpan(init.name || request.url, 'fetch');
+
+        // if (shouldSendTraceContext(this.config.sendTraceContext, request.url)) {
+        //     const traceHeaders = childSpan.eventMeta.trace.getHeaders();
+        //     request.headers.set('traceparent', traceHeaders.traceparent);
+        //     if (traceHeaders.tracestate) {
+        //         request.headers.set('tracestate', traceHeaders.tracestate);
+        //     }
+        // }
+
+        childSpan.addRequest(request);
+        try {
+            const result = await fetch(request);
+            childSpan.addResponse(result);
+            return result;
+        } catch (reason) {
+            childSpan.addData({ exception: reason });
+            throw reason;
+        } finally {
+            childSpan.finish();
+        }
+    }
+
+    startChildSpan(name, serviceName) {
+        const { trace } = this.eventMeta;
+        const service = serviceName ? { name: serviceName } : this.eventMeta.service;
+        const span = new Span({ name, trace_context: trace.getChildContext(), service }, this.config);
+        this.childSpans.push(span);
+        return span;
+    }
+}

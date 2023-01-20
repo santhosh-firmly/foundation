@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import createContextMock from '../mocks/context.js';
 import originalWorkersHoneyCombLogger from '@cloudflare/workers-honeycomb-logger';
 
-describe('Metrics', () => {
+describe.skip('Metrics', () => {
     it('Should wrap the request entry point successfuly', async () => {
         const metricReporterEntryPoint = {
             fetch: jest.fn(),

@@ -236,7 +236,6 @@ describe('JWT Utils', () => {
             };
 
             const cacheMatchSpy = jest.spyOn(global.caches.default, 'match');
-            const cachePutSpy = jest.spyOn(global.caches.default, 'put');
             const jwkProviderMock = jest.fn();
             const joseMock = {
                 ...originaljose,
@@ -251,8 +250,6 @@ describe('JWT Utils', () => {
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalled();
-            expect(cachePutSpy).toHaveBeenCalled();
-            expect(context.ctx.waitUntil).toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalled();
         });
 
@@ -266,7 +263,6 @@ describe('JWT Utils', () => {
             };
 
             const cacheMatchSpy = jest.spyOn(global.caches.default, 'match').mockReturnValue(new Response('{ "data": "keyDetails" }'));
-            const cachePutSpy = jest.spyOn(global.caches.default, 'put');
             const jwkProviderMock = jest.fn();
             const joseMock = {
                 ...originaljose,
@@ -281,8 +277,6 @@ describe('JWT Utils', () => {
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalled();
-            expect(cachePutSpy).not.toHaveBeenCalled();
-            expect(context.ctx.waitUntil).not.toHaveBeenCalled();
             expect(joseMock.jwtVerify).toHaveBeenCalled();
         });
     });

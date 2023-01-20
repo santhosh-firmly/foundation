@@ -21,11 +21,11 @@ function validateSchema(schema, value, errorType, logOnly = false) {
         });
 
         if (!logOnly) {
-            throw {
+            throw new FirmlyError({
                 code: 400,
                 error: errorType,
                 description: e.message,
-            };
+            });
         }
 
         return value;
@@ -95,11 +95,12 @@ function processRequest(route, handler, appVersion) {
         const context = await createContext(request, env, ctx, appVersion);
         addFetch(context);
         if (context.tracer) {
+            context.tracer.setName(route.name);
+
             // Replace log functions and send them using the tracer.
             addLogTracer(context);
 
             context.tracer.addData?.({
-                name: route.name,
                 route: route.path,
                 instance: getInstanceId(),
                 method: context.req?.method,
@@ -128,9 +129,11 @@ function processRequest(route, handler, appVersion) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
-            if (!(e instanceof FirmlyError)) {
+            if (!e.constructor?.name?.startsWith('FirmlyError')) {
                 // TODO: If local environment just throw here for better debugging
                 // throw e;
+                context.tracer?.setError?.(e);
+
                 context.res = {
                     body: Unexpected,
                     status: Unexpected.code,
@@ -151,6 +154,10 @@ export default class Router {
         this.router = IttyRouter();
         this.appName = appName;
         this.appVersion = appVersion;
+
+        this.handler = wrapRequest(this.appName, this.appVersion, {
+            fetch: async (request, env, ctx) => this.router.handle(request, env, ctx),
+        });
     }
 
     registerRoutes(routes) {
@@ -178,8 +185,4 @@ export default class Router {
             });
         }
     }
-
-    handler = wrapRequest(this.appName, this.appVersion, {
-        fetch: async (request, env, ctx) => this.router.handle(request, env, ctx),
-    });
 }
