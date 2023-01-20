@@ -45,6 +45,15 @@
         "undici": "^5.14.0"
     },
     "files": [
-        "/"
+        "/constants.js",
+        "/errors.js",
+        "/auth",
+        "/mappings",
+        "/schema",
+        "/server",
+        "/utils",
+        "/platforms",
+        "/crypto",
+        "/clients"
     ]
 }
