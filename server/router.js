@@ -130,9 +130,12 @@ function processRequest(route, handler, appVersion) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
             if (!e.constructor?.name?.startsWith('FirmlyError')) {
-                // TODO: If local environment just throw here for better debugging
-                // throw e;
                 context.tracer?.setError?.(e);
+
+                // Better debugging
+                if (context.env.FIRMLY_ENV === 'dev') {
+                    throw e;
+                }
 
                 context.res = {
                     body: Unexpected,

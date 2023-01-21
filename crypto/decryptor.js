@@ -39,7 +39,7 @@ async function _aesGcmDecInternal(data, key, iv, authTag) {
  *
  * @returns {object} JSON object parsed from the decrypted data.
  */
-export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj) {
+export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj = true) {
     try {
         const { key } = await getAESKey(context, keyName, keyVersion);
         const decrypted = await _aesGcmDecInternal(data, key, iv, authTag);

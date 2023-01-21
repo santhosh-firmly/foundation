@@ -26,6 +26,7 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
                 'encrypt',
                 'decrypt',
             ]);
+
             aesKey = { key, version: keyVersion };
         }
     }

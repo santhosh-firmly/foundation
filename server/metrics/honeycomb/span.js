@@ -113,7 +113,7 @@ export class Span {
 
     async fetch(input, init) {
         const request = new Request(input, init);
-        const childSpan = this.startChildSpan(init.name || request.url, 'fetch');
+        const childSpan = this.startChildSpan(init?.name || request.url, 'fetch');
 
         // if (shouldSendTraceContext(this.config.sendTraceContext, request.url)) {
         //     const traceHeaders = childSpan.eventMeta.trace.getHeaders();

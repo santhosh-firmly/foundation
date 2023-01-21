@@ -31,35 +31,31 @@ function updateCookies(currentJar, response) {
 }
 
 export async function request(context, { json, body, method, url, headers, formData, noCookieJar = false, redirectCookiesTo }) {
-    const contentHeaders =
-        json || body ?
-            {
-                'Content-Type': json ? 'application/json' : 'text/plain',
-            } :
-            {};
-    const autoCookies = {};
+    const finalHeaders = {
+        'User-Agent': userAgent,
+        ...headers,
+    };
+
     if (!noCookieJar) {
         const jar = (await context.getSessionState()).get('cookieJar') || {};
         const cookieDomain = url.match(hostnameRegExp)[1];
-        autoCookies.cookie = getCookiesStringFromObject(jar[cookieDomain]);
+        finalHeaders.cookie = getCookiesStringFromObject(jar[cookieDomain]);
     }
     let finalBody;
     if (json) {
         finalBody = JSON.stringify(json);
+        finalHeaders['Content-Type'] = 'application/json';
     } else if (formData) {
         finalBody = new URLSearchParams(formData);
+        finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
     } else {
         finalBody = body;
+        finalHeaders['Content-Type'] = 'text/plain';
     }
     const response = await context.fetch(url, {
         method,
         body: finalBody,
-        headers: {
-            'User-Agent': userAgent,
-            ...contentHeaders,
-            ...headers,
-            ...autoCookies,
-        },
+        headers: finalHeaders,
     });
 
     let jsonResponse;
