@@ -54,3 +54,48 @@ export async function getNewestPublicKey(context, name, format = 'JWK') {
 
     return null;
 }
+
+export async function importRsaPrivateKey(context, name, version = 'current') {
+    const privateKeys = Object.keys(context.env)
+        .filter((k) => k.startsWith(`${name}_`))
+        .sort()
+        .reverse();
+    let privateKey = null;
+
+    if (version === 'current' && privateKeys.length > 0) {
+        const [, , keyVersion] = privateKeys[0].split('_');
+
+        const encodedPrivateKey = context.env[privateKeys[0]];
+        const privateKeyArrayBuffer = base64ToArrayBuffer(encodedPrivateKey);
+        const key = crypto.subtle.importKey(
+            'pkcs8', privateKeyArrayBuffer, {
+                name: 'RSA-OAEP',
+                hash: { name: 'SHA-1' },
+            }, true, ['decrypt'],
+        );
+
+        privateKey = { key, version: keyVersion };
+    } else {
+        const keyMetadata = privateKeys.find((k) => k.endsWith(version));
+        if (keyMetadata) {
+            const [, , keyVersion] = keyMetadata.split('_');
+            const encodedPrivateKey = context.env[keyMetadata];
+            const privateKeyArrayBuffer = base64ToArrayBuffer(encodedPrivateKey);
+            const key = crypto.subtle.importKey(
+                'pkcs8', privateKeyArrayBuffer, {
+                    name: 'RSA-OAEP',
+                    hash: { name: 'SHA-1' },
+                }, true, ['decrypt'],
+            );
+
+            privateKey = { key, version: keyVersion };
+        }
+    }
+
+    if (!privateKey) {
+        logger.error('importRsaPrivateKey', `Error retrieving RSA key (${name} - ${version})`);
+        throw InvalidKey;
+    }
+
+    return privateKey;
+}

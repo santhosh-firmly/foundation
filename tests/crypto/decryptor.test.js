@@ -10,6 +10,8 @@ describe('Decryption Manager', () => {
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
             jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                importRsaPrivateKey: jest.fn(),
+                importRsaPrivateKey: jest.fn(),
                 getPrivateKeyById: jest.fn(),
                 getAESKey: getAESKeyMock,
             }));
@@ -31,6 +33,7 @@ describe('Decryption Manager', () => {
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
             jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                importRsaPrivateKey: jest.fn(),
                 getPrivateKeyById: jest.fn(),
                 getAESKey: getAESKeyMock,
             }));
@@ -60,6 +63,7 @@ describe('Decryption Manager', () => {
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
             jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                importRsaPrivateKey: jest.fn(),
                 getPrivateKeyById: jest.fn(),
                 getAESKey: getAESKeyMock,
             }));
