@@ -133,7 +133,7 @@ function processRequest(route, handler, appVersion) {
                 context.tracer?.setError?.(e);
 
                 // Better debugging
-                if (context.env.FIRMLY_ENV === 'dev') {
+                if (context.env?.FIRMLY_ENV === 'dev') {
                     throw e;
                 }
 
