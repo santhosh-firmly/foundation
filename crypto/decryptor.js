@@ -73,7 +73,10 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
         );
         const [iv, authTag, data] = split(enc, [IV_SIZE, AUTH_TAG_SIZE]);
 
-        return await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj);
+        return {
+            data: await aesGcmDecryptObject(context, data, iv, authTag, keyName, keyVersion, parseObj),
+            keyVersion,
+        };
     } catch (e) {
         logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
         throw UnprocessableEntity;

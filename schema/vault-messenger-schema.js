@@ -3,7 +3,7 @@ import { CreditCard, AddressInfo } from './common-schema.js';
 
 const ValidCardBrands = enums(['Visa', 'Mastercard', 'Amex', 'DinnersClub', 'Discovery']);
 
-export const OpaquePaymentHandle = object({
+export const OpaquePaymentHandleSchema = object({
     psp: string(),
     auth_key: optional(string()),
     brands: optional(array(ValidCardBrands)),
@@ -11,7 +11,15 @@ export const OpaquePaymentHandle = object({
     custom_properties: optional(object()),
 });
 
-export const TokenizationPayload = object({
+export const TokenizationPayloadSchema = object({
     credit_card: CreditCard,
     billing_info: optional(AddressInfo),
+});
+
+export const EncryptedCreditCard = object({
+    number: string(),
+    name: string(),
+    verification_value: string(),
+    month: string(),
+    year: string(),
 });

@@ -67,11 +67,11 @@ export async function importRsaPrivateKey(context, name, version = 'current') {
 
         const encodedPrivateKey = context.env[privateKeys[0]];
         const privateKeyArrayBuffer = base64ToArrayBuffer(encodedPrivateKey);
-        const key = crypto.subtle.importKey(
+        const key = await crypto.subtle.importKey(
             'pkcs8', privateKeyArrayBuffer, {
                 name: 'RSA-OAEP',
                 hash: { name: 'SHA-1' },
-            }, true, ['decrypt'],
+            }, false, ['decrypt'],
         );
 
         privateKey = { key, version: keyVersion };
@@ -81,11 +81,11 @@ export async function importRsaPrivateKey(context, name, version = 'current') {
             const [, , keyVersion] = keyMetadata.split('_');
             const encodedPrivateKey = context.env[keyMetadata];
             const privateKeyArrayBuffer = base64ToArrayBuffer(encodedPrivateKey);
-            const key = crypto.subtle.importKey(
+            const key = await crypto.subtle.importKey(
                 'pkcs8', privateKeyArrayBuffer, {
                     name: 'RSA-OAEP',
                     hash: { name: 'SHA-1' },
-                }, true, ['decrypt'],
+                }, false, ['decrypt'],
             );
 
             privateKey = { key, version: keyVersion };

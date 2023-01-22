@@ -45,15 +45,7 @@ export const CreditCard = object({
     name: string(),
     verification_value: string(),
     month: max(min(integerOrString(), 1), 12),
-    year: min(integerOrString(), 2022),
-});
-
-export const EncryptedCreditCard = object({
-    number: string(),
-    name: string(),
-    verification_value: string(),
-    month: string(),
-    year: string(),
+    year: min(integerOrString(), 2023),
 });
 
 export const CreditCardInfo = object({

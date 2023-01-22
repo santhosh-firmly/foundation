@@ -23,7 +23,10 @@ describe('Decryption Manager', () => {
             expect(getAESKeyMock).toHaveBeenCalledTimes(1);
             expect(getAESKeyMock).toHaveBeenCalledWith(context, undefined, 'v1');
             expect(result).toEqual({
-                description: 'Super secret object to be encrypted',
+                data: {
+                    description: 'Super secret object to be encrypted',
+                },
+                keyVersion: 'v1',
             });
         });
 
