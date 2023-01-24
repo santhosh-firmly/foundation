@@ -31,7 +31,7 @@ export async function sign(
     const alg = 'RS256';
     const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
-    const version = context.env[`SECRET_${keyName}_version`];
+    const version = context.env[`${keyName}_version`];
     const result = await new SignJWT(payload)
         .setProtectedHeader({ alg, kid: version })
         .setIssuedAt()
