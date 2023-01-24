@@ -8,6 +8,8 @@ const DEFAULT_JWT_EXP = '1 hour';
 
 const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];
 
+let identityCacheKey;
+
 const logger = getLogger('jwt');
 
 function _wrapError(e) {
@@ -90,13 +92,19 @@ export async function verifyIdentityServiceToken(context, jwt) {
     // TODO: Move this to cloudflare specific code.
     let jwks;
     if (context.env.identity) {
-        logger.info('Retrieving key from identity service through binding');
-        const getKeyRequest = new Request(context.env.ID_SERVICE_JWK_URI);
-        let response = await caches.default.match(getKeyRequest);
-        if (!response) {
-            response = await context.env.identity.fetch(getKeyRequest);
+        if (!identityCacheKey) {
+            logger.info('Retrieving key from identity service through binding');
+            const getKeyRequest = new Request(context.env.ID_SERVICE_JWK_URI);
+            let response = await caches.default.match(getKeyRequest);
+            if (!response) {
+                response = await context.env.identity.fetch(getKeyRequest);
+            }
+            identityCacheKey = await response.json();
+            // TODO: Create expiration time for the key in memory.
+        } else {
+            logger.info('Retrieving key from isolate cache');
         }
-        jwks = createLocalJWKSet(await response.json());
+        jwks = createLocalJWKSet(identityCacheKey);
     } else {
         logger.warn('Retrieving key from identity service through HTTP');
         jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
