@@ -1,20 +1,10 @@
 import { Span } from './span.js';
-import { TraceContext } from './trace-context.js';
 
 export class Tracer extends Span {
     sampleRate;
 
-    constructor(request, config) {
-        super(
-            {
-                name: 'request',
-                trace_context: TraceContext.newTraceContext(request),
-                service: {
-                    name: config.serviceName,
-                },
-            }, config,
-        );
-        this.addRequest(request);
+    constructor(init, config) {
+        super(init, config);
         this.addData(config.data);
         this.waitUntilTasks = [];
     }
@@ -47,13 +37,6 @@ export class Tracer extends Span {
 
     setError(error) {
         this.error = error;
-    }
-
-    finishResponse(response, error) {
-        if (response) {
-            this.addResponse(response);
-        }
-        this.finish(error);
     }
 
     finish(error = this.error) {

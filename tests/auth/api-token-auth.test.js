@@ -30,7 +30,7 @@ describe('Auth Strategy', () => {
             expect(context.env.api_token.get).toHaveBeenCalledWith(apiToken, { type: 'json' });
             expect(context.authInfo).toEqual({
                 appid: 'clientId',
-                subject: 'subject',
+                sub: 'subject',
             });
         });
 

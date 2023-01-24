@@ -68,19 +68,23 @@ export class Span {
         this.addData({
             request: json,
             ray: request.headers.get('cf-ray'),
-            client_ip: request.headers.get('cf-connecting-ip'),
-            continent: cf?.continent,
-            longitude: cf?.longitude,
-            latitude: cf?.latitude,
-            asn: cf?.asn,
-            country: cf?.country,
-            colo: cf?.colo,
-            city: cf?.city,
-            region: cf?.region,
-            region_code: cf?.regionCode,
-            as_organization: cf?.asOrganization,
-            metro_code: cf?.metroCode,
-            postal_code: cf?.postalCode,
+            client: {
+                ip: request.headers.get('cf-connecting-ip'),
+                continent: cf?.continent,
+                longitude: cf?.longitude,
+                latitude: cf?.latitude,
+                asn: cf?.asn,
+                country: cf?.country,
+                city: cf?.city,
+                region: cf?.region,
+                region_code: cf?.regionCode,
+                as_organization: cf?.asOrganization,
+                metro_code: cf?.metroCode,
+                postal_code: cf?.postalCode,
+            },
+            server: {
+                colo: cf?.colo,
+            },
         });
     }
 

@@ -1,15 +1,16 @@
-import { Tracer } from '../tracer.js';
+import { CronTracer } from '../cron-tracer.js';
+import { RequestTracer } from '../request-tracer.js';
 
 const instanceOf = (name) => (e) => e.constructor?.name === name;
 
 const isKV = instanceOf('KvNamespace');
 const isR2 = () => false;
-// const isD1 = () => false;
-// const isQueues = () => false;
+const isD1 = () => false;
+const isQueue = () => false;
 const isServiceBinding = instanceOf('Fetcher');
 const isDurableObject = instanceOf('DurableObjectNamespace');
 
-function wrapFetcher(tracer, bindingName, binding, bindingType) {
+function wrapFetcher(tracer, bindingName, binding, bindingType, additionalData) {
     return {
         fetch: new Proxy(binding.fetch, {
             apply: async (target, thisArg, argArray) => {
@@ -24,6 +25,9 @@ function wrapFetcher(tracer, bindingName, binding, bindingType) {
                 }
 
                 childSpan.addRequest(request);
+                if (additionalData) {
+                    childSpan.addData(additionalData);
+                }
                 try {
                     const result = await Reflect.apply(target, binding, [request]);
                     childSpan.addResponse(result);
@@ -42,35 +46,21 @@ function wrapFetcher(tracer, bindingName, binding, bindingType) {
 function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
-            if (target[propName]) {
+            if (propName === 'get') {
                 return new Proxy(target[propName], {
                     apply: async (innerTarget, thisArg, argArray) => {
-                        const childSpan = tracer.startChildSpan(bindingName, `Durable Objects ${propName}`);
-                        try {
-                            // TODO: Add span event mentioning KV access started, add kv key
-                            const result = await Reflect.apply(innerTarget, target, argArray);
-                            if (propName === 'idFromName') {
-                                const [name] = argArray;
-                                childSpan.addData({ durable_object_name: name });
-                            }
-                            if (propName === 'get') {
-                                const [id] = argArray;
-                                childSpan.addData({ durable_object: { id: id.toString(), name: id.name } });
-                                return wrapFetcher(tracer, bindingName, result, 'Durable Objects');
-                            }
-                            // TODO: Add span event mentioning if the KV exists or not and the whole KV key.
-                            return result;
-                        } catch (reason) {
-                            childSpan.addData({ exception: reason });
-                            throw reason;
-                        } finally {
-                            childSpan.finish();
-                        }
+                        const result = await Reflect.apply(innerTarget, binding, argArray);
+                        const [id] = argArray;
+                        return wrapFetcher(tracer, bindingName, result, 'Durable Objects', {
+                            durable_object: { id: id.toString(), name: id.name },
+                        });
                     },
                 });
             }
 
-            return undefined;
+            return new Proxy(target[propName], {
+                apply: async (innerTarget, thisArg, argArray) => Reflect.apply(innerTarget, binding, argArray),
+            });
         },
     });
 }
@@ -125,6 +115,12 @@ function wrapEnv(tracer, env) {
             wrappedEnv[key] = wrapKV(tracer, key, env[key]);
         } else if (isR2(env[key])) {
             // Wrap R2 binding
+            wrappedEnv[key] = env[key];
+        } else if (isD1(env[key])) {
+            // Wrap D1 binding
+            wrappedEnv[key] = env[key];
+        } else if (isQueue(env[key])) {
+            // Wrap Queue binding
             wrappedEnv[key] = env[key];
         } else {
             wrappedEnv[key] = env[key];
@@ -187,46 +183,85 @@ function wrapCaches(tracer) {
     };
 }
 
+function createProxy(proxyTarget, TracerClass, config) {
+    return new Proxy(proxyTarget, {
+        apply: async (target, thisArg, argArray) => {
+            const [requestOrEvent, env, ctx] = argArray;
+
+            const tracerConfig = {
+                ...config,
+                apiKey: env.HONEYCOMB_API_KEY || config.apiKey,
+                dataset: env.HONEYCOMB_DATASET || config.dataset,
+            };
+
+            if (!tracerConfig.apiKey || !tracerConfig.dataset) {
+                return Reflect.apply(target, thisArg, argArray);
+            }
+
+            const tracer = new TracerClass(requestOrEvent, tracerConfig);
+
+            requestOrEvent.tracer = tracer;
+            globalThis.caches = wrapCaches(tracer);
+            const wrappedEnv = wrapEnv(tracer, env);
+            const wrappedCtx = wrapCtx(tracer, ctx);
+
+            try {
+                const result = await Reflect.apply(target, thisArg, [requestOrEvent, wrappedEnv, wrappedCtx]);
+                tracer.finish(result);
+                return result;
+            } catch (err) {
+                tracer.finish(undefined, err);
+                throw err;
+            } finally {
+                // NOTE: This waitUntil is not wrapped.
+                ctx.waitUntil(tracer.executeWaitUntil());
+            }
+        },
+    });
+}
+
 export function cloudFlareWorkerWrapper(config, mod) {
     return {
-        fetch:
-            mod.fetch &&
-            new Proxy(mod.fetch, {
-                apply: async (target, thisArg, argArray) => {
-                    const [request, env, ctx] = argArray;
+        fetch: mod.fetch && createProxy(mod.fetch, RequestTracer, config),
+        scheduled: mod.scheduled && createProxy(mod.scheduled, CronTracer, config),
+    };
+}
 
-                    const tracerConfig = {
-                        ...config,
-                        apiKey: env.HONEYCOMB_API_KEY || config.apiKey,
-                        dataset: env.HONEYCOMB_DATASET || config.dataset,
-                    };
+export function cloudFlareDurableObjectWrapper(config, clazz) {
+    return class extends clazz {
+        constructor(state, env) {
+            super(state, env);
+            // TODO: wrap env and instrument state
+            this.tracerConfig = {
+                ...config,
+                apiKey: this.env.HONEYCOMB_API_KEY || config.apiKey,
+                dataset: this.env.HONEYCOMB_DATASET || config.dataset,
+            };
 
-                    if (!tracerConfig.apiKey || !tracerConfig.dataset) {
-                        return Reflect.apply(target, thisArg, argArray);
-                    }
+            this.skipTrace = !this.tracerConfig.apiKey || !this.tracerConfig.dataset;
+        }
 
-                    const tracer = new Tracer(request, tracerConfig);
+        async fetch(request) {
+            if (this.skipTrace) {
+                return super.fetch(request);
+            }
 
-                    request.tracer = tracer;
-                    globalThis.caches = wrapCaches(tracer);
-                    const wrappedEnv = wrapEnv(tracer, env);
-                    const wrappedCtx = wrapCtx(tracer, ctx);
-                    // TODO: Wrap R2, D1 from the env object.
-                    // TODO: proxy global fetch and add it to context.fetch
+            const tracer = new RequestTracer(request, this.tracerConfig);
 
-                    try {
-                        const result = await Reflect.apply(target, thisArg, [request, wrappedEnv, wrappedCtx]);
-                        tracer.finishResponse(result);
-                        return result;
-                    } catch (err) {
-                        tracer.finishResponse(undefined, err);
-                        throw err;
-                    } finally {
-                        // NOTE: This waitUntil is not wrapped.
-                        ctx.waitUntil(tracer.executeWaitUntil());
-                    }
-                },
-            }),
-        // TODO: add scheduled hook.
+            request.tracer = tracer;
+            // TODO/FIXME: caches cannot be wrapped for every request.
+            // TODO: wrap the dependencies, but support concurrent requests?
+            // globalThis.caches = wrapCaches(tracer);
+            // const wrappedEnv = wrapEnv(tracer, this.env);
+
+            try {
+                const result = await super.fetch(request);
+                tracer.finish(result);
+                return result;
+            } catch (err) {
+                tracer.finish(undefined, err);
+                throw err;
+            }
+        }
     };
 }

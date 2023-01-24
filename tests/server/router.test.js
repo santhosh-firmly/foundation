@@ -271,6 +271,7 @@ describe('Router', () => {
                     error: 'InvalidInputParams',
                 },
                 status: 400,
+                headers: {},
             },
         });
     });
@@ -351,6 +352,7 @@ describe('Router', () => {
                     error: 'InvalidInputQuery',
                 },
                 status: 400,
+                headers: {},
             },
         });
     });
@@ -511,6 +513,7 @@ describe('Router', () => {
                     error: 'InvalidReturnValue',
                 },
                 status: 400,
+                headers: {},
             },
         });
     });
@@ -763,6 +766,7 @@ describe('Router', () => {
                     description: 'Not authorized',
                     error: 'Unauthorized',
                 },
+                headers: {},
             },
         });
     });
@@ -862,6 +866,7 @@ describe('Router', () => {
                     description: 'Unexpected server error.',
                     error: 'Unexpected',
                 },
+                headers: {},
             },
         });
     });
@@ -901,7 +906,7 @@ describe('Router', () => {
                 auth: (context) => {
                     context.authInfo = {
                         deviceid: 'deviceId',
-                        partner: 'partner',
+                        sub: 'partner',
                     };
                 },
                 methods: ['GET'],
@@ -971,7 +976,7 @@ describe('Router', () => {
                 auth: (context) => {
                     context.authInfo = {
                         deviceid: 'deviceId',
-                        partner: 'partner',
+                        sub: 'partner',
                     };
                 },
                 methods: ['GET'],
