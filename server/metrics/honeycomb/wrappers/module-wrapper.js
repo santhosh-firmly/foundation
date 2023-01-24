@@ -146,13 +146,11 @@ function wrapCaches(tracer) {
                 const [request] = args;
                 const childSpan = tracer.startChildSpan('match', 'Cache (default)');
                 try {
-                    // TODO: Add span event mentioning KV access started, add kv key
                     const result = await originalCaches.match(...args);
                     childSpan.addData({
                         key: request.url,
                         exists: !!result,
                     });
-                    // TODO: Add span event mentioning if the KV exists or not and the whole KV key.
                     return result;
                 } catch (reason) {
                     childSpan.addData({ exception: reason });
@@ -165,12 +163,10 @@ function wrapCaches(tracer) {
                 const [request] = args;
                 const childSpan = tracer.startChildSpan('put', 'Cache (default)');
                 try {
-                    // TODO: Add span event mentioning KV access started, add kv key
                     const result = await originalCaches.put(...args);
                     childSpan.addData({
                         key: request.url,
                     });
-                    // TODO: Add span event mentioning if the KV exists or not and the whole KV key.
                     return result;
                 } catch (reason) {
                     childSpan.addData({ exception: reason });
@@ -227,7 +223,7 @@ export function cloudFlareWorkerWrapper(config, mod) {
     };
 }
 
-export function cloudFlareDurableObjectWrapper(config, clazz) {
+export function cloudFlareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
         constructor(state, env) {
             super(state, env);
@@ -246,7 +242,7 @@ export function cloudFlareDurableObjectWrapper(config, clazz) {
                 return super.fetch(request);
             }
 
-            const tracer = new RequestTracer(request, this.tracerConfig);
+            const tracer = new RequestTracer(request, this.tracerConfig, name);
 
             request.tracer = tracer;
             // TODO/FIXME: caches cannot be wrapped for every request.
@@ -261,6 +257,9 @@ export function cloudFlareDurableObjectWrapper(config, clazz) {
             } catch (err) {
                 tracer.finish(undefined, err);
                 throw err;
+            } finally {
+                // NOTE: This waitUntil is not wrapped.
+                this.state.waitUntil(tracer.executeWaitUntil());
             }
         }
     };

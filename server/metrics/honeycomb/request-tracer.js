@@ -2,10 +2,10 @@ import { TraceContext } from './trace-context.js';
 import { Tracer } from './tracer.js';
 
 export class RequestTracer extends Tracer {
-    constructor(request, config) {
+    constructor(request, config, name) {
         super(
             {
-                name: 'request',
+                name: name || 'request',
                 trace_context: TraceContext.newTraceContext(request),
                 service: {
                     name: config.serviceName,
