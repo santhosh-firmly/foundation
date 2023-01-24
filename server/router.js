@@ -111,7 +111,7 @@ function processRequest(route, handler, appVersion) {
             await route?.auth?.(context);
             context.tracer?.addData?.({
                 device_id: context.authInfo?.deviceid,
-                partner: context.authInfo?.partner,
+                partner: context.authInfo?.sub,
             });
 
             // Process CORS strategy if there is one
@@ -133,19 +133,15 @@ function processRequest(route, handler, appVersion) {
                 context.tracer?.setError?.(e);
 
                 // Better debugging
-                if (context.env?.FIRMLY_ENV === 'dev') {
+                if (context.env?.FIRMLY_ENV === 'local') {
                     throw e;
                 }
 
-                context.res = {
-                    body: Unexpected,
-                    status: Unexpected.code,
-                };
+                context.res.body = Unexpected;
+                context.res.status = Unexpected.code;
             } else {
-                context.res = {
-                    body: e,
-                    status: e.code,
-                };
+                context.res.body = e;
+                context.res.status = e.code;
             }
             return formatResponse(context);
         }
