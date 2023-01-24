@@ -48,6 +48,12 @@ export const Unexpected = new FirmlyError({
     description: 'Unexpected server error.',
 });
 
+export const InvalidInputBody = new FirmlyError({
+    code: 422,
+    error: 'InvalidInputBody',
+    description: 'The body is not processable',
+});
+
 export const CheckoutError = new FirmlyError({
     code: 412,
     error: 'CheckoutError',

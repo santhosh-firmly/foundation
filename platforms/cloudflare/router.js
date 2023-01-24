@@ -1,10 +1,11 @@
+import { InvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
 export async function parseRequestBody(request) {
     try {
         const { headers } = request;
-        const contentLength = headers.get('content-length') || 0;
+        const contentLength = parseInt(headers.get('content-length'), 10) || 0;
         if (!contentLength) {
             return null;
         }
@@ -26,7 +27,7 @@ export async function parseRequestBody(request) {
         if (contentType.includes('form')) {
             const formData = await request.formData();
             /* eslint-disable no-param-reassign */
-            return formData.entries().reduce((body, [key, value]) => {
+            return [...formData].reduce((body, [key, value]) => {
                 body[key] = value;
                 return body;
             }, {});
@@ -38,11 +39,7 @@ export async function parseRequestBody(request) {
         // TODO: Throw unsupported content type error.
         return await request.text();
     } catch (e) {
-        throw {
-            code: 422,
-            error: 'InvalidInputBody',
-            description: 'The body is not processable',
-        };
+        throw InvalidInputBody;
     }
 }
 
