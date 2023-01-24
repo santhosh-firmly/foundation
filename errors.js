@@ -347,3 +347,15 @@ export const InvalidJWTToken = new FirmlyError({
     error: 'InvalidJWTToken',
     description: 'The JWT token is invalid.',
 });
+
+export const ErrorProductUrlNotImplemented = new FirmlyError({
+    code: 404,
+    error: 'ProductUrlNotImplemented',
+    description: 'ProductUrl not Implemented.',
+});
+
+export const ErrorInvalidUrl = new FirmlyError({
+    code: 400,
+    error: 'InvalidUrl',
+    description: 'Url not valid.',
+});
