@@ -208,6 +208,10 @@ describe('JWT Utils', () => {
     });
 
     describe('verifyIdentityServiceToken', () => {
+        beforeAll(() => {
+            jest.useRealTimers();
+        });
+
         it('should correctly retrieve the identity service key through HTTP call', async () => {
             const context = createContextMock();
             const jwkProviderMock = jest.fn();
@@ -277,6 +281,36 @@ describe('JWT Utils', () => {
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalled();
+            expect(joseMock.jwtVerify).toHaveBeenCalled();
+        });
+
+        it('should correctly retrieve the identity service key from the isolate memory', async () => {
+            const context = createContextMock();
+            context.env.identity = {
+                fetch: jest.fn(),
+            };
+            context.ctx = {
+                waitUntil: jest.fn(),
+            };
+
+            const cacheMatchSpy = jest
+                .spyOn(global.caches.default, 'match')
+                .mockImplementation(() => new Response('{ "data": "keyDetails" }'));
+            const jwkProviderMock = jest.fn();
+            const joseMock = {
+                ...originaljose,
+                jwtVerify: jest.fn().mockReturnValue({ payload: 'payload' }),
+                createLocalJWKSet: jest.fn().mockReturnValue(jwkProviderMock),
+            };
+            jest.unstable_mockModule('jose', () => joseMock);
+
+            const jwt = await import('../../auth/jwt.js');
+
+            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience'); // This should populate the memory information
+            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience'); // This should retrieve the information from memory
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
+            expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
+            expect(cacheMatchSpy).toHaveBeenCalledTimes(1);
             expect(joseMock.jwtVerify).toHaveBeenCalled();
         });
     });

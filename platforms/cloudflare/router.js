@@ -2,45 +2,53 @@ import { InvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
+// Do not allow body for certain HTTP verbs.
+// Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
+const METHODS_NOT_ALLOW_BODY = ['GET', 'DELETE', 'TRACE', 'OPTIONS', 'HEAD'];
+
 export async function parseRequestBody(request) {
-    try {
-        const { headers } = request;
-        const contentLength = parseInt(headers.get('content-length'), 10) || 0;
-        if (!contentLength) {
-            return null;
-        }
+    if (METHODS_NOT_ALLOW_BODY.indexOf(request.method) === -1) {
+        try {
+            const { headers } = request;
+            const contentLength = parseInt(headers.get('content-length'), 10) || 0;
+            if (!contentLength) {
+                return null;
+            }
 
-        const contentType = headers.get('content-type') || '';
+            const contentType = headers.get('content-type') || '';
 
-        if (contentType.startsWith('application/json')) {
-            return await request.json();
-        }
+            if (contentType.startsWith('application/json')) {
+                return await request.json();
+            }
 
-        if (contentType.startsWith('application/text')) {
+            if (contentType.startsWith('application/text')) {
+                return await request.text();
+            }
+
+            if (contentType.startsWith('text/html')) {
+                return await request.text();
+            }
+
+            if (contentType.includes('form')) {
+                const formData = await request.formData();
+                /* eslint-disable no-param-reassign */
+                return [...formData].reduce((body, [key, value]) => {
+                    body[key] = value;
+                    return body;
+                }, {});
+                /* eslint-enable no-param-reassign */
+            }
+
+            // Perhaps some other type of data was submitted in the form
+            // like an image, or some other binary data.
+            // TODO: Throw unsupported content type error.
             return await request.text();
+        } catch (e) {
+            throw InvalidInputBody;
         }
-
-        if (contentType.startsWith('text/html')) {
-            return await request.text();
-        }
-
-        if (contentType.includes('form')) {
-            const formData = await request.formData();
-            /* eslint-disable no-param-reassign */
-            return [...formData].reduce((body, [key, value]) => {
-                body[key] = value;
-                return body;
-            }, {});
-            /* eslint-enable no-param-reassign */
-        }
-
-        // Perhaps some other type of data was submitted in the form
-        // like an image, or some other binary data.
-        // TODO: Throw unsupported content type error.
-        return await request.text();
-    } catch (e) {
-        throw InvalidInputBody;
     }
+
+    return null;
 }
 
 export async function createContext(request, env, ctx, appVersion) {

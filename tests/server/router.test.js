@@ -933,6 +933,59 @@ describe('Router', () => {
         });
     });
 
+    it('Should correctly add the tracer fetch to the context', async () => {
+        const mockedContext = {
+            tracer: {
+                setName: jest.fn(),
+                fetch: jest.fn(),
+            },
+            req: {
+                method: 'GET',
+            },
+            res: {
+                headers: {},
+            },
+        };
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue(mockedContext),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+        jest.unstable_mockModule('../../platforms/cloudflare/common.js', () => ({
+            getInstanceId: jest.fn().mockReturnValue('123456'),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = jest.fn().mockRejectedValue(new Error('Oops...'));
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                auth: (context) => {
+                    context.authInfo = {
+                        deviceid: 'deviceId',
+                        sub: 'partner',
+                    };
+                },
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        expect(mockedContext.fetch).toEqual(expect.any(Function));
+    });
+
     it('Should correctly add console statements to the tracer when available', async () => {
         const logSpy = jest.spyOn(console, 'log');
         const warnSpy = jest.spyOn(console, 'warn');
@@ -1007,6 +1060,92 @@ describe('Router', () => {
         expect(logMock).toHaveBeenCalledWith(['debug']);
         expect(logMock).toHaveBeenCalledWith(['error']);
         expect(logMock).toHaveBeenCalledWith(['info']);
+    });
+
+    it('Should report API errors to the tracer', async () => {
+        const mockedContext = {
+            tracer: {
+                setName: jest.fn(),
+                setError: jest.fn(),
+            },
+            res: {
+                headers: {},
+            },
+        };
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue(mockedContext),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('name', 'version');
+        const error = new Error('Oops...');
+        const handler = jest.fn().mockRejectedValue(error);
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        expect(mockedContext.tracer.setError).toHaveBeenCalledTimes(1);
+        expect(mockedContext.tracer.setError).toHaveBeenCalledWith(error);
+    });
+
+    it('Should throw error when the environment is local', async () => {
+        const mockedContext = {
+            tracer: {
+                setName: jest.fn(),
+                setError: jest.fn(),
+            },
+            env: {
+                FIRMLY_ENV: 'local',
+            },
+            res: {
+                headers: {},
+            },
+        };
+        const cloudflareRouterMock = {
+            ...originalCloudflareRouter,
+            createContext: jest.fn().mockReturnValue(mockedContext),
+            formatResponse: jest.fn().mockReturnValue('Response'),
+        };
+        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+        jest.unstable_mockModule('../../server/metrics.js', () => ({
+            default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+
+        const { default: Router } = await import('../../server/router.js');
+        const router = new Router('name', 'version');
+        const error = new Error('Oops...');
+        const handler = jest.fn().mockRejectedValue(error);
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await expect(router.handler.fetch(request, {}, {})).rejects.toBe(error);
     });
 
     it('Should not crash if a optional body is not provided', async () => {

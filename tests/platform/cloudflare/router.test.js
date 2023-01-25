@@ -1,52 +1,119 @@
-import { get } from '../../../clients/http-client.js';
 import { InvalidInputBody } from '../../../errors.js';
 import { parseRequestBody } from '../../../platforms/cloudflare/router.js';
 
-let request;
+class RequestBuilder {
+    withMethod(method) {
+        this.method = method;
+        return this;
+    }
+
+    withBody(body, contentType) {
+        this.body = body;
+        this.headers = this.headers || {};
+        this.headers['content-type'] = contentType;
+        return this;
+    }
+
+    withTextBody(body) {
+        return this.withBody(body, 'application/text');
+    }
+
+    withJsonBody(body) {
+        return this.withBody(JSON.stringify(body), 'application/json');
+    }
+
+    withHtmlBody(body) {
+        return this.withBody(body, 'text/html');
+    }
+
+    withXmlBody(body) {
+        return this.withBody(body, 'text/xml');
+    }
+
+    withFormData(keyValue) {
+        const body = Object.entries(keyValue)
+            .map(([key, value]) => `${key}=${value}`)
+            .join('&');
+        return this.withBody(body, 'application/x-www-form-urlencoded');
+    }
+
+    withHeaders(headers) {
+        this.headers = headers;
+        return this;
+    }
+
+    withContentLength() {
+        this.headers = this.headers || {};
+        this.headers['content-length'] = this.body.length;
+        return this;
+    }
+
+    build() {
+        return new Request('https://not.exists.io/', {
+            method: this.method || 'GET',
+            body: this.body,
+            headers: this.headers,
+        });
+    }
+}
+
 describe('parseRequestBody', () => {
-    beforeEach(() => {
-        request = {
-            headers: {},
-            async json() {
-                return { response: 'json' };
-            },
-            async text() {
-                return 'text';
-            },
-            async formData() {
-                const form = new FormData();
-                form.append('key', 'value');
-                return form;
-            },
-        };
+    it.concurrent('should return null if contentLength is not available', async () => {
+        const req = new RequestBuilder().withMethod('POST').withTextBody('myTextBody').build();
+
+        expect(await parseRequestBody(req)).toEqual(null);
     });
-    it('should return null if contentLength is not available', async () => {
-        request.headers.get = () => undefined;
-        expect(await parseRequestBody(request)).toEqual(null);
+
+    it.concurrent('should return json if content type is application/json', async () => {
+        const req = new RequestBuilder().withMethod('POST').withJsonBody({ response: 'json' }).withContentLength().build();
+
+        expect(await parseRequestBody(req)).toEqual({ response: 'json' });
     });
-    it('should return json if content type is application/json', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : 'application/json');
-        expect(await parseRequestBody(request)).toEqual({ response: 'json' });
+
+    it.concurrent('should return text if content type is application/text', async () => {
+        const req = new RequestBuilder().withMethod('POST').withTextBody('text').withContentLength().build();
+
+        expect(await parseRequestBody(req)).toEqual('text');
     });
-    it('should return text if content type is application/text', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : 'application/text');
-        expect(await parseRequestBody(request)).toEqual('text');
+
+    it.concurrent('should return text if content type starts wih text/html', async () => {
+        const req = new RequestBuilder().withMethod('POST').withHtmlBody('<html></html>').withContentLength().build();
+
+        expect(await parseRequestBody(req)).toEqual('<html></html>');
     });
-    it('should return text if content type starts wih text/html', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : 'text/html');
-        expect(await parseRequestBody(request)).toEqual('text');
+
+    it.concurrent('should return form body if content type starts has form', async () => {
+        const req = new RequestBuilder().withMethod('POST').withFormData({ key: 'value' }).withContentLength().build();
+
+        expect(await parseRequestBody(req)).toEqual({ key: 'value' });
     });
-    it('should return form body if content type starts has form', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : '***form***');
-        expect(await parseRequestBody(request)).toEqual({ key: 'value' });
+
+    it.concurrent('should return text if content type is something else', async () => {
+        const req = new RequestBuilder().withMethod('POST').withXmlBody('<xml></xml>').withContentLength().build();
+
+        expect(await parseRequestBody(req)).toEqual('<xml></xml>');
     });
-    it('should return text if content type is something else', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : '***something***');
-        expect(await parseRequestBody(request)).toEqual('text');
+
+    it.concurrent('should return an firmly error if input body is invalid or unexpected', async () => {
+        let req = new RequestBuilder().withMethod('POST').withJsonBody({ key: 'value' });
+
+        req.body = 'noforminformation';
+
+        req = req.withContentLength().build();
+
+        await expect(parseRequestBody(req)).rejects.toEqual(InvalidInputBody);
     });
-    it('should return an firmly error if input body is invalid or unexpected', async () => {
-        request.headers.get = (string) => (string === 'content-length' ? 100 : '***form***');
-        request.formData = [1, 2, 3];
-        await expect(parseRequestBody(request)).rejects.toEqual(InvalidInputBody);
+
+    it.concurrent('should ignore the body if the HTTP method does not allow it', async () => {
+        const req = new RequestBuilder().withMethod('OPTIONS').withJsonBody('{"object":"value"}').withContentLength().build();
+
+        expect(await parseRequestBody(req)).toBeNull();
+    });
+
+    it.concurrent('should return as text if there is no content type header', async () => {
+        const req = new RequestBuilder().withMethod('POST').withTextBody('myTextBody').withContentLength().build();
+
+        req.headers.delete('content-type');
+        expect(await parseRequestBody(req)).toBe('myTextBody');
     });
 });

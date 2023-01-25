@@ -10,7 +10,7 @@ const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES51
 
 let identityCacheKey;
 
-const logger = getLogger('jwt');
+const logger = getLogger('JWT');
 
 function _wrapError(e) {
     if (e instanceof FirmlyError) {
