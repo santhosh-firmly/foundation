@@ -37,7 +37,6 @@ async function validateInput(context, schema) {
         const { req } = context;
         if (req) {
             const { params, query } = req;
-            const body = await req.getBody();
             if (schema.params) {
                 req.params = validateSchema(schema.params, params, 'InvalidInputParams');
             }
@@ -45,6 +44,7 @@ async function validateInput(context, schema) {
                 req.query = validateSchema(schema.query, query, 'InvalidInputQuery');
             }
             if (schema.body) {
+                const body = await req.getBody();
                 req.body = validateSchema(schema.body, body || {}, 'InvalidInputBody');
             }
         }
