@@ -365,3 +365,9 @@ export const ErrorInvalidUrl = /* @__PURE__ */ new FirmlyError({
     error: 'InvalidUrl',
     description: 'Url not valid.',
 });
+
+export const ExceedMaxQtyCart = /* @__PURE__ */ new FirmlyError({
+    code: 400,
+    error: 'ExceedMaxQtyCart',
+    description: 'The request exceeds the maximun qty allowed in shopping cart.',
+});
