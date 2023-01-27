@@ -1,4 +1,4 @@
-import { InvalidInputBody } from '../../../errors.js';
+import { ErrorInvalidInputBody } from '../../../errors.js';
 import { parseRequestBody } from '../../../platforms/cloudflare/router.js';
 
 class RequestBuilder {
@@ -101,7 +101,7 @@ describe('parseRequestBody', () => {
 
         req = req.withContentLength().build();
 
-        await expect(parseRequestBody(req)).rejects.toEqual(InvalidInputBody);
+        await expect(parseRequestBody(req)).rejects.toEqual(ErrorInvalidInputBody);
     });
 
     it.concurrent('should ignore the body if the HTTP method does not allow it', async () => {

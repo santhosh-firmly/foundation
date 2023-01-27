@@ -1,4 +1,4 @@
-import { InvalidToken, MissingAuthHeader, Unauthorized } from '../errors.js';
+import { ErrorInvalidToken, ErrorMissingAuthHeader, ErrorUnauthorized } from '../errors.js';
 
 export function getBearerToken(headers) {
     const authHeader = headers.authorization;
@@ -14,11 +14,11 @@ export function getAuthorizationHeader(context) {
         const { headers } = context.req;
         const token = headers['x-firmly-authorization'] || getBearerToken(headers);
         if (!token) {
-            throw MissingAuthHeader;
+            throw ErrorMissingAuthHeader;
         }
         return token;
     } catch (e) {
-        throw MissingAuthHeader;
+        throw ErrorMissingAuthHeader;
     }
 }
 
@@ -36,7 +36,7 @@ export function getIssuerFromUnverifiedClaims(token) {
         const [, payload] = token.split('.');
         claims = JSON.parse(atob(payload));
     } catch {
-        throw InvalidToken;
+        throw ErrorInvalidToken;
     }
     return claims.iss;
 }
@@ -44,13 +44,13 @@ export function getIssuerFromUnverifiedClaims(token) {
 export function assertClaims(claims, mandatoryClaims, mandatoryGroups = null) {
     (mandatoryClaims || []).forEach((mandatoryClaim) => {
         if (!claims[mandatoryClaim] || claims[mandatoryClaim].length === 0) {
-            throw Unauthorized;
+            throw ErrorUnauthorized;
         }
     });
 
     (mandatoryGroups || []).forEach((group) => {
         if (claims.groups.indexOf(group) < 0) {
-            throw Unauthorized;
+            throw ErrorUnauthorized;
         }
     });
 }

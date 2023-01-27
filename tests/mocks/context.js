@@ -1,4 +1,4 @@
-import { CartNotFound } from '../../errors.js';
+import { ErrorCartNotFound } from '../../errors.js';
 
 class SessionStateMock {
     constructor(data = {}) {
@@ -16,7 +16,7 @@ class SessionStateMock {
 
     getExternalCartId(throwOnError = true) {
         if (throwOnError && !this.data.external_cart_id) {
-            throw CartNotFound;
+            throw ErrorCartNotFound;
         }
         return this.data.external_cart_id;
     }

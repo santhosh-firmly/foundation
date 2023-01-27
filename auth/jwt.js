@@ -1,5 +1,5 @@
 import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, createLocalJWKSet } from 'jose';
-import { FirmlyError, InvalidJWTToken, InvalidToken } from '../errors.js';
+import { FirmlyError, ErrorInvalidJWTToken, ErrorInvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
 import { getAzureADIssuer } from './auth-utils.js';
@@ -17,7 +17,7 @@ function _wrapError(e) {
         return e;
     }
 
-    return InvalidJWTToken.extend({
+    return ErrorInvalidJWTToken.extend({
         description: e.toString(),
     });
 }
@@ -45,7 +45,7 @@ export function getHeader(jwt) {
         const [header] = jwt.split('.');
         return JSON.parse(atob(header));
     } catch {
-        throw InvalidToken;
+        throw ErrorInvalidToken;
     }
 }
 
@@ -74,7 +74,7 @@ export function getClaims(jwt) {
         const [, payload] = jwt.split('.');
         return JSON.parse(atob(payload));
     } catch {
-        throw InvalidToken;
+        throw ErrorInvalidToken;
     }
 }
 

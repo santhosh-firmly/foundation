@@ -1,4 +1,4 @@
-import { UnprocessableEntity } from '../errors.js';
+import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 import { AUTH_TAG_SIZE, base64ToArrayBuffer, concat, KEY_SIZE, IV_SIZE, split, ab2str } from './common.js';
 import { getAESKey, importRsaPrivateKey } from './key-manager.js';
@@ -47,7 +47,7 @@ export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, k
         return parseObj ? JSON.parse(result) : result;
     } catch (e) {
         logger.error('aesGcmDecryptObject', { message: 'Unable to decrypt data', e });
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     }
 }
 
@@ -79,7 +79,7 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
         };
     } catch (e) {
         logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     }
 }
 
@@ -109,7 +109,7 @@ export async function ksmDecrypt(context, metadata, data, rsaKeyName) {
         return JSON.parse(ab2str(dec));
     } catch (e) {
         logger.error('Unable to decrypt data', e);
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     }
 }
 
@@ -131,9 +131,9 @@ export async function decryptBase64DataUsingPrivateKey(context, data, keyName) {
             return decryptedData;
         }
 
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     } catch (e) {
         logger.error('Unable to decrypt data', e);
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     }
 }
