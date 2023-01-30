@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
 import { create } from 'superstruct';
-import { FirmlyError, RouteNotFound, Unexpected } from '../errors.js';
+import { FirmlyError, ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
@@ -137,8 +137,8 @@ function processRequest(route, handler, appVersion) {
                     throw e;
                 }
 
-                context.res.body = Unexpected;
-                context.res.status = Unexpected.code;
+                context.res.body = ErrorUnexpected;
+                context.res.status = ErrorUnexpected.code;
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
@@ -176,7 +176,7 @@ export default class Router {
                 const context = {
                     res: {
                         status: 404,
-                        body: RouteNotFound,
+                        body: ErrorRouteNotFound,
                     },
                 };
 

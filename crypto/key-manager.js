@@ -1,4 +1,4 @@
-import { InvalidKey } from '../errors.js';
+import { ErrorInvalidKey } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 import { base64ToArrayBuffer } from './common.js';
 
@@ -33,7 +33,7 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
 
     if (!aesKey) {
         logger.error('getAESKey', `Error retrieving AES key (${version})`);
-        throw InvalidKey;
+        throw ErrorInvalidKey;
     }
 
     // TODO: Use import Key from subtle crypto. Cache the imported key.
@@ -94,7 +94,7 @@ export async function importRsaPrivateKey(context, name, version = 'current') {
 
     if (!privateKey) {
         logger.error('importRsaPrivateKey', `Error retrieving RSA key (${name} - ${version})`);
-        throw InvalidKey;
+        throw ErrorInvalidKey;
     }
 
     return privateKey;

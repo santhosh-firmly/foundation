@@ -1,4 +1,4 @@
-import { UnprocessableEntity } from '../errors.js';
+import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 import { concat } from './common.js';
 import { getAESKey } from './key-manager.js';
@@ -32,6 +32,6 @@ export async function aesGcmEncryptObject(context, obj, keyName, keyVersion) {
         return `${version}|${b64encoded}`;
     } catch (e) {
         logger.error('aesGcmencryptObject', { message: 'Unable to encrypt data', e });
-        throw UnprocessableEntity;
+        throw ErrorUnprocessableEntity;
     }
 }

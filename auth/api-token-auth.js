@@ -1,16 +1,16 @@
-import { InvalidAPIToken } from '../errors.js';
+import { ErrorInvalidAPIToken } from '../errors.js';
 import { getAuthorizationHeader } from './auth-utils.js';
 
 export default async function apiTokenAuth(context) {
     const token = getAuthorizationHeader(context);
 
     if (token && token.length > 512) {
-        throw InvalidAPIToken;
+        throw ErrorInvalidAPIToken;
     }
 
     const tokenInfo = await context.env.api_token?.get?.(token, { type: 'json' });
     if (!tokenInfo) {
-        throw InvalidAPIToken;
+        throw ErrorInvalidAPIToken;
     }
 
     // We were using the clientId as the appid in the Azure environment. clientId refers to the azure account id.

@@ -1,13 +1,13 @@
 import { verifyAdToken } from './jwt.js';
 import { getAuthorizationHeader, getIssuerFromUnverifiedClaims, getAzureADIssuer, assertClaims } from './auth-utils.js';
-import { InvalidToken } from '../errors.js';
+import { ErrorInvalidToken } from '../errors.js';
 
 export default async function msIdpAuth(context) {
     const jwt = getAuthorizationHeader(context);
     //  Verify the Azure v1 token.
     //  TODO:  Needs  to migrate to v2 when there is a suitable nodejs lib.
     if (getIssuerFromUnverifiedClaims(jwt) !== getAzureADIssuer(context)) {
-        throw InvalidToken;
+        throw ErrorInvalidToken;
     }
     context.authInfo = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
     assertClaims(context.authInfo, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));

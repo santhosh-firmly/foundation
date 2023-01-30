@@ -1,4 +1,4 @@
-import { InvalidInputBody } from '../../errors.js';
+import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
@@ -44,7 +44,7 @@ export async function parseRequestBody(request) {
             // TODO: Throw unsupported content type error.
             return await request.text();
         } catch (e) {
-            throw InvalidInputBody;
+            throw ErrorInvalidInputBody;
         }
     }
 
