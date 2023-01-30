@@ -182,7 +182,7 @@ export const ErrorInvalidDeviceIssuedJWT = /* @__PURE__ */ new FirmlyError({
 
 export const ErrorDatabase = /* @__PURE__ */ new FirmlyError({
     code: 500,
-    error: 'ErrorDatabase',
+    error: 'DatabaseError',
     description: 'A data access error has ocurred.  If the error persists, please contact the admin.',
 });
 
