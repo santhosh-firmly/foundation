@@ -32,7 +32,7 @@ export const ErrorItemNotFound = /* @__PURE__ */ new FirmlyError({
 
 export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyError({
     code: 412,
-    error: 'ErrorNoLineItem',
+    error: 'NoLineItemError',
     description: 'Cart does not have any line item. Add an item at least and try again.',
 });
 
@@ -56,7 +56,7 @@ export const ErrorInvalidInputBody = /* @__PURE__ */ new FirmlyError({
 
 export const ErrorCheckout = /* @__PURE__ */ new FirmlyError({
     code: 412,
-    error: 'ErrorCheckout',
+    error: 'CheckoutError',
     description: 'Payment info or billing address invalid.',
 });
 
@@ -110,7 +110,7 @@ export const ErrorShippingMethodUnavailable = /* @__PURE__ */ new FirmlyError({
 
 export const ErrorPrecondition = /* @__PURE__ */ new FirmlyError({
     code: 412,
-    error: 'ErrorPrecondition',
+    error: 'PreconditionError',
     description: 'A precondition was not completed.',
 });
 
@@ -152,13 +152,13 @@ export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyError({
 
 export const ErrorInventory = /* @__PURE__ */ new FirmlyError({
     code: 409,
-    error: 'ErrorInventory',
+    error: 'InventoryError',
     description: 'Inventory has changed. Quantity should not exceed new maximum quantity.',
 });
 
 export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyError({
     code: 409,
-    error: 'ErrorNotEnoughStock',
+    error: 'NotEnoughStockError',
     description: 'The amount of the required item it not available in stock.',
 });
 
