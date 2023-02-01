@@ -359,3 +359,57 @@ export const ErrorExceedMaxQtyCart = /* @__PURE__ */ new FirmlyError({
     error: 'ExceedMaxQtyCart',
     description: 'The request exceeds the maximun qty allowed in shopping cart.',
 });
+
+export const ErrorMissingEmail = /* @__PURE__ */ new FirmlyError({
+    code: 412,
+    error: 'MissingEmail',
+    description: 'Missing email address.',
+});
+
+export const ErrorCreditCardInsufficientFunds = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInsufficientFunds',
+    description: 'Insufficent funds',
+});
+
+export const ErrorCreditCardDeclined = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardDeclined',
+    description: 'Credit card declined',
+});
+
+export const ErrorCreditCardInvalidNumber = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInvalidNumber',
+    description: 'Credit card number is invalid',
+});
+
+export const ErrorCreditCardInvalidExpiry = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInvalidExpiry',
+    description: 'Credit card expiry date is invalid',
+});
+
+export const ErrorCreditCardInvalidExpiryMonth = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInvalidExpiryMonth',
+    description: 'Credit card expiry month is invalid',
+});
+
+export const ErrorCreditCardInvalidExpiryYear = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInvalidExpiryYear',
+    description: 'Credit card expiry Year is invalid',
+});
+
+export const ErrorCreditCardInvalidSecurityCode = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardInvalidSecurityCode',
+    description: 'Credit card expiry Year is invalid',
+});
+
+export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyError({
+    code: 422,
+    error: 'CreditCardNotSupported',
+    description: 'Credit card type not supported for this of transcation',
+});
