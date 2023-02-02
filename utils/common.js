@@ -10,16 +10,18 @@ import { getLogger } from './log.js';
  * It is expected that scope comes in the following format:
  * {RepoName}#{packageVersion}#{FileName}.{MethodName}
  * ex: BluePrintAdapter#1.0.1#Cart.getCart
+ * @param {object} context
  * @param {string} scope
  * @param {json} error Must be a FirmlyError
  * @param {string} message
  * @param {boolean} isErrorMapped Default true. When false, it means the error was not properly mapped
  * and it should be investigated
  */
-export function logEnrichAndThrowError(scope, error, message, isErrorMapped = true) {
+export function logEnrichAndThrowError(context, scope, error, message, isErrorMapped = true) {
     const logger = getLogger(scope);
 
     let errorToBeThrown;
+    // enriches the error with message
     if (!isEmpty(message)) {
         errorToBeThrown = error.extend({
             description: `${error.description} ${message}`,
@@ -28,8 +30,18 @@ export function logEnrichAndThrowError(scope, error, message, isErrorMapped = tr
         errorToBeThrown = error;
     }
 
-    const errorToBeLogged = isErrorMapped ? error : ErrorNotMapped;
-    logger.error(errorToBeLogged.error, message);
+    if (!isErrorMapped) {
+        // since the error is not mapped, the message that we received from the
+        // backend might be to long to log it. So this is a way we can store the entire message
+        // to later investigate it.
+        context.tracer?.addData?.({
+            message,
+        });
+
+        logger.error(`${ErrorNotMapped.error}. Error thrown: ${error.error}`, message);
+    } else {
+        logger.error(error.error, message);
+    }
 
     throw errorToBeThrown;
 }
