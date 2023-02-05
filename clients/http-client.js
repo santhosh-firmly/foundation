@@ -30,7 +30,7 @@ function updateCookies(currentJar, response) {
     };
 }
 
-export async function request(context, { json, body, method, url, headers, formData, noCookieJar = false, redirectCookiesTo }) {
+export async function request(context, { name, json, body, method, url, headers, formData, noCookieJar = false, redirectCookiesTo }) {
     const finalHeaders = {
         'User-Agent': userAgent,
         ...headers,
@@ -53,6 +53,7 @@ export async function request(context, { json, body, method, url, headers, formD
         finalHeaders['Content-Type'] = 'text/plain';
     }
     const response = await context.fetch(url, {
+        name,
         method,
         body: finalBody,
         headers: finalHeaders,
