@@ -43,7 +43,7 @@ export class Tracer extends Span {
         super.finish();
 
         if (error) {
-            this.addData({ exception: true, responseException: JSON.stringify(error, Object.getOwnPropertyNames(error)) });
+            this.addData({ exception: true, response_exception: JSON.stringify(error, Object.getOwnPropertyNames(error)) });
             if (error.stack) {
                 this.addData({ stacktrace: error.stack });
             }

@@ -30,15 +30,18 @@ function updateCookies(currentJar, response) {
     };
 }
 
-export async function request(context, { name, json, body, method, url, headers, formData, noCookieJar = false, redirectCookiesTo }) {
+export async function request(
+    context,
+    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, redirectCookiesTo },
+) {
     const finalHeaders = {
         'User-Agent': userAgent,
         ...headers,
     };
 
+    const cookieDomain = url.match(hostnameRegExp)[1];
     if (!noCookieJar) {
         const jar = (await context.getSessionState()).get('cookieJar') || {};
-        const cookieDomain = url.match(hostnameRegExp)[1];
         finalHeaders.cookie = getCookiesStringFromObject(jar[cookieDomain]);
     }
     let finalBody;
@@ -52,9 +55,20 @@ export async function request(context, { name, json, body, method, url, headers,
         finalBody = body;
         finalHeaders['Content-Type'] = 'text/plain';
     }
+
+    if (proxyThrough) {
+        console.log('here2', proxyThrough);
+        const urlObj = new URL(url);
+        finalHeaders['x-firmly-host'] = urlObj.host;
+        finalHeaders['x-firmly-key'] = context.env.PROXY_KEY;
+        urlObj.host = context.env[`PROXY_${proxyThrough}`];
+        url = urlObj.toString();
+    }
+
     const response = await context.fetch(url, {
         name,
         method,
+        proxyThrough,
         body: finalBody,
         headers: finalHeaders,
     });
@@ -72,11 +86,11 @@ export async function request(context, { name, json, body, method, url, headers,
         };
     }
     if (!noCookieJar) {
-        const checkoutState = await context.getSessionState();
-        const jar = checkoutState.get('cookieJar') || {};
-        const cookieDomain = redirectCookiesTo || url.match(hostnameRegExp)[1];
-        jar[cookieDomain] = updateCookies(jar[cookieDomain], response);
-        checkoutState.set('cookieJar', jar);
+        const sessionState = await context.getSessionState();
+        const jar = sessionState.get('cookieJar') || {};
+        const destCookieDomain = redirectCookiesTo || cookieDomain;
+        jar[destCookieDomain] = updateCookies(jar[destCookieDomain], response);
+        sessionState.set('cookieJar', jar);
     }
 
     if (jsonResponse) {

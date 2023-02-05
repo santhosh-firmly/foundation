@@ -51,7 +51,7 @@ function wrapDurableObject(tracer, bindingName, binding) {
                     apply: async (innerTarget, thisArg, argArray) => {
                         const result = await Reflect.apply(innerTarget, binding, argArray);
                         const [id] = argArray;
-                        return wrapFetcher(tracer, bindingName, result, 'Durable Objects', {
+                        return wrapFetcher(tracer, bindingName, result, 'Durable Objects Client', {
                             durable_object: { id: id.toString(), name: id.name },
                         });
                     },

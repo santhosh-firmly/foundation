@@ -138,8 +138,8 @@ describe('http-client', () => {
                 },
             };
             await request(context, options);
-            const checkoutStates = await context.getSessionState();
-            expect(checkoutStates.get('cookieJar')['awesome.site'].hi).toEqual('world');
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual('world');
         });
         it('should retrieve and forward cookies from request and save if redirectCookiesTo was used', async () => {
             const context = createContextMockWithFetch({
@@ -164,8 +164,8 @@ describe('http-client', () => {
                 redirectCookiesTo: 'regular.site',
             };
             await request(context, options);
-            const checkoutStates = await context.getSessionState();
-            expect(checkoutStates.get('cookieJar')['regular.site'].hi).toEqual('world');
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')['regular.site'].hi).toEqual('world');
         });
         it('should not retrieve cookies from request if passing noCookieJar as true', async () => {
             const context = createContextMockWithFetch({
@@ -188,8 +188,8 @@ describe('http-client', () => {
                 noCookieJar: true,
             };
             await request(context, options);
-            const checkoutStates = await context.getSessionState();
-            expect(checkoutStates.get('cookieJar')['awesome.site'].hi).toEqual(undefined);
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual(undefined);
         });
     });
 
