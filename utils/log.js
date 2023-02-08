@@ -9,34 +9,33 @@ class Logger {
     /**
      * Contructor for the Logger class
      *
-     * @param {string} scope Log scope. This string will be concatenated with the rest of the log information.
-     * It is expected that scope comes in the following format:
-     * {packageVersion}#{FileName}
-     * i.e: 1.0.5#Checkout
+     * @param {string} version Version that it is running.
+     *
+     * i.e: 1.0.5
      */
-    constructor(scope) {
-        this.scope = scope;
+    constructor(version) {
+        this.version = `v${version}`;
         this.methodName = '';
     }
 
     debug(...args) {
-        console.debug(new Date().toISOString(), `${this.scope}${this.methodName}`, ...args);
+        console.debug(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
     }
 
     info(...args) {
-        console.info(new Date().toISOString(), `${this.scope}${this.methodName}`, ...args);
+        console.info(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
     }
 
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.scope}${this.methodName}`, ...args);
+        console.warn(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
     }
 
     error(...args) {
-        console.error(new Date().toISOString(), `${this.scope}${this.methodName}`, ...args);
+        console.error(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
     }
 
     _setMethodName(methodName) {
-        this.methodName = `.${methodName}`;
+        this.methodName = `#${methodName}`;
     }
 
     _clearMethodName() {
@@ -89,6 +88,6 @@ class Logger {
     }
 }
 
-export function getLogger(scope) {
-    return new Logger(scope);
+export function getLogger(version) {
+    return new Logger(version);
 }
