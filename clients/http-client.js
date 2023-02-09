@@ -18,7 +18,7 @@ export function getCookiesFromFetchRequestToObject(headers) {
 export function getCookiesStringFromObject(obj = {}) {
     let cookies = '';
     for (const key of Object.keys(obj)) {
-        cookies += `${key}=${obj[key]}; `;
+        cookies += `${key}=${obj[key].split(';')[0]}; `;
     }
     return cookies;
 }
@@ -57,7 +57,6 @@ export async function request(
     }
 
     if (proxyThrough) {
-        console.log('here2', proxyThrough);
         const urlObj = new URL(url);
         finalHeaders['x-firmly-host'] = urlObj.host;
         finalHeaders['x-firmly-key'] = context.env.PROXY_KEY;
