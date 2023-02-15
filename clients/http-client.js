@@ -16,11 +16,9 @@ export function getCookiesFromFetchRequestToObject(headers) {
 }
 
 export function getCookiesStringFromObject(obj = {}) {
-    let cookies = '';
-    for (const key of Object.keys(obj)) {
-        cookies += `${key}=${obj[key].split(';')[0]}; `;
-    }
-    return cookies;
+    return Object.entries(obj)
+        .map(([key, value]) => `${key}=${value}`)
+        .join('; ');
 }
 
 function updateCookies(currentJar, response) {
@@ -80,7 +78,7 @@ export async function request(
     if (!response.ok) {
         throw {
             statusCode: response.status,
-            error: jsonResponse,
+            error: jsonResponse || (await response.text()),
             message: JSON.stringify(jsonResponse),
         };
     }
