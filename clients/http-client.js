@@ -17,7 +17,7 @@ export function getCookiesFromFetchRequestToObject(headers) {
 
 export function getCookiesStringFromObject(obj = {}) {
     return Object.entries(obj)
-        .map(([key, value]) => `${key}=${value}`)
+        .map(([key, value]) => `${key}=${value.split(';')[0]}`)
         .join('; ');
 }
 
