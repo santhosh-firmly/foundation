@@ -20,11 +20,9 @@ export function getCookiesFromFetchRequestToObject(headers) {
 }
 
 export function getCookiesStringFromObject(obj = {}) {
-    let cookies = '';
-    for (const key of Object.keys(obj)) {
-        cookies += `${key}=${obj[key].split(';')[0]}; `;
-    }
-    return cookies;
+    return Object.entries(obj)
+        .map(([key, value]) => `${key}=${value.split(';')[0]}`)
+        .join('; ');
 }
 
 function updateCookies(currentJar, response) {
@@ -36,12 +34,12 @@ function updateCookies(currentJar, response) {
 
 export async function request(
     context,
-    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, noUserAgent = false, redirectCookiesTo },
+    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, noUserAgent = false, redirectCookiesTo, processResponse = true },
 ) {
     const finalHeaders = !noUserAgent ? {
         'User-Agent': userAgent,
         ...headers,
-    } : { ... headers};
+    } : { ...headers };
 
 
     const cookieDomain = getDomain(url);
@@ -77,6 +75,10 @@ export async function request(
         headers: finalHeaders,
     });
 
+    if (!processResponse) {
+        return response;
+    }
+
     let jsonResponse;
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
         jsonResponse = await response.json();
@@ -85,7 +87,7 @@ export async function request(
     if (!response.ok) {
         throw {
             statusCode: response.status,
-            error: jsonResponse,
+            error: jsonResponse || (await response.text()),
             message: JSON.stringify(jsonResponse),
         };
     }

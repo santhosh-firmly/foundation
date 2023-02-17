@@ -79,7 +79,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world; ' } })
+            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse);
             const options = {
@@ -125,7 +125,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world; ' } })
+            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world;',
@@ -150,7 +150,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world; ' } })
+            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world;',
