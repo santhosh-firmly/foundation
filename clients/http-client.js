@@ -3,6 +3,10 @@ import { userAgent } from '../constants.js';
 
 const hostnameRegExp = /^(?:https?:\/\/)?(?:[^@/\n]+@)?(?:www\.)?([^:/\n]+)/;
 
+export function getDomain(url) {
+    return url.match(hostnameRegExp)[1];
+}
+
 export function getCookiesFromFetchRequestToObject(headers) {
     const obj = {};
     headers
@@ -32,14 +36,15 @@ function updateCookies(currentJar, response) {
 
 export async function request(
     context,
-    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, redirectCookiesTo },
+    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, noUserAgent = false, redirectCookiesTo },
 ) {
-    const finalHeaders = {
+    const finalHeaders = !noUserAgent ? {
         'User-Agent': userAgent,
         ...headers,
-    };
+    } : { ... headers};
 
-    const cookieDomain = url.match(hostnameRegExp)[1];
+
+    const cookieDomain = getDomain(url);
     if (!noCookieJar) {
         const jar = (await context.getSessionState()).get('cookieJar') || {};
         finalHeaders.cookie = getCookiesStringFromObject(jar[cookieDomain]);
