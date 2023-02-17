@@ -30,7 +30,7 @@ function updateCookies(currentJar, response) {
 
 export async function request(
     context,
-    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, redirectCookiesTo },
+    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, redirectCookiesTo, processResponse = true },
 ) {
     const finalHeaders = {
         'User-Agent': userAgent,
@@ -69,6 +69,10 @@ export async function request(
         body: finalBody,
         headers: finalHeaders,
     });
+
+    if (!processResponse) {
+        return response;
+    }
 
     let jsonResponse;
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
