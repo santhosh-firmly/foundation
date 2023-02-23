@@ -13,6 +13,7 @@ export class Tracer extends Span {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
+            // TODO: Log error if cannot send to honeycomb
             await this.sendBatch(events, sampleRate);
         }
     }

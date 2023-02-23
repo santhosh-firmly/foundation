@@ -30,7 +30,20 @@ function updateCookies(currentJar, response) {
 
 export async function request(
     context,
-    { name, json, body, method, url, headers, formData, proxyThrough, noCookieJar = false, redirectCookiesTo, processResponse = true },
+    {
+        name,
+        json,
+        body,
+        method,
+        url,
+        headers,
+        formData,
+        proxyThrough,
+        noCookieJar = false,
+        redirectCookiesTo,
+        processResponse = true,
+        ...opts
+    },
 ) {
     const finalHeaders = {
         'User-Agent': userAgent,
@@ -68,6 +81,7 @@ export async function request(
         proxyThrough,
         body: finalBody,
         headers: finalHeaders,
+        ...opts,
     });
 
     if (!processResponse) {
@@ -79,7 +93,7 @@ export async function request(
         jsonResponse = await response.json();
     }
 
-    if (!response.ok) {
+    if (!response.status || response.status >= 400) {
         throw {
             statusCode: response.status,
             error: jsonResponse || (await response.text()),
