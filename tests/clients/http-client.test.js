@@ -215,6 +215,20 @@ describe('http-client', () => {
                 message: JSON.stringify(errorJsonResponse),
             });
         });
+        it('should not include a content-type header', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .get('/')
+                .reply(200, function () {
+                    expect(Object.keys(this.req.headers)).not.toContain('content-type');
+                    return successJsonResponse;
+                });
+
+            const result = await get(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+        });
     });
 
     describe('POST function', () => {
