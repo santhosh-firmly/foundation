@@ -50,11 +50,12 @@ export async function request(
         ...opts
     },
 ) {
-    const finalHeaders = !noUserAgent ? {
-        'User-Agent': userAgent,
-        ...headers,
-    } : { ...headers };
-
+    const finalHeaders = !noUserAgent ?
+        {
+            'User-Agent': userAgent,
+            ...headers,
+        } :
+        { ...headers };
 
     const cookieDomain = getDomain(url);
     if (!noCookieJar) {
@@ -68,7 +69,7 @@ export async function request(
     } else if (formData) {
         finalBody = new URLSearchParams(formData);
         finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
-    } else {
+    } else if (body) {
         finalBody = body;
         finalHeaders['Content-Type'] = 'text/plain';
     }
