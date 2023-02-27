@@ -119,11 +119,13 @@ export async function request(
         return {
             headers: response.headers,
             json: jsonResponse,
+            statusCode: response.status,
         };
     }
     return {
         headers: response.headers,
         body: await response.text(),
+        statusCode: response.status,
     };
 }
 
