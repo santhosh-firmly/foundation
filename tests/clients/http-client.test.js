@@ -23,6 +23,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should correctly perform a request with body', async () => {
             const context = createContextMockWithFetch({
@@ -36,6 +37,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should correctly perform a request with json', async () => {
             const context = createContextMockWithFetch({
@@ -51,6 +53,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should correctly perform a request returning a html', async () => {
             const context = createContextMockWithFetch({
@@ -66,6 +69,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.body).toEqual(htmlResponse);
+            expect(result.statusCode).toEqual(200);
         });
     });
 
@@ -92,6 +96,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.body).toEqual(htmlResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should not pass cookies if passing noCookieJar as true', async () => {
             const context = createContextMockWithFetch({
@@ -115,6 +120,7 @@ describe('http-client', () => {
             };
             const result = await request(context, options);
             expect(result.body).toEqual(htmlResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should retrieve cookies from request and save', async () => {
             const context = createContextMockWithFetch({
@@ -202,6 +208,7 @@ describe('http-client', () => {
 
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should correctly fail a get request', async () => {
             const context = createContextMockWithFetch({
@@ -228,6 +235,7 @@ describe('http-client', () => {
 
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
     });
 
@@ -312,6 +320,7 @@ describe('http-client', () => {
 
             const result = await patch(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
         });
         it('should correctly fail a patch request', async () => {
             const context = createContextMockWithFetch({
