@@ -44,6 +44,7 @@ export async function request(
         noUserAgent = false,
         redirectCookiesTo,
         processResponse = true,
+        updateCookieJar = true,
         ...opts
     },
 ) {
@@ -104,7 +105,7 @@ export async function request(
             message: JSON.stringify(jsonResponse),
         };
     }
-    if (!noCookieJar) {
+    if (!noCookieJar && updateCookieJar) {
         const sessionState = await context.getSessionState();
         const jar = sessionState.get('cookieJar') || {};
         const destCookieDomain = redirectCookiesTo || cookieDomain;
