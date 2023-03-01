@@ -9,13 +9,10 @@ export function getDomain(url) {
 
 export function getCookiesFromFetchRequestToObject(headers) {
     const obj = {};
-    headers
-        .getAll('set-cookie')
-        .map((c) => c.split(';')[0])
-        .forEach((x) => {
-            const [key, value] = x.split('=');
-            obj[`${key}`] = value;
-        });
+    headers.getAll('set-cookie').forEach((x) => {
+        const [key, ...value] = x.split('=');
+        obj[`${key}`] = value.join('=');
+    });
     return obj;
 }
 

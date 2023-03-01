@@ -79,7 +79,7 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
                 cookieJar: {
                     'awesome.site': {
-                        hello: 'world',
+                        hello: 'world; Path", "/; domain", "awesome.site',
                     },
                 },
             });
@@ -134,7 +134,7 @@ describe('http-client', () => {
             nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
-                    'set-cookie': 'hi=world;',
+                    'set-cookie': 'hi=world; Path=/; domain=awesome.site',
                 });
             const options = {
                 url: 'https://awesome.site/',
@@ -145,7 +145,7 @@ describe('http-client', () => {
             };
             await request(context, options);
             const sessionState = await context.getSessionState();
-            expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual('world');
+            expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual('world; Path=/; domain=awesome.site');
         });
         it('should retrieve and forward cookies from request and save if redirectCookiesTo was used', async () => {
             const context = createContextMockWithFetch({
@@ -159,7 +159,7 @@ describe('http-client', () => {
             nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
-                    'set-cookie': 'hi=world;',
+                    'set-cookie': 'hi=world; Path=/; domain=awesome.site',
                 });
             const options = {
                 url: 'https://awesome.site/',
@@ -171,7 +171,7 @@ describe('http-client', () => {
             };
             await request(context, options);
             const sessionState = await context.getSessionState();
-            expect(sessionState.get('cookieJar')['regular.site'].hi).toEqual('world');
+            expect(sessionState.get('cookieJar')['regular.site'].hi).toEqual('world; Path=/; domain=awesome.site');
         });
         it('should not retrieve cookies from request if passing noCookieJar as true', async () => {
             const context = createContextMockWithFetch({
