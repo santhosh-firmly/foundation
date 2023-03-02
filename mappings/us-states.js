@@ -64,7 +64,9 @@ export function getStateName(code) {
     return reverseMapping[code];
 }
 
-export function getStateCode(name) {
+export function getStateCode(stateName) {
+    // Capitalize every word
+    const name = stateName.replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
     if (name && name.length === 2 && Object.keys(reverseMapping).indexOf(name) >= 0) {
         return name;
     }

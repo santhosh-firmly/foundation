@@ -17,6 +17,14 @@ describe('US States Mappings', () => {
         expect(getStateCode('Washington')).toEqual('WA');
     });
 
+    it.concurrent('Should correctly map state name to 2 letter code with spaces', async () => {
+        expect(getStateCode('New York')).toEqual('NY');
+    });
+
+    it.concurrent('Should correctly map state name to 2 letter code with spaces and not capitalized', async () => {
+        expect(getStateCode('new york')).toEqual('NY');
+    });
+
     it.concurrent('Should correctly return the state code if it is already provided', async () => {
         expect(getStateCode('WA')).toEqual('WA');
     });
