@@ -419,3 +419,15 @@ export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyError({
     error: 'CreditCardNotSupported',
     description: 'Credit card type not supported for this of transcation',
 });
+
+export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyError({
+    code: 400,
+    error: 'ErrorStartExpressCheckout',
+    description: 'Could not start checkout.',
+});
+
+export const ErrorSubmitExpressCheckout = /* @__PURE__ */ new FirmlyError({
+    code: 400,
+    error: 'ErrorSubmitExpressCheckout',
+    description: 'Could not submit checkout.',
+});
