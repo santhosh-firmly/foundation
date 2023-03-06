@@ -431,3 +431,9 @@ export const ErrorSubmitExpressCheckout = /* @__PURE__ */ new FirmlyError({
     error: 'ErrorSubmitExpressCheckout',
     description: 'Could not submit checkout.',
 });
+
+export const ErrorNotMapped = /* @__PURE__ */ new FirmlyError({
+    code: 500,
+    error: 'ErrorNotMapped',
+    description: '',
+});
