@@ -9,6 +9,7 @@ export const OpaquePaymentHandleSchema = object({
     brands: optional(array(ValidCardBrands)),
     // Before adding attributes to the property bag, verify if the above attributes can be fit for the value.
     custom_properties: optional(object()),
+    cart_metadata: optional(object()),
 });
 
 export const TokenizationPayloadSchema = object({
