@@ -172,11 +172,16 @@ export default class Router {
                 }
             }
 
-            this.router.all('*', () => {
-                const context = {
-                    res: {
-                        status: 404,
-                        body: ErrorRouteNotFound,
+            this.router.all('*', (context) => {
+                context.res = {
+                    status: 404,
+                    body: ErrorRouteNotFound,
+
+                    // 404 Response can be received by anyone, hence adding permissive CORS headers
+                    headers: {
+                        'Access-Control-Allow-Origin': '*',
+                        'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+                        'Access-Control-Allow-Headers': '*',
                     },
                 };
 

@@ -140,15 +140,18 @@ describe('Router', () => {
         expect(response).toBe('ErrorResponse');
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-        expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            res: {
-                body: new FirmlyError({
-                    code: 404,
-                    description: 'This route was not found in this server.',
-                    error: 'RouteNotFound',
-                }),
-                status: 404,
+        expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res).toEqual({
+            body: new FirmlyError({
+                code: 404,
+                description: 'This route was not found in this server.',
+                error: 'RouteNotFound',
+            }),
+            headers: {
+                'Access-Control-Allow-Headers': '*',
+                'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+                'Access-Control-Allow-Origin': '*',
             },
+            status: 404,
         });
     });
 
@@ -183,14 +186,17 @@ describe('Router', () => {
         expect(response).toBe('ErrorResponse');
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-        expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            res: {
-                body: new FirmlyError({
-                    code: 404,
-                    description: 'This route was not found in this server.',
-                    error: 'RouteNotFound',
-                }),
-                status: 404,
+        expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res).toEqual({
+            body: new FirmlyError({
+                code: 404,
+                description: 'This route was not found in this server.',
+                error: 'RouteNotFound',
+            }),
+            status: 404,
+            headers: {
+                'Access-Control-Allow-Headers': '*',
+                'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+                'Access-Control-Allow-Origin': '*',
             },
         });
     });
