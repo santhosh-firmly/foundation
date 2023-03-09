@@ -1,5 +1,5 @@
 /* eslint-disable max-len */
-import { coerce, define, integer, string } from './definitions.js';
+import { coerce, define, integer, size, string } from './definitions.js';
 
 export function uuid() {
     const v4Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-[4][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -32,4 +32,12 @@ export function integerOrString() {
         const result = parseInt(value, 10);
         return Number.isNaN(result) ? value : result;
     });
+}
+export function phoneNumber() {
+    return size(
+        coerce(string(), string(), (value) => {
+            const result = value.replace(/[^0-9]/g, '');
+            return result;
+        }), 10, 11,
+    );
 }

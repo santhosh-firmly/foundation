@@ -14,7 +14,7 @@ import {
     trimmed,
     nonempty,
 } from './definitions.js';
-import { email, integerOrString, isoDate, uri, uuid } from './common.js';
+import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
 export const AddressInfo = object({
     first_name: optional(nonempty(trimmed(string()))),
@@ -27,7 +27,7 @@ export const AddressInfo = object({
     state_name: optional(trimmed(string())),
     country: nonempty(trimmed(string())),
     postal_code: nonempty(trimmed(string())),
-    phone: optional(nonempty(trimmed(string()))),
+    phone: optional(nonempty(phoneNumber())),
     email: optional(email()),
 });
 
@@ -35,7 +35,7 @@ export const ShippingInfo = assign(
     object({
         first_name: nonempty(trimmed(string())),
         last_name: nonempty(trimmed(string())),
-        phone: nonempty(trimmed(string())), // TODO: Use regex do validate the phone
+        phone: nonempty(phoneNumber()), // TODO: Use regex do validate the phone
         email: email(),
     }), AddressInfo,
 );
