@@ -13,7 +13,7 @@ class Logger {
      */
     constructor(scope, version) {
         this.scope = scope;
-        this.version = version ? `v${version}`: '';
+        this.version = `v${version}`;
         this.methodName = '';
     }
 
@@ -22,15 +22,15 @@ class Logger {
     }
 
     info(...args) {
-        console.info(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`, ...args);
+        console.info(new Date().toISOString(), `${this.version}:${this.scope}.${this.methodName}`, ...args);
     }
 
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`, ...args);
+        console.warn(new Date().toISOString(), `${this.version}:${this.scope}.${this.methodName}`, ...args);
     }
 
     error(...args) {
-        console.error(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`,  ...args);
+        console.error(new Date().toISOString(), `${this.version}:${this.scope}.${this.methodName}`,  ...args);
     }
 
     _setMethodName(methodName) {
