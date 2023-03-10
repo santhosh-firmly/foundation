@@ -8,34 +8,33 @@ import { isEmpty } from './dash.js';
 class Logger {
     /**
      * Contructor for the Logger class
-     *
+     * @param {string} scope File's name from where the logger is being created.
      * @param {string} version Version that it is running.
-     *
-     * i.e: 1.0.5
      */
-    constructor(version) {
-        this.version = `v${version}`;
+    constructor(scope, version) {
+        this.scope = scope;
+        this.version = version ? `v${version}`: '';
         this.methodName = '';
     }
 
     debug(...args) {
-        console.debug(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
+        console.debug(new Date().toISOString(), `${this.version}:${this.scope}.${this.methodName}`, ...args);
     }
 
     info(...args) {
-        console.info(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
+        console.info(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`, ...args);
     }
 
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
+        console.warn(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`, ...args);
     }
 
     error(...args) {
-        console.error(new Date().toISOString(), `${this.version}${this.methodName}`, ...args);
+        console.error(new Date().toISOString(), `${this.version}${this.scope}.${this.methodName}`,  ...args);
     }
 
     _setMethodName(methodName) {
-        this.methodName = `#${methodName}`;
+        this.methodName = `${methodName}`;
     }
 
     _clearMethodName() {
