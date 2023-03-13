@@ -5,33 +5,45 @@ describe('Log module', () => {
     it('should correctly log with debug level', async () => {
         jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
         const spy = jest.spyOn(console, 'debug');
-        getLogger('1.0.0').debug('test');
+        const version = '1.0.0.';
+        const scope = 'SCOPE';
+        const message = 'test';
+        getLogger(scope, version).debug(message);
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), '#1.0.0', 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), `v${version}#${scope}`, message);
     });
 
     it('should correctly log with info level', async () => {
         jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
         const spy = jest.spyOn(console, 'info');
-        getLogger('1.0.0').info('test');
+        const version = '1.0.0.';
+        const scope = 'SCOPE';
+        const message = 'test';
+        getLogger(scope, version).info(message);
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), '#1.0.0', 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), `v${version}#${scope}`, message);
     });
 
     it('should correctly log with warn level', async () => {
         jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
         const spy = jest.spyOn(console, 'warn');
-        getLogger('1.0.0').warn('test');
+        const version = '1.0.0.';
+        const scope = 'SCOPE';
+        const message = 'test';
+        getLogger(scope, version).warn(message);
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), '#1.0.0', 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), `v${version}#${scope}`, message);
     });
 
     it('should correctly log with error level', async () => {
         jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
         const spy = jest.spyOn(console, 'error');
-        getLogger('1.0.0').error('test');
+        const version = '1.0.0.';
+        const scope = 'SCOPE';
+        const message = 'test';
+        getLogger(scope, version).error(message);
         expect(spy).toHaveBeenCalledTimes(1);
-        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), '#1.0.0', 'test');
+        expect(spy).toHaveBeenCalledWith(new Date('2023-01-01T00:00:00.000Z').toISOString(), `v${version}#${scope}`, message);
     });
 
     describe('unmappedError', () => {
