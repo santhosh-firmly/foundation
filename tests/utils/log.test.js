@@ -69,7 +69,7 @@ describe('Log module', () => {
             expect(context.tracer.addData).toHaveBeenCalledTimes(1);
 
             // prettier-ignore
-            const expectedLog = `${new Date().toISOString()} v${version}#${scope}.${methodName}; Error thrown: ${errorThrown?.error}. Message: ${message}`;
+            const expectedLog = `${new Date().toISOString()} v${version}#${scope}.${methodName}; ErrorNotMapped; Error thrown: ${errorThrown?.error}; Message: ${message}`;
 
             expect(context.tracer.addData).toHaveBeenCalledWith({
                 unmapped_error: expectedLog,

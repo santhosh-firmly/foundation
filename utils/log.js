@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-
+import { ErrorNotMapped } from '../errors.js';
 /**
  * Helper class that wraps all logs.
  * With this helper class, it is possible to format, enhance, transform or clean the logs in the future.
@@ -56,7 +56,8 @@ class Logger {
     }
 
     /**
-     * Logs unmapped error in the tracer
+     * Logs unmapped error. If the log is too long, we log it in the tracer in order
+     * to not lose content.
      *
      * @param {object} context
      * @param {string} methodName
@@ -65,10 +66,15 @@ class Logger {
      */
     unmappedError(context, methodName, message, errorThrown) {
         // prettier-ignore
-        const log = `${new Date().toISOString()} ${this.version}#${this.scope}.${methodName}; Error thrown: ${errorThrown?.error}. Message: ${message}`;
-        context.tracer?.addData?.({
-            unmapped_error: log,
-        });
+        const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
+        const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorThrown?.error}; Message: ${message}`;
+        if (firstPart.length + secondPart.length >= 110) {
+            context.tracer?.addData?.({
+                unmapped_error: firstPart + secondPart,
+            });
+        } else {
+            this.error(secondPart);
+        }
     }
 }
 
