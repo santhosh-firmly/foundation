@@ -65,7 +65,6 @@ class Logger {
      * @param {string} message
      */
     unmappedError(context, methodName, message, errorThrown) {
-        // prettier-ignore
         const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
         const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorThrown?.error}; Message: ${message}`;
         if (firstPart.length + secondPart.length >= 110) {
