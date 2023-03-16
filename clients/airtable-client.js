@@ -63,9 +63,11 @@ export async function getAllTableRows(context, baseId, tableName, view = null) {
                     return { status: ret.status, body: records };
                 }
             } else {
-                // Some error, right now, not handling any errors as of now.
-                // eslint-disable-next-line no-await-in-loop
-                return { status: ret.status, body: await ret.text() };
+                return {
+                    status: ret.status,
+                    // eslint-disable-next-line no-await-in-loop
+                    body: ret.headers.get('content-type')?.startsWith?.('application/json') ? await ret.json() : await ret.text(),
+                };
             }
         }
     } while (retryCount < 10);
