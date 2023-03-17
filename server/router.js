@@ -107,15 +107,15 @@ function processRequest(route, handler, appVersion) {
             });
         }
         try {
+            // Process CORS strategy if there is one
+            await route.corsStrategy?.process?.(context, route);
+
             // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
             context.tracer?.addData?.({
                 device_id: context.authInfo?.deviceid,
                 partner: context.authInfo?.sub,
             });
-
-            // Process CORS strategy if there is one
-            await route.corsStrategy?.process?.(context, route);
 
             // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
             const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());

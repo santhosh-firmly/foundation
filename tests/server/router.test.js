@@ -2,7 +2,7 @@ import { jest } from '@jest/globals';
 import createContextMock from '../mocks/context.js';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../schema/definitions.js';
 import * as originalCloudflareRouter from '../../platforms/cloudflare/router.js';
-import { FirmlyError } from '../../errors.js';
+import { ErrorUnauthorized, FirmlyError } from '../../errors.js';
 import { allowAllDomains } from '../../server/cors.js';
 
 describe('Router', () => {
@@ -1472,6 +1472,57 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {},
+                },
+            });
+        });
+
+        it('Should be returned for authentication errors', async () => {
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                formatResponse: jest.fn().mockReturnValue('Response'),
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    auth: () => {
+                        throw ErrorUnauthorized;
+                    },
+                    corsStrategy: corsModule.allowAllDomains(),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://origin.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res).toEqual({
+                status: 401,
+                body: new FirmlyError({
+                    code: 401,
+                    description: 'Caller is not authroized to make this call',
+                    error: 'Unauthorized',
+                }),
+                headers: {
+                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                    'Access-Control-Allow-Methods': 'GET',
+                    'Access-Control-Allow-Origin': 'https://origin.com',
                 },
             });
         });
