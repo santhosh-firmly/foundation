@@ -86,14 +86,9 @@ function addLogTracer(context) {
     }
 }
 
-function addFetch(context) {
-    context.fetch = context.tracer?.fetch ? context.tracer.fetch.bind(context.tracer) : fetch;
-}
-
 function processRequest(route, handler, appVersion) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
-        addFetch(context);
         if (context.tracer) {
             context.tracer.setName(route.name);
 

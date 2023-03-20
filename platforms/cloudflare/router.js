@@ -6,6 +6,9 @@ import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
 const METHODS_NOT_ALLOW_BODY = ['GET', 'DELETE', 'TRACE', 'OPTIONS', 'HEAD'];
 
+// Prevents the "Illegal Invocation" error in cloudflare by forcing the fetch to use global as "this".
+globalThis.fetch = fetch.bind(globalThis);
+
 export async function parseRequestBody(request) {
     if (METHODS_NOT_ALLOW_BODY.indexOf(request.method) === -1) {
         try {
@@ -55,6 +58,7 @@ export async function createContext(request, env, ctx, appVersion) {
     return {
         request,
         tracer: request.tracer,
+        fetch: request.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : fetch,
         req: {
             method: request.method,
             getBody: async () => parseRequestBody(request),

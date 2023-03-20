@@ -1,5 +1,6 @@
 import { ErrorInvalidInputBody } from '../../../errors.js';
-import { parseRequestBody } from '../../../platforms/cloudflare/router.js';
+import util from 'node:util';
+import { createContext, parseRequestBody } from '../../../platforms/cloudflare/router.js';
 
 class RequestBuilder {
     withMethod(method) {
@@ -115,5 +116,21 @@ describe('parseRequestBody', () => {
 
         req.headers.delete('content-type');
         expect(await parseRequestBody(req)).toBe('myTextBody');
+    });
+});
+
+describe('createContext', () => {
+    it.concurrent('Should correctly add the tracer fetch to the context', async () => {
+        const tracerFetch = () => {};
+
+        const request = {
+            tracer: {
+                fetch: tracerFetch,
+            },
+        };
+        const context = await createContext(request, {}, {});
+
+        expect(context.fetch).toEqual(expect.any(Function));
+        expect(util.format(context.fetch)).toEqual('[Function: bound tracerFetch]');
     });
 });

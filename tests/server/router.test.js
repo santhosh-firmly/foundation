@@ -44,7 +44,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -95,7 +94,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 200,
                 headers: {},
@@ -508,7 +506,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -578,7 +575,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 body: {
                     someResponseObject: {
@@ -650,7 +646,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -709,7 +704,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -764,7 +758,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 401,
                 body: {
@@ -818,7 +811,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 204,
                 headers: {},
@@ -864,7 +856,6 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-            fetch,
             res: {
                 status: 500,
                 body: {
@@ -937,59 +928,6 @@ describe('Router', () => {
             instance: '123456',
             route: '/api/v1/common/discovery/keys',
         });
-    });
-
-    it('Should correctly add the tracer fetch to the context', async () => {
-        const mockedContext = {
-            tracer: {
-                setName: jest.fn(),
-                fetch: jest.fn(),
-            },
-            req: {
-                method: 'GET',
-            },
-            res: {
-                headers: {},
-            },
-        };
-        const cloudflareRouterMock = {
-            ...originalCloudflareRouter,
-            createContext: jest.fn().mockReturnValue(mockedContext),
-            formatResponse: jest.fn().mockReturnValue('Response'),
-        };
-        jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
-        jest.unstable_mockModule('../../server/metrics.js', () => ({
-            default: jest.fn().mockImplementation((name, version, entry) => entry),
-        }));
-        jest.unstable_mockModule('../../platforms/cloudflare/common.js', () => ({
-            getInstanceId: jest.fn().mockReturnValue('123456'),
-        }));
-
-        const { default: Router } = await import('../../server/router.js');
-        const router = new Router('name', 'version');
-        const handler = jest.fn().mockRejectedValue(new Error('Oops...'));
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                auth: (context) => {
-                    context.authInfo = {
-                        deviceid: 'deviceId',
-                        sub: 'partner',
-                    };
-                },
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
-
-        const request = {
-            method: 'GET',
-            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
-        };
-        await router.handler.fetch(request, {}, {});
-
-        expect(mockedContext.fetch).toEqual(expect.any(Function));
     });
 
     it('Should correctly add console statements to the tracer when available', async () => {
@@ -1404,7 +1342,6 @@ describe('Router', () => {
             expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-                fetch,
                 req: {
                     headers: {
                         origin: 'https://origin.com',
@@ -1465,7 +1402,6 @@ describe('Router', () => {
             expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-                fetch,
                 req: {
                     headers: new Map([['origin', 'https://notallowed.com']]),
                 },
