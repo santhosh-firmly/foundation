@@ -165,7 +165,7 @@ export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyError({
 export const ErrorUnauthorized = /* @__PURE__ */ new FirmlyError({
     code: 401,
     error: 'Unauthorized',
-    description: 'Caller is not authroized to make this call',
+    description: 'Caller is not authorized to make this call',
 });
 
 export const ErrorUnregisteredDevice = /* @__PURE__ */ new FirmlyError({

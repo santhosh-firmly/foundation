@@ -143,7 +143,7 @@ describe('Auth Utils', () => {
 
             await expect(async () => assertClaims(claims, ['aud', 'iss', 'customClaim', 'missingClaim'])).rejects.toEqual({
                 code: 401,
-                description: 'Caller is not authroized to make this call',
+                description: 'Caller is not authorized to make this call',
                 error: 'Unauthorized',
             });
         });
@@ -167,7 +167,7 @@ describe('Auth Utils', () => {
 
             await expect(async () => assertClaims(claims, null, ['group1', 'group2', 'missingGroup'])).rejects.toEqual({
                 code: 401,
-                description: 'Caller is not authroized to make this call',
+                description: 'Caller is not authorized to make this call',
                 error: 'Unauthorized',
             });
         });

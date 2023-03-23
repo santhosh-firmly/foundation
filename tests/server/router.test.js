@@ -1452,7 +1452,7 @@ describe('Router', () => {
                 status: 401,
                 body: new FirmlyError({
                     code: 401,
-                    description: 'Caller is not authroized to make this call',
+                    description: 'Caller is not authorized to make this call',
                     error: 'Unauthorized',
                 }),
                 headers: {

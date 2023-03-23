@@ -45,9 +45,14 @@ export async function request(
         redirectCookiesTo,
         processResponse = true,
         updateCookieJar = true,
+        redirectCount = 0,
         ...opts
     },
 ) {
+    if (redirectCount > 10) {
+        throw new Error('Too many redirects');
+    }
+
     const finalHeaders = !noUserAgent ?
         {
             'User-Agent': userAgent,
@@ -86,11 +91,41 @@ export async function request(
         proxyThrough,
         body: finalBody,
         headers: finalHeaders,
+        redirect: 'manual',
         ...opts,
     });
 
     if (!processResponse) {
         return response;
+    }
+    if (!noCookieJar && updateCookieJar) {
+        const sessionState = await context.getSessionState();
+        const jar = sessionState.get('cookieJar') || {};
+        const destCookieDomain = redirectCookiesTo || cookieDomain;
+        jar[destCookieDomain] = updateCookies(jar[destCookieDomain], response);
+        sessionState.set('cookieJar', jar);
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+        const preserveMethodAndBody = response.status === 307 || response.status === 308;
+        const dest = response.headers.get('location');
+        return request(context, {
+            name,
+            url: dest,
+            method: preserveMethodAndBody ? method : 'GET',
+            json: preserveMethodAndBody ? json : null,
+            body: preserveMethodAndBody ? body : null,
+            formData: preserveMethodAndBody ? formData : null,
+            headers,
+            proxyThrough,
+            noCookieJar,
+            noUserAgent,
+            redirectCookiesTo,
+            processResponse,
+            updateCookieJar,
+            redirectCount: redirectCount + 1,
+            ...opts,
+        });
     }
 
     let jsonResponse;
@@ -104,13 +139,6 @@ export async function request(
             error: jsonResponse || (await response.text()),
             message: JSON.stringify(jsonResponse),
         };
-    }
-    if (!noCookieJar && updateCookieJar) {
-        const sessionState = await context.getSessionState();
-        const jar = sessionState.get('cookieJar') || {};
-        const destCookieDomain = redirectCookiesTo || cookieDomain;
-        jar[destCookieDomain] = updateCookies(jar[destCookieDomain], response);
-        sessionState.set('cookieJar', jar);
     }
 
     if (jsonResponse) {
