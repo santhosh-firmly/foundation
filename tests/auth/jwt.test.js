@@ -226,7 +226,7 @@ describe('JWT Utils', () => {
 
             const jwt = await import('../../auth/jwt.js');
 
-            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            await jwt.verifyIdentityServiceToken(context, 'jwt');
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalled();
             expect(joseMock.createRemoteJWKSet).toHaveBeenCalledWith(new URL('https://keyissues.firmly.ai/key'));
             expect(joseMock.jwtVerify).toHaveBeenCalled();
@@ -252,7 +252,7 @@ describe('JWT Utils', () => {
 
             const jwt = await import('../../auth/jwt.js');
 
-            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            await jwt.verifyIdentityServiceToken(context, 'jwt');
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalled();
@@ -279,7 +279,7 @@ describe('JWT Utils', () => {
 
             const jwt = await import('../../auth/jwt.js');
 
-            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience');
+            await jwt.verifyIdentityServiceToken(context, 'jwt');
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalled();
@@ -308,8 +308,8 @@ describe('JWT Utils', () => {
 
             const jwt = await import('../../auth/jwt.js');
 
-            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience'); // This should populate the memory information
-            await jwt.verifyIdentityServiceToken(context, 'jwt', 'audience'); // This should retrieve the information from memory
+            await jwt.verifyIdentityServiceToken(context, 'jwt'); // This should populate the memory information
+            await jwt.verifyIdentityServiceToken(context, 'jwt'); // This should retrieve the information from memory
             expect(joseMock.createLocalJWKSet).toHaveBeenCalled();
             expect(joseMock.createLocalJWKSet).toHaveBeenCalledWith({ data: 'keyDetails' });
             expect(cacheMatchSpy).toHaveBeenCalledTimes(1);
