@@ -2,7 +2,7 @@ import { verifyIdentityServiceToken } from './jwt.js';
 import { getAuthorizationHeader, assertClaims } from './auth-utils.js';
 import { ErrorInvalidToken } from '../errors.js';
 
-export const DEVICE_COOKIE_NAME = 'fdevice';
+export const DEVICE_COOKIE_NAME = 'fsession';
 
 export function getCookieValue(context, cookieName = DEVICE_COOKIE_NAME) {
     const cookie = context.request?.headers?.get?.('cookie');
