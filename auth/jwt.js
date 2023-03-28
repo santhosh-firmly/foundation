@@ -4,7 +4,7 @@ import { getLogger } from '../utils/log.js';
 
 import { getAzureADIssuer } from './auth-utils.js';
 
-const DEFAULT_JWT_EXP = '1 hour';
+export const DEFAULT_JWT_EXP = '1 hour';
 
 const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];
 
@@ -32,12 +32,11 @@ export async function sign(
     const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
     const version = context.env[`${keyName}_version`];
-    const result = await new SignJWT(payload)
+    return new SignJWT(payload)
         .setProtectedHeader({ alg, kid: version })
         .setIssuedAt()
         .setExpirationTime(expirationTime.toString())
         .sign(pk);
-    return result;
 }
 
 export function getHeader(jwt) {
