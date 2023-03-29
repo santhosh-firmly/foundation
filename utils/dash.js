@@ -62,3 +62,41 @@ export function isEmpty(value) {
         (typeof value === 'string' && value.trim().length === 0)
     );
 }
+
+/**
+ * Returns if argument is a plain object.
+ * @param item Variable to be verified
+ * @returns {boolean} Returns true if the argument is object
+ */
+export function isObject(item) {
+    return item && typeof item === 'object' && item?.constructor?.name === 'Object';
+}
+
+/**
+ * Deep merge two objects.
+ * @param target Destination object
+ * @param sources Source objects to be used in the merge.
+ */
+export function mergeDeep(target, ...sources) {
+    if (!sources.length) return target;
+    const source = sources.shift();
+
+    if (isObject(target) && isObject(source)) {
+        for (const key in source) {
+            if (Object.prototype.hasOwnProperty.call(source, key)) {
+                if (isObject(source[key])) {
+                    if (!isObject(target[key])) Object.assign(target, { [key]: {} });
+                    if (target === source[key]) {
+                        Object.assign(target, { [key]: source[key] });
+                    } else {
+                        mergeDeep(target[key], source[key]);
+                    }
+                } else {
+                    Object.assign(target, { [key]: source[key] });
+                }
+            }
+        }
+    }
+
+    return mergeDeep(target, ...sources);
+}
