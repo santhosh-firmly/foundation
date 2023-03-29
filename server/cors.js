@@ -9,6 +9,7 @@ function processRequest(isAllowedFunc) {
             context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
             context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
+            context.res.headers['Access-Control-Allow-Credentials'] = 'true';
         }
     };
 }
@@ -27,6 +28,7 @@ function registerOptionsRequest(isAllowedFunc) {
                             'Access-Control-Allow-Origin': request.headers.get('origin'),
                             'Access-Control-Allow-Methods': route.methods.join(', '),
                             'Access-Control-Allow-Headers': allowedHeaders,
+                            'Access-Control-Allow-Credentials': 'true',
                         },
                     };
                 } else {

@@ -1206,6 +1206,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
+                        'Access-Control-Allow-Credentials': 'true',
                     },
                 },
             });
@@ -1251,6 +1252,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
+                        'Access-Control-Allow-Credentials': 'true',
                     },
                 },
             });
@@ -1353,6 +1355,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
+                        'Access-Control-Allow-Credentials': 'true',
                     },
                 },
             });
@@ -1459,6 +1462,7 @@ describe('Router', () => {
                     'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
                     'Access-Control-Allow-Methods': 'GET',
                     'Access-Control-Allow-Origin': 'https://origin.com',
+                    'Access-Control-Allow-Credentials': 'true',
                 },
             });
         });
