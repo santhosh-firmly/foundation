@@ -86,7 +86,7 @@ export async function verifyAdToken(context, adToken, audience, v2 = false) {
     return verify(adToken, jwks, { issuer: getAzureADIssuer(context), audience });
 }
 
-export async function verifyIdentityServiceToken(context, jwt, keys) {
+export async function verifyIdentityServiceToken(context, jwt, keys, opts) {
     // In cloudflare we can leverage the service binding to retrieve the key from Identity.
     // TODO: Move this to cloudflare specific code.
     let jwks;
@@ -111,5 +111,5 @@ export async function verifyIdentityServiceToken(context, jwt, keys) {
         jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
     }
 
-    return verify(jwt, jwks);
+    return verify(jwt, jwks, opts);
 }
