@@ -17,6 +17,12 @@ export const TokenizationPayloadSchema = object({
     billing_info: optional(AddressInfo),
 });
 
+export const PlaceOrderV1PayloadSchema = object({
+    credit_card: CreditCard,
+    billing_info: AddressInfo,
+    captcha_token: optional(string()),
+});
+
 export const EncryptedCreditCard = object({
     number: string(),
     name: string(),
