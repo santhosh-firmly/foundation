@@ -199,6 +199,103 @@ describe('http-client', () => {
         });
     });
 
+    describe('Redirect following behavior', () => {
+        it('should correctly follow 302 responses changing the method and not sending body', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .post('/', 'some body here')
+                .reply(302, null, { location: 'https://awesome.site/redirection' })
+                .get('/redirection', '')
+                .reply(200, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { body: 'some body here' });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should correctly follow 302 responses changing the method and not sending json', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .post('/', { some: 'body' })
+                .reply(302, null, { location: 'https://awesome.site/redirection' })
+                .get('/redirection', '')
+                .reply(200, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { json: { some: 'body' } });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should correctly follow 302 responses changing the method and not sending form data', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .post('/', 'some=body')
+                .reply(302, null, { location: 'https://awesome.site/redirection' })
+                .get('/redirection', '')
+                .reply(200, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { formData: { some: 'body' } });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should correctly follow 308 responses maintaining the method and body', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .post('/', 'some body here')
+                .reply(308, null, { location: 'https://awesome.site/redirection' })
+                .post('/redirection', 'some body here')
+                .reply(200, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { body: 'some body here' });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should correctly follow 308 responses maintaining the method and json', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .patch('/', { some: 'body' })
+                .reply(308, null, { location: 'https://awesome.site/redirection' })
+                .patch('/redirection', { some: 'body' })
+                .reply(200, successJsonResponse);
+
+            const result = await patch(context, 'https://awesome.site/', { json: { some: 'body' } });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should correctly follow 307 responses maintaining the method and form data', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site')
+                .delete('/', 'some=body')
+                .reply(307, null, { location: 'https://awesome.site/redirection' })
+                .delete('/redirection', 'some=body')
+                .reply(200, successJsonResponse);
+
+            const result = await del(context, 'https://awesome.site/', { formData: { some: 'body' } });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should not follow redirects without "location" header', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            nock('https://awesome.site').post('/', 'some=body').reply(302, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { formData: { some: 'body' } });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(302);
+        });
+    });
+
     describe('GET function', () => {
         it('should correctly perform a get request', async () => {
             const context = createContextMockWithFetch({

@@ -109,23 +109,25 @@ export async function request(
     if (response.status >= 300 && response.status < 400) {
         const preserveMethodAndBody = response.status === 307 || response.status === 308;
         const dest = response.headers.get('location');
-        return request(context, {
-            name,
-            url: dest,
-            method: preserveMethodAndBody ? method : 'GET',
-            json: preserveMethodAndBody ? json : null,
-            body: preserveMethodAndBody ? body : null,
-            formData: preserveMethodAndBody ? formData : null,
-            headers,
-            proxyThrough,
-            noCookieJar,
-            noUserAgent,
-            redirectCookiesTo,
-            processResponse,
-            updateCookieJar,
-            redirectCount: redirectCount + 1,
-            ...opts,
-        });
+        if (dest) {
+            return request(context, {
+                name,
+                url: dest,
+                method: preserveMethodAndBody ? method : 'GET',
+                json: preserveMethodAndBody ? json : null,
+                body: preserveMethodAndBody ? body : null,
+                formData: preserveMethodAndBody ? formData : null,
+                headers,
+                proxyThrough,
+                noCookieJar,
+                noUserAgent,
+                redirectCookiesTo,
+                processResponse,
+                updateCookieJar,
+                redirectCount: redirectCount + 1,
+                ...opts,
+            });
+        }
     }
 
     let jsonResponse;
