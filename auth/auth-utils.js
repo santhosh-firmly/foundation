@@ -1,4 +1,4 @@
-import { ErrorInvalidToken, ErrorMissingAuthHeader, ErrorUnauthorized } from '../errors.js';
+import { ErrorInvalidToken, ErrorMissingAppId, ErrorMissingAuthHeader, ErrorUnauthorized } from '../errors.js';
 
 export function getBearerToken(headers) {
     const authHeader = headers.authorization;
@@ -7,6 +7,19 @@ export function getBearerToken(headers) {
         return scope.toLowerCase() === 'bearer' ? token : null;
     }
     return null;
+}
+
+export function getAppIdHeader(context) {
+    try {
+        const { headers } = context.req;
+        const appId = headers['x-firmly-app-id'];
+        if (!appId) {
+            throw ErrorMissingAuthHeader;
+        }
+        return appId;
+    } catch (e) {
+        throw ErrorMissingAppId;
+    }
 }
 
 export function getAuthorizationHeader(context) {

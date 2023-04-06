@@ -144,6 +144,18 @@ export const ErrorMissingAuthHeader = /* @__PURE__ */ new FirmlyError({
     description: 'x-firmly-authorization header is missing or invalid.',
 });
 
+export const ErrorMissingAppId = /* @__PURE__ */ new FirmlyError({
+    code: 400,
+    error: 'ErrorMissingAppId',
+    description: 'x-firmly-app-id header is missing or invalid.',
+});
+
+export const ErrorInvalidAppId = /* @__PURE__ */ new FirmlyError({
+    code: 400,
+    error: 'ErrorInvalidAppId',
+    description: 'App ID is invalid.',
+});
+
 export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyError({
     code: 400,
     error: 'InvalidAPIToken',

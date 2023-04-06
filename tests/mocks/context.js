@@ -58,8 +58,9 @@ export function createContextMockWithFetch(sessionStateContents) {
     };
 }
 
-export default function createContextMock() {
+export default function createContextMock(additionalAttributes = {}) {
     return {
+        ...additionalAttributes,
         env: {
             SECRET_keyName: `-----BEGIN PRIVATE KEY-----
             MIIEvwIBADANBgkqhkiG9w0BAQEFAASCBKkwggSlAgEAAoIBAQDboVXwhZ409H30
