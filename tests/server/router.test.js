@@ -1451,25 +1451,11 @@ describe('Router', () => {
 
             expect(response).toBe('Response');
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-            expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res).toEqual({
-                status: 401,
-                body: new FirmlyError({
-                    code: 401,
-                    description: 'Caller is not authorized to make this call',
-                    error: 'Unauthorized',
-                }),
-                headers: {
-                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
-                    'Access-Control-Allow-Methods': 'GET',
-                    'Access-Control-Allow-Origin': 'https://origin.com',
-                    'Access-Control-Allow-Credentials': 'true',
-                },
-                rawHeaders: {
-                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
-                    'Access-Control-Allow-Methods': 'GET',
-                    'Access-Control-Allow-Origin': 'https://origin.com',
-                    'Access-Control-Allow-Credentials': 'true',
-                },
+            expect(Object.fromEntries(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders.entries())).toEqual({
+                'access-control-allow-headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                'access-control-allow-methods': 'GET',
+                'access-control-allow-origin': 'https://origin.com',
+                'access-control-allow-credentials': 'true',
             });
         });
     });

@@ -53,7 +53,7 @@ export async function parseRequestBody(request) {
 
 export async function createContext(request, env, ctx, appVersion) {
     const globalFetch = (...args) => fetch(...args);
-    const rawHeaders = {};
+    const rawHeaders = new Headers();
 
     return {
         request,
@@ -73,31 +73,16 @@ export async function createContext(request, env, ctx, appVersion) {
         res: {
             rawHeaders,
             headers: new Proxy(rawHeaders, {
-                get(target, prop) {
-                    if (prop?.toLowerCase?.() === 'set-cookie') {
-                        return target['set-cookie']?.join?.(', ');
-                    }
-                    return target[prop];
-                },
                 set(target, prop, value) {
                     if (prop?.toLowerCase?.() === 'set-cookie') {
-                        // eslint-disable-next-line no-param-reassign
-                        target['set-cookie'] = target['set-cookie'] || [];
-                        target['set-cookie'].push(value);
+                        target.append('set-cookie', value);
                         return true;
                     }
-                    // eslint-disable-next-line no-param-reassign
-                    target[prop] = value;
+                    rawHeaders.set(prop, value);
                     return true;
                 },
                 deleteProperty(target, prop) {
-                    if (prop?.toLowerCase?.() === 'set-cookie') {
-                        // eslint-disable-next-line no-param-reassign
-                        target['set-cookie'] = [];
-                        return true;
-                    }
-                    // eslint-disable-next-line no-param-reassign
-                    delete target[prop];
+                    target.delete(prop);
                     return true;
                 },
             }),
@@ -111,15 +96,17 @@ export async function createContext(request, env, ctx, appVersion) {
 export async function formatResponse(context) {
     const { res } = context;
     let body;
-    const headers = filterObjectBy({
-        'x-firmly-instance': getInstanceId(),
-        'x-firmly-count': incrementAndGetTotalRequests(),
-        'x-firmly-version': context.appVersion,
-        'x-firmly-cache': context.cacheResult,
-
-        Vary: 'Accept-Encoding',
-        ...(res.rawHeaders || res.headers),
-    });
+    for (const [headerKey, headerValue] of Object.entries(
+        filterObjectBy({
+            'x-firmly-instance': getInstanceId(),
+            'x-firmly-count': incrementAndGetTotalRequests(),
+            'x-firmly-version': context.appVersion,
+            'x-firmly-cache': context.cacheResult,
+            Vary: 'Accept-Encoding',
+        }),
+    )) {
+        res.headers[headerKey] = headerValue;
+    }
 
     if (res.body instanceof Response) {
         return res.body;
@@ -127,10 +114,12 @@ export async function formatResponse(context) {
 
     if (res.body !== null && res.body !== undefined && !(res.body instanceof ReadableStream) && typeof res.body === 'object') {
         body = JSON.stringify(res.body);
-        headers['content-type'] = 'application/json;charset=UTF-8';
+        res.headers['content-type'] = 'application/json;charset=UTF-8';
     } else {
         body = res.body;
     }
 
-    return new Response(body, { status: res.status, headers });
+    console.log(res.rawHeaders);
+
+    return new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
 }

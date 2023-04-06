@@ -132,7 +132,7 @@ export async function request(
 
     let jsonResponse;
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
-        jsonResponse = await response.json();
+        jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};
     }
 
     if (!response.status || response.status >= 400) {
