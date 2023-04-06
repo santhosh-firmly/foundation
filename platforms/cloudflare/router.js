@@ -53,6 +53,7 @@ export async function parseRequestBody(request) {
 
 export async function createContext(request, env, ctx, appVersion) {
     const globalFetch = (...args) => fetch(...args);
+    const rawHeaders = {};
 
     return {
         request,
@@ -70,7 +71,36 @@ export async function createContext(request, env, ctx, appVersion) {
             ),
         },
         res: {
-            headers: {},
+            rawHeaders,
+            headers: new Proxy(rawHeaders, {
+                get(target, prop) {
+                    if (prop?.toLowerCase?.() === 'set-cookie') {
+                        return target['set-cookie']?.join?.(', ');
+                    }
+                    return target[prop];
+                },
+                set(target, prop, value) {
+                    if (prop?.toLowerCase?.() === 'set-cookie') {
+                        // eslint-disable-next-line no-param-reassign
+                        target['set-cookie'] = target['set-cookie'] || [];
+                        target['set-cookie'].push(value);
+                        return true;
+                    }
+                    // eslint-disable-next-line no-param-reassign
+                    target[prop] = value;
+                    return true;
+                },
+                deleteProperty(target, prop) {
+                    if (prop?.toLowerCase?.() === 'set-cookie') {
+                        // eslint-disable-next-line no-param-reassign
+                        target['set-cookie'] = [];
+                        return true;
+                    }
+                    // eslint-disable-next-line no-param-reassign
+                    delete target[prop];
+                    return true;
+                },
+            }),
         },
         env,
         ctx,
@@ -88,7 +118,7 @@ export async function formatResponse(context) {
         'x-firmly-cache': context.cacheResult,
 
         Vary: 'Accept-Encoding',
-        ...res.headers,
+        ...res.rawHeaders,
     });
 
     if (res.body instanceof Response) {
