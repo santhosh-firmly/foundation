@@ -38,6 +38,6 @@ export function phoneNumber() {
         coerce(string(), string(), (value) => {
             const result = value.replace(/[^0-9]/g, '');
             return result;
-        }), 10, 11,
+        }), 10, 13,
     );
 }
