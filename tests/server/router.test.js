@@ -1203,7 +1203,8 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Headers':
+                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1249,7 +1250,8 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Headers':
+                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1352,7 +1354,8 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                        'Access-Control-Allow-Headers':
+                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1452,7 +1455,8 @@ describe('Router', () => {
             expect(response).toBe('Response');
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(Object.fromEntries(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders.entries())).toEqual({
-                'access-control-allow-headers': 'origin, x-requested-with, x-firmly-authorization, authorization, content-type',
+                'access-control-allow-headers':
+                    'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                 'access-control-allow-methods': 'GET',
                 'access-control-allow-origin': 'https://origin.com',
                 'access-control-allow-credentials': 'true',

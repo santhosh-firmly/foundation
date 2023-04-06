@@ -1,6 +1,6 @@
 import { formatResponse } from '../platforms/cloudflare/router.js';
 
-const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, authorization, content-type';
+const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type';
 
 function processRequest(isAllowedFunc) {
     return (context, route) => {
