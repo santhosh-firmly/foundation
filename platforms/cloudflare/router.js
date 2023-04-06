@@ -73,12 +73,15 @@ export async function createContext(request, env, ctx, appVersion) {
         res: {
             rawHeaders,
             headers: new Proxy(rawHeaders, {
+                get(target, prop) {
+                    return typeof prop === 'symbol' ? target[prop] : target.get(prop);
+                },
                 set(target, prop, value) {
                     if (prop?.toLowerCase?.() === 'set-cookie') {
                         target.append('set-cookie', value);
                         return true;
                     }
-                    rawHeaders.set(prop, value);
+                    target.set(prop, value);
                     return true;
                 },
                 deleteProperty(target, prop) {
@@ -118,8 +121,6 @@ export async function formatResponse(context) {
     } else {
         body = res.body;
     }
-
-    console.log(res.rawHeaders);
 
     return new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
 }

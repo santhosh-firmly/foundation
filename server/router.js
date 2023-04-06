@@ -60,12 +60,11 @@ function validateOutput(context, schema, value) {
     }
 }
 
-function replySuccess(context, result, statusCode, headers = {}) {
+function replySuccess(context, result, statusCode) {
     context.res = {
         ...context.res,
         body: result,
         status: statusCode || (result ? 200 : 204), // If the response has no body, reply with "204 - No Content"
-        headers: { ...context.res.headers, ...headers },
     };
 }
 

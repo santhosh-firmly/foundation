@@ -5,7 +5,7 @@ const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, author
 function processRequest(isAllowedFunc) {
     return (context, route) => {
         const allowed = isAllowedFunc(context.req);
-        if (allowed) {
+        if (allowed && context.req.headers.origin) {
             context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
             context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
