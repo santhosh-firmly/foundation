@@ -7,14 +7,20 @@ export function getDomain(url) {
     return url.match(hostnameRegExp)[1];
 }
 
-export function getCookiesFromFetchRequestToObject(headers) {
+export function getCookiesFromFetchHeadersArray(headersArray) {
     const obj = {};
-    headers.getAll('set-cookie').forEach((x) => {
+    headersArray.forEach((x) => {
         const [key, ...value] = x.split('=');
         obj[`${key}`] = value.join('=');
     });
     return obj;
 }
+
+export function getCookiesFromFetchRequestToObject(headers) {
+    return getCookiesFromFetchHeadersArray(headers.getAll('set-cookie'));
+}
+
+
 
 export function getCookiesStringFromObject(obj = {}) {
     return Object.entries(obj)
