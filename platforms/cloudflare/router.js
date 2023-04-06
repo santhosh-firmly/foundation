@@ -118,7 +118,7 @@ export async function formatResponse(context) {
         'x-firmly-cache': context.cacheResult,
 
         Vary: 'Accept-Encoding',
-        ...res.rawHeaders,
+        ...(res.rawHeaders || res.headers),
     });
 
     if (res.body instanceof Response) {

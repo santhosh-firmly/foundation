@@ -22,15 +22,12 @@ function registerOptionsRequest(isAllowedFunc) {
                 const allowed = isAllowedFunc(request);
                 const context = {};
                 if (allowed) {
-                    context.res = {
-                        status: 204,
-                        headers: {
-                            'Access-Control-Allow-Origin': request.headers.get('origin'),
-                            'Access-Control-Allow-Methods': route.methods.join(', '),
-                            'Access-Control-Allow-Headers': allowedHeaders,
-                            'Access-Control-Allow-Credentials': 'true',
-                        },
-                    };
+                    context.res = context.res || { headers: {} };
+                    context.res.status = 204;
+                    context.res.headers['Access-Control-Allow-Origin'] = request.headers.get('origin');
+                    context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
+                    context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
+                    context.res.headers['Access-Control-Allow-Credentials'] = 'true';
                 } else {
                     context.res = {
                         status: 403,
