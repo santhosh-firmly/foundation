@@ -101,15 +101,16 @@ export async function request(
         ...opts,
     });
 
-    if (!processResponse) {
-        return response;
-    }
     if (!noCookieJar && updateCookieJar) {
         const sessionState = await context.getSessionState();
         const jar = sessionState.get('cookieJar') || {};
         const destCookieDomain = redirectCookiesTo || cookieDomain;
         jar[destCookieDomain] = updateCookies(jar[destCookieDomain], response);
         sessionState.set('cookieJar', jar);
+    }
+
+    if (!processResponse) {
+        return response;
     }
 
     if (response.status >= 300 && response.status < 400) {
