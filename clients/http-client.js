@@ -20,8 +20,6 @@ export function getCookiesFromFetchRequestToObject(headers) {
     return getCookiesFromFetchHeadersArray(headers.getAll('set-cookie'));
 }
 
-
-
 export function getCookiesStringFromObject(obj = {}) {
     return Object.entries(obj)
         .map(([key, value]) => `${key}=${value.split(';')[0]}`)

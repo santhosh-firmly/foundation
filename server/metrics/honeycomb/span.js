@@ -134,7 +134,7 @@ export class Span {
 
         childSpan.addRequest(request);
         try {
-            const result = await fetch(input, init);
+            const result = await fetch(request);
             childSpan.addResponse(result);
             return result;
         } catch (reason) {
