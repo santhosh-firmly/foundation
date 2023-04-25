@@ -107,10 +107,6 @@ export async function request(
         sessionState.set('cookieJar', jar);
     }
 
-    if (!processResponse) {
-        return response;
-    }
-
     if (response.status >= 300 && response.status < 400) {
         const preserveMethodAndBody = response.status === 307 || response.status === 308;
         const dest = response.headers.get('location');
@@ -134,6 +130,11 @@ export async function request(
             });
         }
     }
+
+    if (!processResponse) {
+        return response;
+    }
+
 
     let jsonResponse;
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
