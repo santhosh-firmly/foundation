@@ -205,6 +205,9 @@ export const ShoppingCart = object({
     app_id: optional(string()),
     properties: optional(object()),
     payment_url: optional(string()),
+    urls: object({
+        thank_you_page: optional(uri()),
+    }),
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
