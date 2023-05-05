@@ -135,7 +135,6 @@ export async function request(
         return response;
     }
 
-
     let jsonResponse;
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
         jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};

@@ -102,12 +102,6 @@ export const ErrorShippingNotNeeded = /* @__PURE__ */ new FirmlyError({
     description: "You don't have any items that require shipping",
 });
 
-export const ErrorShippingMethodUnavailable = /* @__PURE__ */ new FirmlyError({
-    code: 412,
-    error: 'ShippingMethodUnavailable',
-    description: 'The precondition is not satisfied: Given shipping method is unavailable or not applicable to the current cart.',
-});
-
 export const ErrorPrecondition = /* @__PURE__ */ new FirmlyError({
     code: 412,
     error: 'PreconditionError',
