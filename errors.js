@@ -443,3 +443,9 @@ export const ErrorNotMapped = /* @__PURE__ */ new FirmlyError({
     error: 'ErrorNotMapped',
     description: '',
 });
+
+export const ErrorPaymentMethodNotAvailable = /* @__PURE__ */ new FirmlyError({
+    code: 409,
+    error: 'PaymentMethodNotAvailable',
+    description: 'The payment method is not available. Please, choose a diferent one or try again later.',
+});
