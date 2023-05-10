@@ -53,6 +53,7 @@
         "/utils",
         "/platforms",
         "/crypto",
-        "/clients"
+        "/clients",
+        "/notices.js"
     ]
 }
