@@ -12,6 +12,12 @@ export class FirmlyError {
     }
 }
 
+export const ErrorMissingTaxSync = /* @__PURE__ */ new FirmlyError({
+    code: 412,
+    error: 'MissingTaxSync',
+    description: 'The taxes are not synced yet. Please refresh the cart and try again.',
+});
+
 export const ErrorShopNotFound = /* @__PURE__ */ new FirmlyError({
     code: 404,
     error: 'ShopNotFound',
