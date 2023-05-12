@@ -16,6 +16,30 @@ import {
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
+export const Consents = array(
+    object({
+        id: string(),
+        ui_slot: string(),
+        text: string(),
+        type: string(),
+        explicit: boolean(),
+        rich_text: boolean(),
+        required: boolean(),
+        revokable: boolean(),
+    })
+);
+
+export const ShippingRates = array(
+    object({
+        sku: string(),
+        description: string(),
+        price: object({
+            currency: string(),
+            value: number(),
+        })
+    })
+);
+
 export const AddressInfo = object({
     first_name: optional(nonempty(trimmed(string()))),
     last_name: optional(nonempty(trimmed(string()))),
