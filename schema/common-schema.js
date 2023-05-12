@@ -26,7 +26,7 @@ export const Consents = array(
         rich_text: boolean(),
         required: boolean(),
         revokable: boolean(),
-    })
+    }),
 );
 
 export const ShippingRates = array(
@@ -36,8 +36,8 @@ export const ShippingRates = array(
         price: object({
             currency: string(),
             value: number(),
-        })
-    })
+        }),
+    }),
 );
 
 export const AddressInfo = object({
