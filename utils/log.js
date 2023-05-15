@@ -65,15 +65,18 @@ class Logger {
      * @param {string} message
      */
     unmappedError(context, methodName, message, errorThrown) {
+        const errorObj = errorThrown?.error ? errorThrown.error : errorThrown;
+
         const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
-        const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorThrown?.error}; Message: ${message}`;
+        const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorObj}; Message: ${message}`;
+        // if the log is too long, it won't show properly, so we are persisting it on the tracer to not lose the content.
         if (firstPart.length + secondPart.length >= 110) {
             context.tracer?.addData?.({
                 unmapped_error: firstPart + secondPart,
             });
-        } else {
-            this.error(secondPart);
         }
+        
+        this.error(secondPart);
     }
 }
 
