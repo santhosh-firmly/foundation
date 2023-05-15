@@ -11,7 +11,7 @@
     "scripts": {
         "prepare": "husky install",
         "prettier": "prettier . --config .prettierrc --write",
-        "eslint": "eslint '**/*' --fix",
+        "eslint": "eslint \"**/*\" --fix",
         "format-code": "npm run prettier && npm run eslint",
         "lint-staged": "lint-staged",
         "test": "NODE_OPTIONS=\"--experimental-vm-modules --no-warnings=ExperimentalWarning\" jest --silent"
