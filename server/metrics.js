@@ -7,7 +7,7 @@ export default function wrapRequest(serviceName, version, entryPoint) {
         data: {
             version,
         },
-        redactRequestHeaders: ['authorization', 'cookie', 'x-firmly-authorization', 'x-firmly-key'],
+        redactRequestHeaders: ['authorization', 'cookie', 'set-cookie', 'x-firmly-authorization', 'x-firmly-key'],
         serviceName,
     };
 
