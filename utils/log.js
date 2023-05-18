@@ -75,7 +75,7 @@ class Logger {
                 unmapped_error: firstPart + secondPart,
             });
         }
-        
+
         this.error(secondPart);
     }
 }
