@@ -1,4 +1,8 @@
 import { Span } from './span.js';
+import sleep from '../../../utils/sleep.js';
+
+const HONEYCOMB_MAX_RETRY = 5;
+const HONEY_RETRY_SLEEP_TIME = 1500;
 
 export class Tracer extends Span {
     sampleRate;
@@ -13,7 +17,6 @@ export class Tracer extends Span {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
-            // TODO: Log error if cannot send to honeycomb
             await this.sendBatch(events, sampleRate);
         }
     }
@@ -72,7 +75,19 @@ export class Tracer extends Span {
                 'X-Honeycomb-Team': this.config.apiKey,
             },
         };
-        await fetch(url, params);
+
+        let retryCount = 1;
+        let response;
+        do {
+            // eslint-disable-next-line no-await-in-loop
+            response = await fetch(url, params);
+            if (!response.ok) {
+                // eslint-disable-next-line no-console
+                console.warn('Failed to push events to honeycomb', response.status, retryCount);
+                // eslint-disable-next-line no-await-in-loop
+                await sleep(HONEY_RETRY_SLEEP_TIME * retryCount); // Linear backoff
+            }
+        } while (!response.ok && retryCount++ < HONEYCOMB_MAX_RETRY);
     }
 
     getSampleRate(data) {

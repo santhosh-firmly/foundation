@@ -157,7 +157,20 @@ export default class Router {
     registerRoutes(routes) {
         // Only register the routes once
         if (this.router.routes.length === 0) {
-            for (const route of routes) {
+            // Special route to return information about the current service version
+            const routesToRegister = [
+                {
+                    name: 'get-version',
+                    methods: ['GET'],
+                    path: '*/_info',
+                    handler: () => ({
+                        name: this.appName,
+                        version: this.appVersion,
+                    }),
+                },
+            ].concat(routes);
+
+            for (const route of routesToRegister) {
                 for (const method of route.methods) {
                     route.corsStrategy?.register?.(this.router, route);
                     const paths = route.paths || [route.path];

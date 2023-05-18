@@ -4,9 +4,9 @@ import { RequestTracer } from '../request-tracer.js';
 const instanceOf = (name) => (e) => e.constructor?.name === name;
 
 const isKV = instanceOf('KvNamespace');
-const isR2 = () => false;
-const isD1 = () => false;
-const isQueue = () => false;
+const isR2 = () => false; // TODO: Implement support for this.
+const isD1 = () => false; // TODO: Implement support for this.
+const isQueue = () => false; // TODO: Implement support for this.
 const isServiceBinding = instanceOf('Fetcher');
 const isDurableObject = instanceOf('DurableObjectNamespace');
 
