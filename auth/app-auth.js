@@ -12,8 +12,6 @@ export function appAuthWithScopes(scopes = []) {
         // This file controls what is the primary Application Authentication.
         // Currently, the primary authentication is a static API key.
         await apiTokenAuth(context);
-        console.log('scopes', scopes);
-        console.log('context.authInfo.scopes', context.authInfo.scopes);
         if (!scopes.every((s) => context.authInfo.scopes.includes(s))) {
             throw ErrorForbidden;
         }
