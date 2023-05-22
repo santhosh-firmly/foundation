@@ -455,3 +455,9 @@ export const ErrorPaymentMethodNotAvailable = /* @__PURE__ */ new FirmlyError({
     error: 'PaymentMethodNotAvailable',
     description: 'The payment method is not available. Please, choose a diferent one or try again later.',
 });
+
+export const ErrorForbidden = /* @__PURE__ */ new FirmlyError({
+    code: 403,
+    error: 'Forbidden',
+    description: 'The requested resource is forbidden.',
+});

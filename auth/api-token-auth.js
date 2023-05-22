@@ -16,5 +16,14 @@ export default async function apiTokenAuth(context) {
     // We were using the clientId as the appid in the Azure environment. clientId refers to the azure account id.
     // the appid is primarily used for the user and orders partition in identity, profile and store service.
     // the appid is nothing but tenant separation.
-    context.authInfo = { appid: tokenInfo.clientId, sub: tokenInfo.subject };
+    context.authInfo = {
+        appid: tokenInfo.clientId,
+        sub: tokenInfo.subject,
+        scopes: Object.keys(tokenInfo).reduce((acc, item) => {
+            if (item.startsWith('scope_') && tokenInfo[item] === true) {
+                acc.push(item);
+            }
+            return acc;
+        }, []),
+    };
 }

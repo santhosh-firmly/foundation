@@ -29,6 +29,7 @@ describe('Auth Strategy', () => {
             expect(context.env.api_token.get).toHaveBeenCalledTimes(1);
             expect(context.env.api_token.get).toHaveBeenCalledWith(apiToken, { type: 'json' });
             expect(context.authInfo).toEqual({
+                scopes: [],
                 appid: 'clientId',
                 sub: 'subject',
             });

@@ -40,7 +40,12 @@ export async function getAllTableRows(context, baseId, tableName, view = null) {
             requestBody.offset = offset;
         }
         // eslint-disable-next-line no-await-in-loop
-        const ret = await context.fetch(url, { headers, method: 'post', body: JSON.stringify(requestBody) });
+        const ret = await context.fetch(url, {
+            name: 'airtable-list-records',
+            headers,
+            method: 'POST',
+            body: JSON.stringify(requestBody),
+        });
         if (ret.status === 429) {
             const delay = getDelay(retryCount++);
             // eslint-disable-next-line no-await-in-loop
@@ -86,7 +91,49 @@ export async function updateRow(context, baseId, tableName, rowId, fields, repla
     do {
         // eslint-disable-next-line no-await-in-loop
         const ret = await context.fetch(url, {
+            name: replace ? 'airtable-put-row' : 'airtable-patch-row',
             method: replace ? 'PUT' : 'PATCH',
+            body: JSON.stringify(requestBody),
+            headers: {
+                authorization: `Bearer ${context.env.secret_airtable_key}`,
+                'content-type': 'application/json',
+            },
+        });
+        if (ret.status === 429) {
+            const delay = getDelay(retryCount++);
+            // eslint-disable-next-line no-await-in-loop
+            await sleep(delay);
+        } else {
+            retryCount = 1;
+            if (ret.status === 200) {
+                return {};
+            }
+            // Some error, right now, not handling any errors as of now.
+            // eslint-disable-next-line no-await-in-loop
+            throw { statusCode: ret.status, body: await ret.text() };
+        }
+    } while (retryCount < 10);
+
+    throw new Error('Unexpected');
+}
+
+export async function insertRow(context, baseId, tableName, fields) {
+    const url = `https://api.airtable.com/v0/${baseId}/${tableName}`;
+
+    let retryCount = 1;
+    const requestBody = {
+        records: [
+            {
+                fields,
+            },
+        ],
+    };
+
+    do {
+        // eslint-disable-next-line no-await-in-loop
+        const ret = await context.fetch(url, {
+            name: 'airtable-insert-row',
+            method: 'POST',
             body: JSON.stringify(requestBody),
             headers: {
                 authorization: `Bearer ${context.env.secret_airtable_key}`,
