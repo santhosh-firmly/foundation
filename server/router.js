@@ -14,7 +14,7 @@ function validateSchema(schema, value, errorType, logOnly = false) {
         return create(value, schema);
     } catch (e) {
         logger.error('validateSchema', {
-            message: 'API response schema error',
+            message: 'ALERT. API response schema error',
             error: errorType,
             description: e.description,
             details: e,
