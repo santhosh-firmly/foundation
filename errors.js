@@ -461,3 +461,9 @@ export const ErrorForbidden = /* @__PURE__ */ new FirmlyError({
     error: 'Forbidden',
     description: 'The requested resource is forbidden.',
 });
+
+export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyError({
+    code: 503,
+    error: 'ErrorServiceUnavailable',
+    description: 'Service temporarily unavailable. Please try again later.',
+});
