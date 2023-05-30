@@ -11,7 +11,7 @@ export function email() {
     const emailRegex =
         /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
-    return define('e-mail', (input) => input && input.length < 320 && emailRegex.test(input));
+    return define('e-mail', (input) => !!input && input.length < 320 && emailRegex.test(input));
 }
 
 export function isoDate() {
