@@ -2,8 +2,7 @@
 . "$(dirname -- "$0")/_/husky.sh"
 
 npx depcheck . --ignores jest-allure,jest-jasmine2 || (echo 'There are unused libraries in the project. Please, remove them before committing'; exit 1)
-# We're temporarily removing "itty-router" due to a breaking change (v4.0.0). We'll inspect it before upgrading, but to avoid blocking other changes, we're skipping it for now.
-npm outdated | grep -v itty-router || (echo 'There are outdated libraries in the project. Please, update them before commiting with "npm update"'; exit 1)
+npm outdated || (echo 'There are outdated libraries in the project. Please, update them before commiting with "npm update"'; exit 1)
 npm run lint-staged
 if grep --color=auto -r '\.only' ./tests/; then
     echo "\n\n\tDid you forget any test with the \".only\" attribute? 👆\n\n"
