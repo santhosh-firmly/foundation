@@ -9,8 +9,20 @@ describe('US States Mappings', () => {
         expect(getStateName('WA')).toEqual('Washington');
     });
 
+    it.concurrent('Should correctly map 2 letter lowercase state codes to state name', async () => {
+        expect(getStateName('wa')).toEqual('Washington');
+    });
+
+    it.concurrent('Should correctly map 2 letter inconsistent case state codes to state name', async () => {
+        expect(getStateName('wA')).toEqual('Washington');
+    });
+
     it.concurrent('Should correctly return the state name if it is already provided', async () => {
         expect(getStateName('Washington')).toEqual('Washington');
+    });
+
+    it.concurrent('Should correctly return the state name if it is already provided in lowercase', async () => {
+        expect(getStateName('washington')).toEqual('Washington');
     });
 
     it.concurrent('Should correctly map state name to 2 letter code', async () => {
@@ -27,6 +39,10 @@ describe('US States Mappings', () => {
 
     it.concurrent('Should correctly return the state code if it is already provided', async () => {
         expect(getStateCode('WA')).toEqual('WA');
+    });
+
+    it.concurrent('Should correctly return the state code if lowercase is provided', async () => {
+        expect(getStateCode('wa')).toEqual('WA');
     });
 
     it.concurrent('Should not throw if invalid state name is used', async () => {
