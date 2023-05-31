@@ -52,23 +52,30 @@ const mapping = {
     Wyoming: 'WY',
 };
 
+const lowerCaseStateNames = Object.keys(mapping).map((m) => m.toLowerCase());
+
 const reverseMapping = Object.keys(mapping).reduce((acc, name) => {
     acc[mapping[name]] = name;
     return acc;
 }, {});
 
+function capitalize(str) {
+    return str.replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
+}
+
 export function getStateName(code) {
-    if (code && code.length > 2 && Object.keys(mapping).indexOf(code) >= 0) {
-        return code;
+    if (code && code.length > 2 && lowerCaseStateNames.indexOf(code.toLowerCase()) >= 0) {
+        // Already provided the state name as input
+        return capitalize(code);
     }
-    return reverseMapping[code];
+    return reverseMapping[code.toUpperCase()];
 }
 
 export function getStateCode(stateName) {
     // Capitalize every word
-    const name = stateName.replace(/(^\w|\s\w)/g, (m) => m.toUpperCase());
-    if (name && name.length === 2 && Object.keys(reverseMapping).indexOf(name) >= 0) {
-        return name;
+    const name = capitalize(stateName);
+    if (name && name.length === 2 && Object.keys(reverseMapping).indexOf(name.toUpperCase()) >= 0) {
+        return name.toUpperCase();
     }
     return mapping[name];
 }
