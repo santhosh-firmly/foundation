@@ -10,6 +10,14 @@ export class FirmlyError {
             ...e,
         });
     }
+
+    equals(e) {
+        if (!e) {
+            return false;
+        }
+
+        return this.code === e.code && this.error === e.error && this.description === e.description;
+    }
 }
 
 export const ErrorMissingTaxSync = /* @__PURE__ */ new FirmlyError({
