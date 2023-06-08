@@ -1,6 +1,7 @@
 import { formatResponse } from '../platforms/cloudflare/router.js';
 
 const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type';
+const exposedHeaders = 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count';
 
 function processRequest(isAllowedFunc) {
     return (context, route) => {
@@ -10,6 +11,7 @@ function processRequest(isAllowedFunc) {
             context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
             context.res.headers['Access-Control-Allow-Credentials'] = 'true';
+            context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
         }
     };
 }
@@ -28,6 +30,7 @@ function registerOptionsRequest(isAllowedFunc) {
                     context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
                     context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
                     context.res.headers['Access-Control-Allow-Credentials'] = 'true';
+                    context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
                 } else {
                     context.res = {
                         status: 403,

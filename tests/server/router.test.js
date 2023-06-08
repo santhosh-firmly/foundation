@@ -1208,6 +1208,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1255,6 +1256,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1359,6 +1361,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1460,6 +1463,7 @@ describe('Router', () => {
                 'access-control-allow-methods': 'GET',
                 'access-control-allow-origin': 'https://origin.com',
                 'access-control-allow-credentials': 'true',
+                'access-control-expose-headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
             });
         });
     });
