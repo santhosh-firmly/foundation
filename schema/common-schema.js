@@ -13,6 +13,7 @@ import {
     string,
     trimmed,
     nonempty,
+    size,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
@@ -83,7 +84,7 @@ export const PaymentInfo = object({
 });
 
 export const Amount = object({
-    currency: max(min(string(), 3), 3),
+    currency: size(string(), 3, 3),
     value: number(),
 });
 
@@ -157,12 +158,13 @@ export const LineItem = object({
     universal_product_id: optional(string()),
     sku: string(),
     base_sku: optional(string()),
-    variant_handles: array(string()),
+    variant_handles: optional(array(string())),
     variant_description: optional(string()),
     quantity: integer(),
     parent_line_item_id: optional(uuid()),
     extended_attributes: optional(object()),
     price: Amount,
+    msrp: Amount,
     line_price: Amount,
     discount: optional(Amount),
     line_discount: optional(Amount),
@@ -202,6 +204,17 @@ export const ClientInfo = object({
     ua: string(),
 });
 
+export const PaymentMethodOptions = object({
+    type: string(),
+    wallet: string(),
+    art: optional(string()),
+    last_four: optional(string()),
+    month: optional(max(min(integerOrString(), 1), 12)),
+    year: optional(min(integerOrString(), 2023)),
+    card_type: optional(string()),
+    billing_info: optional(AddressInfo),
+});
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     cart_status: optional(enums(['active', 'pending', 'submitted'])),
@@ -232,6 +245,7 @@ export const ShoppingCart = object({
     urls: object({
         thank_you_page: optional(uri()),
     }),
+    payment_method_options: optional(array(PaymentMethodOptions)),
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
