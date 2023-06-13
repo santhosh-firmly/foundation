@@ -215,6 +215,13 @@ export const PaymentMethodOptions = object({
     billing_info: optional(AddressInfo),
 });
 
+export const SessionInfo = object({
+    requires_login: boolean(),
+    is_email_registered: boolean(),
+    is_logged_in: boolean(),
+    cookies: array(string()),
+});
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     cart_status: optional(enums(['active', 'pending', 'submitted'])),
@@ -225,6 +232,8 @@ export const ShoppingCart = object({
     is_tax_included_in_price: optional(boolean()),
     sub_total: optional(Amount),
     cart_discount: optional(Amount),
+    store_credits: optional(Amount),
+    session: optional(SessionInfo),
     shipping_total: optional(Amount),
     tax: optional(Amount),
     total: Amount,
@@ -234,6 +243,7 @@ export const ShoppingCart = object({
     coupons: optional(array(string())),
     platform_order_number: optional(string()),
     shipping_info: optional(ShippingInfo),
+    shipping_info_options: optional(array(ShippingInfo)),
     validation_errors: optional(object()),
     submitted_at: optional(isoDate()),
     payment_handle: optional(string()),
