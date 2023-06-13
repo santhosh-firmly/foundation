@@ -243,7 +243,7 @@ export const ShoppingCart = object({
     coupons: optional(array(string())),
     platform_order_number: optional(string()),
     shipping_info: optional(ShippingInfo),
-    shipping_info_options: optional(array(AddressInfo)),
+    shipping_info_options: optional(array(ShippingInfo)),
     validation_errors: optional(object()),
     submitted_at: optional(isoDate()),
     payment_handle: optional(string()),
