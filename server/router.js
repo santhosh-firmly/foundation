@@ -100,6 +100,7 @@ function processRequest(route, handler, appVersion, appName) {
                 route: route.path,
                 instance: getInstanceId(),
                 method: context.req?.method,
+                params: context.req?.params,
             });
         }
         try {
@@ -125,7 +126,7 @@ function processRequest(route, handler, appVersion, appName) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
-            if (!e.constructor?.name?.startsWith('FirmlyError')) {
+            if (!e.constructor?.name?.startsWith?.('FirmlyError')) {
                 context.tracer?.setError?.(e);
 
                 // Better debugging
