@@ -1,11 +1,12 @@
 /* eslint-disable no-console */
-import { Router as IttyRouter } from 'itty-router';
+import { Router as IttyRouter } from 'itty-router/Router.js';
 import { create } from 'superstruct';
 import { FirmlyError, ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
+import { postAlertToTeams } from '../alerts/teams.js';
 
 const logger = getLogger('Router');
 
@@ -86,7 +87,7 @@ function addLogTracer(context) {
     }
 }
 
-function processRequest(route, handler, appVersion) {
+function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
         if (context.tracer) {
@@ -134,6 +135,8 @@ function processRequest(route, handler, appVersion) {
 
                 context.res.body = ErrorUnexpected;
                 context.res.status = ErrorUnexpected.code;
+
+                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
@@ -175,7 +178,7 @@ export default class Router {
                     route.corsStrategy?.register?.(this.router, route);
                     const paths = route.paths || [route.path];
                     for (const path of paths) {
-                        this.router[method](path, processRequest(route, route.handler, this.appVersion));
+                        this.router[method](path, processRequest(route, route.handler, this.appVersion, this.appName));
                     }
                 }
             }

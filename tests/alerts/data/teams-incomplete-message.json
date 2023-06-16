@@ -1,0 +1,40 @@
+{
+    "type": "message",
+    "attachments": [
+        {
+            "contentType": "application/vnd.microsoft.card.adaptive",
+            "contentUrl": null,
+            "content": {
+                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard",
+                "version": "1.5",
+                "msteams": {
+                    "width": "Full"
+                },
+                "body": [
+                    {
+                        "type": "TextBlock",
+                        "text": "Error - Request",
+                        "weight": "Bolder",
+                        "size": "Default",
+                        "wrap": true,
+                        "style": "heading",
+                        "color": "Attention"
+                    },
+                    {
+                        "type": "Container",
+                        "separator": true,
+                        "items": [
+                            {
+                                "type": "FactSet",
+                                "facts": []
+                            }
+                        ]
+                    }
+                ],
+                "actions": [],
+                "padding": "Small"
+            }
+        }
+    ]
+}
