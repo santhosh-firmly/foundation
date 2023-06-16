@@ -65,9 +65,8 @@ function buildRequestDetails(context, request) {
 function buildSpecificErrorDetails(context, request) {
     if (request.scheduleTime && request.cron) {
         return buildCronDetails(request);
-    } 
+    }
     return buildRequestDetails(context, request);
-    
 }
 
 function buildBaseErrorDetails(context, error, routeName, appName, appVersion) {
