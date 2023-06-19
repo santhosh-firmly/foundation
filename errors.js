@@ -475,3 +475,9 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyError({
     error: 'ErrorServiceUnavailable',
     description: 'Service temporarily unavailable. Please try again later.',
 });
+
+export const ErrorOTPNotImplemented = /* @__PURE__ */ new FirmlyError({
+    code: 501,
+    error: 'ErrorOTPNotImplemented',
+    description: 'OTP is not implemented for this merchant yet.',
+});
