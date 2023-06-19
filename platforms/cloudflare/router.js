@@ -51,6 +51,18 @@ export async function parseRequestBody(request) {
     return null;
 }
 
+function createRequestHeadersProxy(request) {
+    if (request.headers) {
+        return new Proxy(
+            {}, {
+                get: (_, headerName) => request.headers.get(headerName),
+            },
+        );
+    }
+
+    return null;
+}
+
 export async function createContext(request, env, ctx, appVersion) {
     const globalFetch = (...args) => fetch(...args);
     const rawHeaders = new Headers();
@@ -64,11 +76,7 @@ export async function createContext(request, env, ctx, appVersion) {
             getBody: async () => parseRequestBody(request),
             params: request.params || {},
             query: request.query || {},
-            headers: new Proxy(
-                {}, {
-                    get: (_, headerName) => request.headers.get(headerName),
-                },
-            ),
+            headers: createRequestHeadersProxy(request),
         },
         res: {
             rawHeaders,

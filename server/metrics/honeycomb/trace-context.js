@@ -39,7 +39,7 @@ export class TraceContext {
 
     sampled = true;
 
-    constructor(parent) {
+    constructor(parent, cfRay) {
         this.span_id = generateId(16);
         if (parent) {
             this.trace_id = parent.trace_id;
@@ -48,19 +48,20 @@ export class TraceContext {
                 this.sampled = parent.sampled;
             }
         } else {
-            this.trace_id = generateId(32);
+            this.trace_id = cfRay || generateId(32);
         }
     }
 
     static newTraceContext(request) {
-        if (request) {
-            const traceParent = request.headers.get('traceparent');
-            if (traceParent) {
-                const parentInfo = parseTraceParentHeader(traceParent);
-                return new TraceContext(parentInfo);
-            }
+        const cfRay = request?.headers.get('cf-ray');
+        const traceParent = request?.headers.get('traceparent');
+        let parentInfo;
+
+        if (traceParent) {
+            parentInfo = parseTraceParentHeader(traceParent);
         }
-        return new TraceContext();
+
+        return new TraceContext(parentInfo, cfRay);
     }
 
     getChildContext() {

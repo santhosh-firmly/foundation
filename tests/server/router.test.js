@@ -1,9 +1,7 @@
 import { jest } from '@jest/globals';
-import createContextMock from '../mocks/context.js';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../schema/definitions.js';
 import * as originalCloudflareRouter from '../../platforms/cloudflare/router.js';
 import { ErrorUnauthorized, FirmlyError } from '../../errors.js';
-import { allowAllDomains } from '../../server/cors.js';
 
 describe('Router', () => {
     it('Should successfuly register routes and return 204 if there is no body', async () => {
@@ -832,6 +830,9 @@ describe('Router', () => {
         jest.unstable_mockModule('../../server/metrics.js', () => ({
             default: jest.fn().mockImplementation((name, version, entry) => entry),
         }));
+        jest.unstable_mockModule('../../alerts/teams.js', () => ({
+            postAlertToTeams: jest.fn(),
+        }));
 
         const { default: Router } = await import('../../server/router.js');
         const router = new Router('name', 'version');
@@ -892,6 +893,9 @@ describe('Router', () => {
         }));
         jest.unstable_mockModule('../../platforms/cloudflare/common.js', () => ({
             getInstanceId: jest.fn().mockReturnValue('123456'),
+        }));
+        jest.unstable_mockModule('../../alerts/teams.js', () => ({
+            postAlertToTeams: jest.fn(),
         }));
 
         const { default: Router } = await import('../../server/router.js');
@@ -1024,6 +1028,9 @@ describe('Router', () => {
         jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
         jest.unstable_mockModule('../../server/metrics.js', () => ({
             default: jest.fn().mockImplementation((name, version, entry) => entry),
+        }));
+        jest.unstable_mockModule('../../alerts/teams.js', () => ({
+            postAlertToTeams: jest.fn(),
         }));
 
         const { default: Router } = await import('../../server/router.js');
@@ -1208,6 +1215,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1255,6 +1263,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1359,6 +1368,7 @@ describe('Router', () => {
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
+                        'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
                     },
                 },
             });
@@ -1460,6 +1470,7 @@ describe('Router', () => {
                 'access-control-allow-methods': 'GET',
                 'access-control-allow-origin': 'https://origin.com',
                 'access-control-allow-credentials': 'true',
+                'access-control-expose-headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
             });
         });
     });

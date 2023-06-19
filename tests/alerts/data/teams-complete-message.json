@@ -1,0 +1,128 @@
+{
+    "type": "message",
+    "attachments": [
+        {
+            "contentType": "application/vnd.microsoft.card.adaptive",
+            "contentUrl": null,
+            "content": {
+                "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                "type": "AdaptiveCard",
+                "version": "1.5",
+                "msteams": {
+                    "width": "Full"
+                },
+                "body": [
+                    {
+                        "type": "TextBlock",
+                        "text": "Error - Request",
+                        "weight": "Bolder",
+                        "size": "Default",
+                        "wrap": true,
+                        "style": "heading",
+                        "color": "Attention"
+                    },
+                    {
+                        "type": "Container",
+                        "separator": true,
+                        "items": [
+                            {
+                                "type": "FactSet",
+                                "facts": [
+                                    {
+                                        "title": "Description",
+                                        "value": "test"
+                                    },
+                                    {
+                                        "title": "Stack",
+                                        "value": "Error: test  \nat execute (/Users/lucascarvalho/firmly/store-service-edge/src/routes/cart/add-line-item.js:14:59)  \nat Object.executeOnAdapter (/Users/lucascarvalho/firmly/store-service-edge/src/service/adapter-monolithic-strategy.js:42:26)  \nat apiFactoryWrapper (/Users/lucascarvalho/firmly/store-service-edge/src/service/store-service.js:28:16)  \nat /Users/lucascarvalho/firmly/foundation-edge/server/router.js:121:37  \nat /Users/lucascarvalho/firmly/foundation-edge/server/router.js:119:20  \nat Object.handle (/Users/lucascarvalho/firmly/foundation-edge/node_modules/itty-router/index.js:1:614)  \nat Object.apply (/Users/lucascarvalho/firmly/foundation-edge/server/metrics/honeycomb/wrappers/module-wrapper.js:210:32)  \nat ServiceWorkerGlobalScope.[kDispatchFetch] (/Users/lucascarvalho/.nvm/versions/node/v18.13.0/lib/node_modules/wrangler/node_modules/@miniflare/core/src/standards/event.ts:385:13)  \nat Server.<anonymous> (/Users/lucascarvalho/.nvm/versions/node/v18.13.0/lib/node_modules/wrangler/node_modules/@miniflare/http-server/src/index.ts:291:20)"
+                                    },
+                                    {
+                                        "title": "App Name",
+                                        "value": "store-service"
+                                    },
+                                    {
+                                        "title": "App Version",
+                                        "value": "1.0.128"
+                                    },
+                                    {
+                                        "title": "Environment",
+                                        "value": "dev"
+                                    },
+                                    {
+                                        "title": "Route name",
+                                        "value": "get-cart"
+                                    },
+                                    {
+                                        "title": "Status",
+                                        "value": 500
+                                    },
+                                    {
+                                        "title": "Params",
+                                        "value": "domain: firmlyai.myshopify.com  \n"
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "type": "Container",
+                        "separator": true,
+                        "items": [
+                            {
+                                "type": "TextBlock",
+                                "text": "For whom it is happening",
+                                "weight": "Bolder",
+                                "wrap": true,
+                                "size": "Default",
+                                "isSubtle": true,
+                                "color": "Accent"
+                            },
+                            {
+                                "type": "FactSet",
+                                "facts": [
+                                    {
+                                        "title": "IP",
+                                        "value": "169.254.115.92"
+                                    },
+                                    {
+                                        "title": "Location",
+                                        "value": "New York, NY, US"
+                                    },
+                                    {
+                                        "title": "Colo",
+                                        "value": "ORD"
+                                    },
+                                    {
+                                        "title": "Device Id",
+                                        "value": "device_id"
+                                    },
+                                    {
+                                        "title": "Trace Id",
+                                        "value": "trace_id"
+                                    },
+                                    {
+                                        "title": "User Agent",
+                                        "value": "PostmanRuntime/7.29.2"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "actions": [
+                    {
+                        "type": "Action.OpenUrl",
+                        "title": "View Trace",
+                        "url": "https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev/trace?trace_id=trace_id"
+                    },
+                    {
+                        "type": "Action.OpenUrl",
+                        "title": "View all entries from this device id",
+                        "url": "https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev?query=%7B%22time_range%22%3A7200%2C%22granularity%22%3A0%2C%22breakdowns%22%3A%5B%5D%2C%22calculations%22%3A%5B%5D%2C%22filters%22%3A%5B%7B%22column%22%3A%22device_id%22%2C%22op%22%3A%22%3D%22%2C%22value%22%3A%22device_id%22%7D%5D%2C%22filter_combination%22%3A%22AND%22%2C%22orders%22%3A%5B%5D%2C%22havings%22%3A%5B%5D%2C%22limit%22%3A100%7D"
+                    }
+                ],
+                "padding": "Small"
+            }
+        }
+    ]
+}

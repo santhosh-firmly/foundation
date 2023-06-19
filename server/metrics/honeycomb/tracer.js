@@ -13,6 +13,10 @@ export class Tracer extends Span {
         this.waitUntilTasks = [];
     }
 
+    getTraceId() {
+        return this.eventMeta.trace?.trace_id;
+    }
+
     async sendEvents(excludeSpans) {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {

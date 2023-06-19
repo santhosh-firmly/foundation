@@ -1,11 +1,12 @@
 /* eslint-disable no-console */
-import { Router as IttyRouter } from 'itty-router';
+import { Router as IttyRouter } from 'itty-router/Router.js';
 import { ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
+import { postAlertToTeams } from '../alerts/teams.js';
 
 const logger = getLogger('Router');
 
@@ -63,7 +64,7 @@ function addLogTracer(context) {
     }
 }
 
-function processRequest(route, handler, appVersion) {
+function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
         if (context.tracer) {
@@ -76,6 +77,7 @@ function processRequest(route, handler, appVersion) {
                 route: route.path,
                 instance: getInstanceId(),
                 method: context.req?.method,
+                params: context.req?.params,
             });
         }
         try {
@@ -101,7 +103,7 @@ function processRequest(route, handler, appVersion) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
-            if (!e.constructor?.name?.startsWith('FirmlyError')) {
+            if (!e.constructor?.name?.startsWith?.('FirmlyError')) {
                 context.tracer?.setError?.(e);
 
                 // Better debugging
@@ -111,6 +113,8 @@ function processRequest(route, handler, appVersion) {
 
                 context.res.body = ErrorUnexpected;
                 context.res.status = ErrorUnexpected.code;
+
+                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
@@ -152,7 +156,7 @@ export default class Router {
                     route.corsStrategy?.register?.(this.router, route);
                     const paths = route.paths || [route.path];
                     for (const path of paths) {
-                        this.router[method](path, processRequest(route, route.handler, this.appVersion));
+                        this.router[method](path, processRequest(route, route.handler, this.appVersion, this.appName));
                     }
                 }
             }
