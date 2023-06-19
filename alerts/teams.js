@@ -227,7 +227,7 @@ function buildTeamsMessage(bodies = [], actions = []) {
 }
 
 export async function postAlertToTeams(context, request, error, routeName, appName, appVersion) {
-    const url = context.env.TEAMS_URL;
+    const url = context.env?.TEAMS_URL;
     if (!url) {
         logger.error('Teams URL is required to post the alert on Teams');
         return;

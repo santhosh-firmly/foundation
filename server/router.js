@@ -113,12 +113,15 @@ function processRequest(route, handler, appVersion, appName) {
 
                 context.res.body = ErrorUnexpected;
                 context.res.status = ErrorUnexpected.code;
-
-                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
             }
+
+            if (context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
+            }
+
             return formatResponse(context);
         }
     };
