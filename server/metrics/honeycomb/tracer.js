@@ -13,6 +13,10 @@ export class Tracer extends Span {
         this.waitUntilTasks = [];
     }
 
+    getTimestamp() {
+        return this.eventMeta.timestamp;
+    }
+
     getTraceId() {
         return this.eventMeta.trace?.trace_id;
     }
