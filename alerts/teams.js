@@ -75,7 +75,7 @@ function buildBaseErrorDetails(context, error, routeName, appName, appVersion) {
     return [
         {
             title: 'Description',
-            value: error?.message,
+            value: error?.message || error?.description,
         },
         {
             title: 'Stack',
