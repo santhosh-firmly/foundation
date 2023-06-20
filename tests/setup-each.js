@@ -1,5 +1,5 @@
 import nock from 'nock';
-import { Request, Response } from 'undici';
+import { Request, Response, Headers } from 'undici';
 import fetch from 'node-fetch';
 import { webcrypto } from 'crypto';
 
@@ -7,6 +7,7 @@ import { webcrypto } from 'crypto';
 // it is needed to add the global fetch function.
 global.fetch = fetch;
 global.crypto = webcrypto;
+global.Headers = Headers;
 global.Request = Request;
 global.Response = Response;
 global.caches = {

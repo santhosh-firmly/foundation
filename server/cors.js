@@ -12,6 +12,7 @@ function processRequest(isAllowedFunc) {
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
             context.res.headers['Access-Control-Allow-Credentials'] = 'true';
             context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
+            context.res.headers.Vary = 'Origin, Accept-Encoding';
         }
     };
 }
@@ -31,6 +32,7 @@ function registerOptionsRequest(isAllowedFunc) {
                     context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
                     context.res.headers['Access-Control-Allow-Credentials'] = 'true';
                     context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
+                    context.res.headers.Vary = 'Origin, Accept-Encoding';
                 } else {
                     context.res = {
                         status: 403,
