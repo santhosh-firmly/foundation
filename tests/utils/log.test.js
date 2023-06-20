@@ -64,8 +64,7 @@ describe('Log module', () => {
                 error: 'ErrorExample',
             };
 
-            logger.unmappedError(context, methodName, message, errorThrown);
-
+            expect(() => logger.unmappedError(context, methodName, message, errorThrown)).toThrow();
             expect(context.tracer.addData).toHaveBeenCalledTimes(1);
 
             // prettier-ignore

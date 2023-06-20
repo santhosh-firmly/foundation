@@ -1,37 +1,14 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router/Router.js';
-import { create } from 'superstruct';
-import { FirmlyError, ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
+import { ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
+import { validateSchema } from '../schema/schema-validate.js';
 import { postAlertToTeams } from '../alerts/teams.js';
 
 const logger = getLogger('Router');
-
-function validateSchema(schema, value, errorType, logOnly = false) {
-    try {
-        return create(value, schema);
-    } catch (e) {
-        logger.error('validateSchema', {
-            message: 'ALERT. API response schema error',
-            error: errorType,
-            description: e.description,
-            details: e,
-        });
-
-        if (!logOnly) {
-            throw new FirmlyError({
-                code: 400,
-                error: errorType,
-                description: e.message,
-            });
-        }
-
-        return value;
-    }
-}
 
 async function validateInput(context, schema) {
     if (schema) {
@@ -56,7 +33,7 @@ function validateOutput(context, schema, value) {
     if (schema) {
         const { res } = context;
         if (value && schema.body) {
-            res.body = validateSchema(schema.body, value, 'InvalidReturnValue', !context.env?.VALIDATE_OUTPUT_SCHEMA);
+            res.body = validateSchema(schema.body, value, 'InvalidReturnValue', !!context.env?.VALIDATE_OUTPUT_SCHEMA);
         }
     }
 }
@@ -136,12 +113,15 @@ function processRequest(route, handler, appVersion, appName) {
 
                 context.res.body = ErrorUnexpected;
                 context.res.status = ErrorUnexpected.code;
-
-                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
             }
+
+            if (context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
+            }
+
             return formatResponse(context);
         }
     };
