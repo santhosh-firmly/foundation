@@ -477,7 +477,7 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyError({
 });
 
 export const ErrorOTPNotImplemented = /* @__PURE__ */ new FirmlyError({
-    code: 501,
+    code: 404,
     error: 'ErrorOTPNotImplemented',
     description: 'OTP is not implemented for this merchant yet.',
 });
