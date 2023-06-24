@@ -64,7 +64,7 @@ class Logger {
      * @param {json} error Must be a FirmlyError
      * @param {string} message
      */
-    unmappedError(context, methodName, message, errorThrown = ErrorUnexpected) {
+    unmappedError(context, methodName, message, errorThrown, errorToThrow = ErrorUnexpected) {
         const errorObj = errorThrown?.error ? errorThrown.error : errorThrown;
 
         const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
@@ -77,7 +77,7 @@ class Logger {
         }
 
         this.error(secondPart);
-        throw errorThrown;
+        throw errorToThrow;
     }
 }
 
