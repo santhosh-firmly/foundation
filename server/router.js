@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-import { Router as IttyRouter } from 'itty-router/Router.js';
+import { Router as IttyRouter } from 'itty-router';
 import { ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';

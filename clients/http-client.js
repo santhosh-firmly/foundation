@@ -47,6 +47,7 @@ export async function request(
         noCookieJar = false,
         noUserAgent = false,
         redirectCookiesTo,
+        followRedirect = true,
         processResponse = true,
         updateCookieJar = true,
         redirectCount = 0,
@@ -107,7 +108,7 @@ export async function request(
         sessionState.set('cookieJar', jar);
     }
 
-    if (response.status >= 300 && response.status < 400) {
+    if (followRedirect && response.status >= 300 && response.status < 400) {
         const preserveMethodAndBody = response.status === 307 || response.status === 308;
         const dest = response.headers.get('location');
         if (dest) {

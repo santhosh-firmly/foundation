@@ -94,6 +94,9 @@ export class Tracer extends Span {
                 console.warn('Failed to push events to honeycomb', response.status, retryCount);
                 // eslint-disable-next-line no-await-in-loop
                 await sleep(HONEY_RETRY_SLEEP_TIME * retryCount); // Linear backoff
+            } else {
+                // eslint-disable-next-line no-await-in-loop
+                console.info('Events sent to honeycomb', response.status, await response.text());
             }
         } while (!response.ok && retryCount++ < HONEYCOMB_MAX_RETRY);
     }
