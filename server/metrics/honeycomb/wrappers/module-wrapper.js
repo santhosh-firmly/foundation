@@ -110,7 +110,7 @@ function wrapEnv(tracer, env) {
         if (isDurableObject(env[key])) {
             wrappedEnv[key] = wrapDurableObject(tracer, key, env[key]);
         } else if (isServiceBinding(env[key])) {
-            wrappedEnv[key] = wrapFetcher(tracer, key, env[key], 'Service Binding');
+            wrappedEnv[key] = wrapFetcher(tracer, key, env[key], 'Service/Certificate Binding');
         } else if (isKV(env[key])) {
             wrappedEnv[key] = wrapKV(tracer, key, env[key]);
         } else if (isR2(env[key])) {

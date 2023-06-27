@@ -82,15 +82,18 @@ export async function request(
         finalHeaders['Content-Type'] = 'text/plain';
     }
 
+    let fetcher = context.fetch.bind(context.fetch);
+
     if (proxyThrough) {
         const urlObj = new URL(url);
         finalHeaders['x-firmly-host'] = urlObj.host;
         finalHeaders['x-firmly-key'] = context.env.PROXY_KEY;
         urlObj.host = context.env[`PROXY_${proxyThrough}`];
         url = urlObj.toString();
+        fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
 
-    const response = await context.fetch(url, {
+    const response = await fetcher(url, {
         name,
         method,
         proxyThrough,
