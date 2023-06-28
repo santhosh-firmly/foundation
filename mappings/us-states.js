@@ -68,7 +68,7 @@ export function getStateName(code) {
         // Already provided the state name as input
         return capitalize(code);
     }
-    return reverseMapping[code.toUpperCase()];
+    return reverseMapping[code?.toUpperCase()];
 }
 
 export function getStateCode(stateName) {
