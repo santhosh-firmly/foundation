@@ -1,3 +1,11 @@
+// This function returns the secret headers for the merchant.
+// The secrets are stored in cloudflare environment variables and the syntax is 'SECRET_HEADERS_<base_url_hostname>'
+// The response is an array:
+// [
+//     { "name": <headers_name1>, "value": <headers_secret_value1>},
+//     { "name": <headers_name2>, "value": <headers_secret_value2>},
+//     ...
+// ]
 export function getAPISecretHeaders(context) {
     const baseUrl = context.shopConfig.base_url;
 
