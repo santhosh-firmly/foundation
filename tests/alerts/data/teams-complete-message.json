@@ -93,6 +93,10 @@
                                         "value": "ORD"
                                     },
                                     {
+                                        "title": "Partner",
+                                        "value": "partner"
+                                    },
+                                    {
                                         "title": "Device Id",
                                         "value": "device_id"
                                     },

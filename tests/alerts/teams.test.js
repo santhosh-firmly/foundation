@@ -31,6 +31,7 @@ describe('teams', () => {
                 },
                 authInfo: {
                     deviceid: 'device_id',
+                    sub: 'partner',
                 },
                 tracer: {
                     getTraceId: () => 'trace_id',
@@ -58,6 +59,7 @@ describe('teams', () => {
                 json: teamsCompleteMessage,
                 noCookieJar: true,
                 processResponse: false,
+                name: 'teams-alert',
             });
         });
 
@@ -80,6 +82,7 @@ describe('teams', () => {
             await postAlertToTeams(context, {}, {});
 
             expect(httpClientMock.post).toBeCalledWith(context, 'www.teams.com', {
+                name: 'teams-alert',
                 json: teamsIncompleteMessage,
                 noCookieJar: true,
                 processResponse: false,

@@ -103,7 +103,7 @@ function processRequest(route, handler, appVersion, appName) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our  wrapped  exceptions, replace with the generic 500.
-            if (!e.constructor?.name?.startsWith?.('FirmlyError')) {
+            if (!e.isFirmlyError?.()) {
                 context.tracer?.setError?.(e);
 
                 // Better debugging
@@ -118,8 +118,9 @@ function processRequest(route, handler, appVersion, appName) {
                 context.res.status = e.code;
             }
 
-            if (context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
-                await postAlertToTeams(context, request, e, route.name, appName, appVersion);
+            // context.res.body is always Firmly error at this point
+            if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                context.ctx.waitUntil(postAlertToTeams(context, request, e, route.name, appName, appVersion));
             }
 
             return formatResponse(context);

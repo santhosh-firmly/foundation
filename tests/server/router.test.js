@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../schema/definitions.js';
 import * as originalCloudflareRouter from '../../platforms/cloudflare/router.js';
-import { ErrorUnauthorized, FirmlyError } from '../../errors.js';
+import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError } from '../../errors.js';
 
 describe('Router', () => {
     it('Should successfuly register routes and return 204 if there is no body', async () => {
@@ -710,11 +710,15 @@ describe('Router', () => {
     });
 
     it('Should stop the flow if the auth strategy fails', async () => {
+        const waitUntilFunction = jest.fn();
         const cloudflareRouterMock = {
             ...originalCloudflareRouter,
             createContext: jest.fn().mockReturnValue({
                 res: {
                     headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
                 },
             }),
             formatResponse: jest.fn().mockReturnValue('Response'),
@@ -728,7 +732,7 @@ describe('Router', () => {
         const router = new Router('name', 'version');
         const handler = jest.fn();
         const mockAuthStrategy = jest.fn().mockRejectedValue(
-            new FirmlyError({
+            new FirmlyAlertableError({
                 code: 401,
                 description: 'Not authorized',
                 error: 'Unauthorized',
@@ -756,13 +760,16 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            ctx: {
+                waitUntil: waitUntilFunction,
+            },
             res: {
                 status: 401,
-                body: {
+                body: new FirmlyAlertableError({
                     code: 401,
                     description: 'Not authorized',
                     error: 'Unauthorized',
-                },
+                }),
                 headers: {},
             },
         });
@@ -817,11 +824,16 @@ describe('Router', () => {
     });
 
     it('Should gracefuly handle unknown errors', async () => {
+        const waitUntilFunction = jest.fn();
+
         const cloudflareRouterMock = {
             ...originalCloudflareRouter,
             createContext: jest.fn().mockReturnValue({
                 res: {
                     headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
                 },
             }),
             formatResponse: jest.fn().mockReturnValue('Response'),
@@ -857,13 +869,16 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            ctx: {
+                waitUntil: waitUntilFunction,
+            },
             res: {
                 status: 500,
-                body: {
+                body: new FirmlyError({
                     code: 500,
                     description: 'Unexpected server error.',
                     error: 'Unexpected',
-                },
+                }),
                 headers: {},
             },
         });
@@ -883,6 +898,9 @@ describe('Router', () => {
                 },
                 res: {
                     headers: {},
+                },
+                ctx: {
+                    waitUntil: jest.fn(),
                 },
             }),
             formatResponse: jest.fn().mockReturnValue('Response'),
@@ -920,7 +938,13 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        await router.handler.fetch(request, {}, {});
+        await router.handler.fetch(
+            request,
+            {},
+            {
+                waitUntil: jest.fn(),
+            },
+        );
 
         expect(addDataMock).toHaveBeenCalledTimes(2);
         expect(addDataMock).toHaveBeenCalledWith({
@@ -1016,6 +1040,9 @@ describe('Router', () => {
                 setName: jest.fn(),
                 setError: jest.fn(),
             },
+            ctx: {
+                waitUntil: jest.fn(),
+            },
             res: {
                 headers: {},
             },
@@ -1050,7 +1077,13 @@ describe('Router', () => {
             method: 'GET',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        await router.handler.fetch(request, {}, {});
+        await router.handler.fetch(
+            request,
+            {},
+            {
+                waitUntil: jest.fn(),
+            },
+        );
 
         expect(mockedContext.tracer.setError).toHaveBeenCalledTimes(1);
         expect(mockedContext.tracer.setError).toHaveBeenCalledWith(error);
@@ -1463,7 +1496,13 @@ describe('Router', () => {
                 url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
                 headers: new Map([['origin', 'https://origin.com']]),
             };
-            const response = await router.handler.fetch(request, {}, {});
+            const response = await router.handler.fetch(
+                request,
+                {},
+                {
+                    waitUntil: jest.fn(),
+                },
+            );
 
             expect(response).toBe('Response');
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);

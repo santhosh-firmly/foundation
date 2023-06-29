@@ -1,11 +1,20 @@
+/* eslint-disable max-classes-per-file */
 export class FirmlyError {
     constructor(e) {
         Object.assign(this, e);
         Object.freeze(this);
     }
 
+    isFirmlyError() {
+        return true;
+    }
+
+    isFirmlyAlertableError() {
+        return false;
+    }
+
     extend(e) {
-        return new FirmlyError({
+        return new this.constructor({
             ...this,
             ...e,
         });
@@ -20,37 +29,43 @@ export class FirmlyError {
     }
 }
 
-export const ErrorMissingTaxSync = /* @__PURE__ */ new FirmlyError({
+export class FirmlyAlertableError extends FirmlyError {
+    isFirmlyAlertableError() {
+        return true;
+    }
+}
+
+export const ErrorMissingTaxSync = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingTaxSync',
     description: 'The taxes are not synced yet. Please refresh the cart and try again.',
 });
 
-export const ErrorShopNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorShopNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ShopNotFound',
     description: 'The shop is not setup in our system.',
 });
 
-export const ErrorProductNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorProductNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ProductNotFound',
     description: 'Product not found.',
 });
 
-export const ErrorItemNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ItemNotFound',
     description: 'Item not found.',
 });
 
-export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyError({
+export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'NoLineItemError',
     description: 'Cart does not have any line item. Add an item at least and try again.',
 });
 
-export const ErrorStartCheckoutNeedsToBeCalled = /* @__PURE__ */ new FirmlyError({
+export const ErrorStartCheckoutNeedsToBeCalled = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'StartCheckoutNeedsToBeCalled',
     description: 'startCheckout method needs to be called first.',
@@ -62,13 +77,13 @@ export const ErrorUnexpected = /* @__PURE__ */ new FirmlyError({
     description: 'Unexpected server error.',
 });
 
-export const ErrorInvalidInputBody = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidInputBody = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'InvalidInputBody',
     description: 'The body is not processable',
 });
 
-export const ErrorCheckout = /* @__PURE__ */ new FirmlyError({
+export const ErrorCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'CheckoutError',
     description: 'Payment info or billing address invalid.',
@@ -80,398 +95,399 @@ export const ErrorInvalidPromoCode = /* @__PURE__ */ new FirmlyError({
     description: 'Enter a valid discount code.',
 });
 
-export const ErrorPromoNotAvailable = /* @__PURE__ */ new FirmlyError({
+export const ErrorPromoNotAvailable = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'PromoNotAvailable',
     description: 'This merchant does not allow promotions for this cart.',
 });
 
-export const ErrorMissingShippingInfo = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingShippingInfo = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingShippingInfo',
     description: 'Shipping info needs to be set.',
 });
 
-export const ErrorMissingShippingMethod = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingShippingMethod = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingShippingMethod',
     description: 'Shipping method needs to be set.',
 });
 
-export const ErrorInvalidShippingMethod = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidShippingMethod = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidShippingMethod',
     description: 'Invalid shipping method.',
 });
 
-export const ErrorGatewayNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorGatewayNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'GatewayNotFound',
     description: 'Invalid payment gateway.',
 });
 
-export const ErrorShippingNotNeeded = /* @__PURE__ */ new FirmlyError({
+export const ErrorShippingNotNeeded = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ShippingNotNeeded',
     description: "You don't have any items that require shipping",
 });
 
-export const ErrorPrecondition = /* @__PURE__ */ new FirmlyError({
+export const ErrorPrecondition = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'PreconditionError',
     description: 'A precondition was not completed.',
 });
 
-export const ErrorCountryNotSupported = /* @__PURE__ */ new FirmlyError({
+export const ErrorCountryNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'CountryNotSupported',
     description: "We don't currently support this country/region. Enter a new address and try again.",
 });
 
-export const ErrorOperationNotSupported = /* @__PURE__ */ new FirmlyError({
+export const ErrorOperationNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'OperationNotSupported',
     description: 'This operation is not supported for this store.',
 });
 
-export const ErrorInvalidState = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidState = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidState',
     description: 'This state is not valid for the given country.',
 });
 
-export const ErrorInvalidToken = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidToken = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidToken',
     description: 'Jwt token is invalid.',
 });
 
-export const ErrorMissingAuthHeader = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingAuthHeader = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'MissingAuthHeader',
     description: 'x-firmly-authorization header is missing or invalid.',
 });
 
-export const ErrorMissingAppId = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingAppId = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ErrorMissingAppId',
     description: 'x-firmly-app-id header is missing or invalid.',
 });
 
-export const ErrorInvalidAppId = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidAppId = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ErrorInvalidAppId',
     description: 'App ID is invalid.',
 });
 
-export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidAPIToken',
     description: 'API token is invalid.',
 });
 
-export const ErrorInventory = /* @__PURE__ */ new FirmlyError({
+export const ErrorInventory = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'InventoryError',
     description: 'Inventory has changed. Quantity should not exceed new maximum quantity.',
 });
 
-export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyError({
+export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'NotEnoughStockError',
     description: 'The amount of the required item it not available in stock.',
 });
 
-export const ErrorUnauthorized = /* @__PURE__ */ new FirmlyError({
+export const ErrorUnauthorized = /* @__PURE__ */ new FirmlyAlertableError({
     code: 401,
     error: 'Unauthorized',
     description: 'Caller is not authorized to make this call',
 });
 
-export const ErrorUnregisteredDevice = /* @__PURE__ */ new FirmlyError({
+export const ErrorUnregisteredDevice = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'UnregisteredDevice',
     description: 'Device does not have an active registration in the system.',
 });
 
-export const ErrorInvalidDeviceIssuedJWT = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidDeviceIssuedJWT = /* @__PURE__ */ new FirmlyAlertableError({
     code: 401,
     error: 'InvalidDeviceIssuedJWT',
     description: 'Device issued JWT is invalid.  Either it has expired or the signature is incorrect.',
 });
 
-export const ErrorDatabase = /* @__PURE__ */ new FirmlyError({
+export const ErrorDatabase = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'DatabaseError',
     description: 'A data access error has ocurred.  If the error persists, please contact the admin.',
 });
 
-export const ErrorNotImplemented = /* @__PURE__ */ new FirmlyError({
+export const ErrorNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
     code: 501,
     error: 'NotImplemented',
     description: 'This action is not implemented. Please contact the admin.',
 });
 
-export const ErrorMultipleDiscountCodesNotSupported = /* @__PURE__ */ new FirmlyError({
+export const ErrorMultipleDiscountCodesNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'MultipleDiscountCodesNotSupported',
     description: 'This store does not support multiple discount codes.',
 });
 
-export const ErrorUnprocessableEntity = /* @__PURE__ */ new FirmlyError({
+export const ErrorUnprocessableEntity = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'UnprocessableEntity',
     description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
 });
 
-export const ErrorCartNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorCartNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'CartNotFound',
     description: 'Cart was not found.',
 });
 
-export const ErrorDomainNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorDomainNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'DomainNotFound',
     description: 'This domain was not found in firmly servers.',
 });
 
-export const ErrorInvalidShippingInfo = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidShippingInfo = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidShippingInfo',
     description: 'The shipping info provided is not valid.',
 });
 
-export const ErrorMissingEmailAddressOnCheckout = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingEmailAddressOnCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingEmailAddressOnCheckout',
     description: 'Missing email address during checkout phase.',
 });
 
-export const ErrorCheckoutBeginFailed = /* @__PURE__ */ new FirmlyError({
+export const ErrorCheckoutBeginFailed = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'CheckoutBeginFailed',
     description: 'Checkout begin failed.',
 });
 
-export const ErrorPlaceOrderFailed = /* @__PURE__ */ new FirmlyError({
+export const ErrorPlaceOrderFailed = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'PlaceOrderFailed',
     description: 'Place order failed.',
 });
 
-export const ErrorSetBillingInfoFailed = /* @__PURE__ */ new FirmlyError({
+export const ErrorSetBillingInfoFailed = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'SetBillingInfoFailed',
     description: 'Set billing info failed.',
 });
 
-export const ErrorSubmitPaymentFailed = /* @__PURE__ */ new FirmlyError({
+export const ErrorSubmitPaymentFailed = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'SubmitPaymentFailed',
     description: 'Submit payment failed.',
 });
 
-export const ErrorInvalidKey = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidKey = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'InvalidKey',
     description: 'The key used for encryption in this request does not exist or is no longer valid.',
 });
 
-export const ErrorBadRequest = /* @__PURE__ */ new FirmlyError({
+export const ErrorBadRequest = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'BadRequest',
     description: 'Request Syntax is not correct.',
 });
 
-export const ErrorRouteNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorRouteNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'RouteNotFound',
     description: 'This route was not found in this server.',
 });
 
-export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyError({
+export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'CannotTransferSession',
     description: 'Required information to perform session transfer is not available.',
 });
 
-export const ErrorCartAlreadyLoggedIn = /* @__PURE__ */ new FirmlyError({
+export const ErrorCartAlreadyLoggedIn = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'CartAlreadyLoggedIn',
     description: 'This cart already belongs to a logged in customer.',
 });
 
-export const ErrorUserMustLogin = /* @__PURE__ */ new FirmlyError({
+export const ErrorUserMustLogin = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'UserMustLogin',
     description: 'This merchant requires the user to be logged in at this step.',
 });
 
-export const ErrorLoginFailed = /* @__PURE__ */ new FirmlyError({
+export const ErrorLoginFailed = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'LoginFailed',
     description: 'An error happened during during login. Please, try to login again.',
 });
 
-export const ErrorTooManyRetries = /* @__PURE__ */ new FirmlyError({
+export const ErrorTooManyRetries = /* @__PURE__ */ new FirmlyAlertableError({
     code: 429,
     error: 'TooManyRetries',
     description: 'Given request is not available. Retry changing the parameters or try again later.',
 });
 
-export const ErrorCannotCreateCart = /* @__PURE__ */ new FirmlyError({
+export const ErrorCannotCreateCart = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'CannotCreateCart',
     description: 'Could not create cart',
 });
 
-export const ErrorAllProductsNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorAllProductsNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'AllProductsNotFound',
     description: 'All Products not found.',
 });
 
-export const ErrorAllProductsNotImplemented = /* @__PURE__ */ new FirmlyError({
+export const ErrorAllProductsNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'AllProductsNotImplemented',
     description: 'All Products not Implemented.',
 });
 
-export const ErrorProductListNotFound = /* @__PURE__ */ new FirmlyError({
+export const ErrorProductListNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ProductListNotFound',
     description: 'Product list not found.',
 });
 
-export const ErrorProductListNotImplemented = /* @__PURE__ */ new FirmlyError({
+export const ErrorProductListNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ProductListNotImplemented',
     description: 'Product list not implemented.',
 });
 
-export const ErrorProductNotImplemented = /* @__PURE__ */ new FirmlyError({
+export const ErrorProductNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ProductNotImplemented',
     description: 'Product not Implemented.',
 });
 
-export const ErrorInvalidJWTToken = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidJWTToken = /* @__PURE__ */ new FirmlyAlertableError({
     code: 401,
     error: 'InvalidJWTToken',
     description: 'The JWT token is invalid.',
 });
 
-export const ErrorProductUrlNotImplemented = /* @__PURE__ */ new FirmlyError({
+export const ErrorProductUrlNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ProductUrlNotImplemented',
     description: 'ProductUrl not Implemented.',
 });
 
-export const ErrorInvalidUrl = /* @__PURE__ */ new FirmlyError({
+export const ErrorInvalidUrl = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidUrl',
     description: 'Url not valid.',
 });
 
-export const ErrorExceedMaxQtyCart = /* @__PURE__ */ new FirmlyError({
+export const ErrorExceedMaxQtyCart = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ExceedMaxQtyCart',
     description: 'The request exceeds the maximun qty allowed in shopping cart.',
 });
 
-export const ErrorMissingEmail = /* @__PURE__ */ new FirmlyError({
+export const ErrorMissingEmail = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingEmail',
     description: 'Missing email address.',
 });
 
-export const ErrorCreditCardInsufficientFunds = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInsufficientFunds = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInsufficientFunds',
     description: 'Insufficent funds',
 });
 
-export const ErrorCreditCardDeclined = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardDeclined = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardDeclined',
     description: 'Credit card declined',
 });
 
-export const ErrorCreditCardInvalidNumber = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidNumber = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidNumber',
     description: 'Credit card number is invalid',
 });
 
-export const ErrorCreditCardInvalidExpiry = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidExpiry = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidExpiry',
     description: 'Credit card expiry date is invalid',
 });
 
-export const ErrorCreditCardInvalidExpiryMonth = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidExpiryMonth = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidExpiryMonth',
     description: 'Credit card expiry month is invalid',
 });
 
-export const ErrorCreditCardInvalidExpiryYear = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidExpiryYear = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidExpiryYear',
     description: 'Credit card expiry Year is invalid',
 });
 
-export const ErrorCreditCardInvalidExpiryDate = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidExpiryDate = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidExpiryDate',
     description: 'Credit card expiry date is invalid',
 });
 
-export const ErrorCreditCardInvalidSecurityCode = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardInvalidSecurityCode = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidSecurityCode',
     description: 'Credit card expiry Year is invalid',
 });
 
-export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyError({
+export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardNotSupported',
     description: 'Credit card type not supported for this of transcation',
 });
 
-export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyError({
+export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ErrorStartExpressCheckout',
     description: 'Could not start checkout.',
 });
 
-export const ErrorSubmitExpressCheckout = /* @__PURE__ */ new FirmlyError({
+export const ErrorSubmitExpressCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ErrorSubmitExpressCheckout',
     description: 'Could not submit checkout.',
 });
 
-export const ErrorNotMapped = /* @__PURE__ */ new FirmlyError({
+export const ErrorNotMapped = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'ErrorNotMapped',
     description: '',
 });
 
-export const ErrorPaymentMethodNotAvailable = /* @__PURE__ */ new FirmlyError({
+export const ErrorPaymentMethodNotAvailable = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'PaymentMethodNotAvailable',
     description: 'The payment method is not available. Please, choose a diferent one or try again later.',
 });
 
-export const ErrorForbidden = /* @__PURE__ */ new FirmlyError({
+export const ErrorForbidden = /* @__PURE__ */ new FirmlyAlertableError({
     code: 403,
     error: 'Forbidden',
     description: 'The requested resource is forbidden.',
 });
 
-export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyError({
+export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyAlertableError({
     code: 503,
     error: 'ErrorServiceUnavailable',
     description: 'Service temporarily unavailable. Please try again later.',
 });
+/* eslint-enable */

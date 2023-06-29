@@ -135,6 +135,10 @@ function buildClientInformation(context, request) {
             value: request.cf?.colo,
         },
         {
+            title: 'Partner',
+            value: context.authInfo?.sub,
+        },
+        {
             title: 'Device Id',
             value: context.authInfo?.deviceid,
         },
@@ -253,6 +257,7 @@ export async function postAlertToTeams(context, request, error, routeName, appNa
     try {
         if (teamsMessage) {
             await post(context, url, {
+                name: 'teams-alert',
                 json: teamsMessage,
                 noCookieJar: true,
                 processResponse: false,
