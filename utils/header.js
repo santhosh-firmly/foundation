@@ -6,9 +6,7 @@
 //     { "name": <headers_name2>, "value": <headers_secret_value2>},
 //     ...
 // ]
-export function getAPISecretHeaders(context) {
-    const baseUrl = context.shopConfig.base_url;
-
+export function getAPISecretHeaders(context, baseUrl) {
     const hostName = new URL(baseUrl).hostname;
     return context.env[`SECRET_HEADERS_${hostName}`];
 }
