@@ -8,5 +8,10 @@
 // ]
 export function getAPISecretHeaders(context, baseUrl) {
     const hostName = new URL(baseUrl).hostname;
-    return context.env[`SECRET_HEADERS_${hostName}`];
+    const headersEnv = context.env[`SECRET_HEADERS_${hostName}`];
+    if (headersEnv) {
+        return JSON.parse(headersEnv);
+    }
+
+    return null;
 }
