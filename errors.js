@@ -71,7 +71,7 @@ export const ErrorStartCheckoutNeedsToBeCalled = /* @__PURE__ */ new FirmlyAlert
     description: 'startCheckout method needs to be called first.',
 });
 
-export const ErrorUnexpected = /* @__PURE__ */ new FirmlyError({
+export const ErrorUnexpected = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'Unexpected',
     description: 'Unexpected server error.',
