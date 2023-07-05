@@ -210,7 +210,7 @@ function createProxy(proxyTarget, TracerClass, config) {
                 throw err;
             } finally {
                 // NOTE: This waitUntil is not wrapped.
-                ctx.waitUntil(tracer.executeWaitUntil());
+                ctx.waitUntil(tracer.executeWaitUntil(env));
             }
         },
     });
@@ -259,7 +259,7 @@ export function cloudFlareDurableObjectWrapper(config, clazz, name) {
                 throw err;
             } finally {
                 // NOTE: This waitUntil is not wrapped.
-                this.state.waitUntil(tracer.executeWaitUntil());
+                this.state.waitUntil(tracer.executeWaitUntil(this.env));
             }
         }
     };
