@@ -455,6 +455,12 @@ export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyAlertableEr
     description: 'Credit card type not supported for this of transcation',
 });
 
+export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'CreditCardNotFound',
+    description: 'Credit Card was not found using these parameters.',
+});
+
 export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'ErrorStartExpressCheckout',
