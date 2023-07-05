@@ -21,22 +21,32 @@ export class Tracer extends Span {
         return this.eventMeta.trace?.trace_id;
     }
 
-    async sendEvents(excludeSpans) {
+    async processEvents(env, events) {
+        const eventStringify = JSON.stringify({ events });
+        try {
+            return env.events_backend.send(eventStringify);
+        } catch (error) {
+            console.error('Failed sending events to the queue: ', error);
+            throw error;
+        }
+    }
+
+    async sendEvents(excludeSpans, env) {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
-            await this.sendBatch(events, sampleRate);
+            await Promise.allSettled([this.processEvents(env, events), this.sendBatch(events, sampleRate)]);
         }
     }
 
     addTask(task) {
         if (!this.waitUntilSpan) {
-            this.waitUntilSpan = this.startChildSpan('waitUntil', this.serviceName);
+            this.waitUntilSpan = this.startChildSpan('wait-until', this.serviceName);
         }
         this.waitUntilTasks.push(task);
     }
 
-    async executeWaitUntil() {
+    async executeWaitUntil(env) {
         if (this.waitUntilSpan) {
             try {
                 await Promise.allSettled(this.waitUntilTasks);
@@ -44,7 +54,7 @@ export class Tracer extends Span {
                 this.waitUntilSpan.finish();
             }
         }
-        this.sendEvents();
+        return this.sendEvents(null, env);
     }
 
     setError(error) {
