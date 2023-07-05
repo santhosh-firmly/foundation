@@ -26,7 +26,7 @@ export class Tracer extends Span {
         try {
             return env.events_backend.send(eventStringify);
         } catch (error) {
-            console.error('Failed sending events to the queue: ',error);
+            console.error('Failed sending events to the queue: ', error);
             throw error;
         }
     }
@@ -35,10 +35,7 @@ export class Tracer extends Span {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
-            await Promise.allSettled([
-                this.processEvents(env, events),
-                this.sendBatch(events, sampleRate)
-            ]);
+            await Promise.allSettled([this.processEvents(env, events), this.sendBatch(events, sampleRate)]);
         }
     }
 
@@ -57,7 +54,7 @@ export class Tracer extends Span {
                 this.waitUntilSpan.finish();
             }
         }
-        return this.sendEvents('', env);
+        return this.sendEvents(null, env);
     }
 
     setError(error) {
