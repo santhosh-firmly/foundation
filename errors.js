@@ -496,4 +496,10 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyAlertableError(
     error: 'ErrorServiceUnavailable',
     description: 'Service temporarily unavailable. Please try again later.',
 });
+
+export const ErrorNotExpectedForRoute = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 500,
+    error: 'ErrorNotExpectedForRoute',
+    description: 'This is an internal error. We use it when a route returned an error that was not expected for it.',
+});
 /* eslint-enable */
