@@ -102,7 +102,7 @@ function processRequest(route, handler, appVersion, appName) {
             });
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
-            // If it is not one of our  wrapped  exceptions, replace with the generic 500.
+            // If it is not one of our wrapped exceptions, replace with the generic 500.
             if (!e.isFirmlyError?.()) {
                 context.tracer?.setError?.(e);
 

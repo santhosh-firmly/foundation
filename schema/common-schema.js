@@ -256,6 +256,8 @@ export const ShoppingCart = object({
         thank_you_page: optional(uri()),
     }),
     payment_method_options: optional(array(PaymentMethodOptions)),
+    notice: optional(array(string())),
+    billing_info: optional(AddressInfo),
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
