@@ -7,6 +7,7 @@ import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { postAlertToTeams } from '../alerts/teams.js';
+import { isEmpty } from '../utils/dash.js';
 
 const logger = getLogger('Router');
 
@@ -65,7 +66,7 @@ function addLogTracer(context) {
 }
 
 function _isErrorExpectedForRoute(err, errorsList) {
-    if (!errorsList) {
+    if (isEmpty(errorsList)) {
         return true;
     }
 
