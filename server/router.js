@@ -70,13 +70,7 @@ function _isErrorExpectedForRoute(err, errorsList) {
         return true;
     }
 
-    for (const e of errorsList) {
-        if (e?.error === err.error) {
-            return true;
-        }
-    }
-
-    return false;
+    return errorsList.some((e) => e?.error === err.error);
 }
 
 function processRequest(route, handler, appVersion, appName) {
