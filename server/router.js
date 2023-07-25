@@ -1,12 +1,13 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
-import { ErrorRouteNotFound, ErrorUnexpected } from '../errors.js';
+import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
 import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { postAlertToTeams } from '../alerts/teams.js';
+import { isEmpty } from '../utils/dash.js';
 
 const logger = getLogger('Router');
 
@@ -64,6 +65,14 @@ function addLogTracer(context) {
     }
 }
 
+function _isErrorExpectedForRoute(err, errorsList) {
+    if (isEmpty(errorsList)) {
+        return true;
+    }
+
+    return errorsList.some((e) => e?.error === err.error);
+}
+
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
@@ -116,6 +125,16 @@ function processRequest(route, handler, appVersion, appName) {
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
+
+                // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
+                if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
+                    const errToTeams = ErrorNotExpectedForRoute.extend({
+                        description:
+                            `The error ${e.error} was not expected for this path: ${route.name}.` +
+                            `Please add it to expectedErrors and also to firmly documentation.`,
+                    });
+                    context.ctx.waitUntil(postAlertToTeams(context, request, errToTeams, route.name, appName, appVersion));
+                }
             }
 
             // context.res.body is always Firmly error at this point

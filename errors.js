@@ -65,12 +65,6 @@ export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Cart does not have any line item. Add an item at least and try again.',
 });
 
-export const ErrorStartCheckoutNeedsToBeCalled = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 412,
-    error: 'StartCheckoutNeedsToBeCalled',
-    description: 'startCheckout method needs to be called first.',
-});
-
 export const ErrorUnexpected = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
     error: 'Unexpected',
@@ -185,12 +179,6 @@ export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'API token is invalid.',
 });
 
-export const ErrorInventory = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 409,
-    error: 'InventoryError',
-    description: 'Inventory has changed. Quantity should not exceed new maximum quantity.',
-});
-
 export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'NotEnoughStockError',
@@ -213,12 +201,6 @@ export const ErrorInvalidDeviceIssuedJWT = /* @__PURE__ */ new FirmlyAlertableEr
     code: 401,
     error: 'InvalidDeviceIssuedJWT',
     description: 'Device issued JWT is invalid.  Either it has expired or the signature is incorrect.',
-});
-
-export const ErrorDatabase = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 500,
-    error: 'DatabaseError',
-    description: 'A data access error has ocurred.  If the error persists, please contact the admin.',
 });
 
 export const ErrorNotImplemented = /* @__PURE__ */ new FirmlyAlertableError({
@@ -261,30 +243,6 @@ export const ErrorMissingEmailAddressOnCheckout = /* @__PURE__ */ new FirmlyAler
     code: 412,
     error: 'MissingEmailAddressOnCheckout',
     description: 'Missing email address during checkout phase.',
-});
-
-export const ErrorCheckoutBeginFailed = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 500,
-    error: 'CheckoutBeginFailed',
-    description: 'Checkout begin failed.',
-});
-
-export const ErrorPlaceOrderFailed = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 500,
-    error: 'PlaceOrderFailed',
-    description: 'Place order failed.',
-});
-
-export const ErrorSetBillingInfoFailed = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 500,
-    error: 'SetBillingInfoFailed',
-    description: 'Set billing info failed.',
-});
-
-export const ErrorSubmitPaymentFailed = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 500,
-    error: 'SubmitPaymentFailed',
-    description: 'Submit payment failed.',
 });
 
 export const ErrorInvalidKey = /* @__PURE__ */ new FirmlyAlertableError({
@@ -446,19 +404,7 @@ export const ErrorCreditCardInvalidExpiryDate = /* @__PURE__ */ new FirmlyAlerta
 export const ErrorCreditCardInvalidSecurityCode = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidSecurityCode',
-    description: 'Credit card expiry Year is invalid',
-});
-
-export const ErrorCreditCardNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 422,
-    error: 'CreditCardNotSupported',
-    description: 'Credit card type not supported for this of transcation',
-});
-
-export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 404,
-    error: 'CreditCardNotFound',
-    description: 'Credit Card was not found using these parameters.',
+    description: 'Credit card security code is invalid',
 });
 
 export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyAlertableError({
@@ -495,5 +441,12 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyAlertableError(
     code: 503,
     error: 'ErrorServiceUnavailable',
     description: 'Service temporarily unavailable. Please try again later.',
+});
+
+// This error is used only internally, never it is returned to the user
+export const ErrorNotExpectedForRoute = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 500,
+    error: 'ErrorNotExpectedForRoute',
+    description: 'This is an internal error. We use it when a route returned an error that was not expected for it.',
 });
 /* eslint-enable */
