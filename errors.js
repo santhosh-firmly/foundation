@@ -404,7 +404,7 @@ export const ErrorCreditCardInvalidExpiryDate = /* @__PURE__ */ new FirmlyAlerta
 export const ErrorCreditCardInvalidSecurityCode = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInvalidSecurityCode',
-    description: 'Credit card expiry Year is invalid',
+    description: 'Credit card security code is invalid',
 });
 
 export const ErrorStartExpressCheckout = /* @__PURE__ */ new FirmlyAlertableError({
