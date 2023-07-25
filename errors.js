@@ -449,4 +449,10 @@ export const ErrorNotExpectedForRoute = /* @__PURE__ */ new FirmlyAlertableError
     error: 'ErrorNotExpectedForRoute',
     description: 'This is an internal error. We use it when a route returned an error that was not expected for it.',
 });
+
+export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'CreditCardNotFound',
+    description: 'Credit Card was not found using these parameters.',
+});
 /* eslint-enable */
