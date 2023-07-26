@@ -455,4 +455,7 @@ export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError(
     error: 'CreditCardNotFound',
     description: 'Credit Card was not found using these parameters.',
 });
+
+export const deviceAuthErrors = [ErrorMissingAuthHeader, ErrorInvalidJWTToken, ErrorInvalidToken];
+export const appAuthErrors = [ErrorForbidden, ErrorInvalidAPIToken];
 /* eslint-enable */
