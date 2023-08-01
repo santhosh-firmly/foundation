@@ -458,4 +458,23 @@ export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError(
 
 export const deviceAuthErrors = [ErrorMissingAuthHeader, ErrorInvalidJWTToken, ErrorInvalidToken];
 export const appAuthErrors = [ErrorForbidden, ErrorInvalidAPIToken];
+
+export const ErrorWalletProviderNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'WalletProviderNotFound',
+    description: `The wallet provider does not exist`,
+});
+
+export const ErrorInvalidOtp = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 401,
+    error: 'InvalidOtp',
+    description: 'The OTP is invalid.',
+});
+
+export const ErrorWalletNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'WalletNotFound',
+    description: 'This email or phone number does not have a wallet from this provider.',
+});
+
 /* eslint-enable */
