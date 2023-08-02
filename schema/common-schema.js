@@ -90,11 +90,11 @@ export const Amount = object({
 
 export const ImageObject = object({
     url: uri(),
-    alt: optional(string()),
-    width: optional(number()),
-    height: optional(number()),
-    modified_at: optional(isoDate()),
-    position: optional(integer()),
+    large: optional(uri()),
+    grande: optional(uri()),
+    medium: optional(uri()),
+    compact: optional(uri()),
+    small: optional(uri()),
 });
 
 export const VariantOptionValue = object({
