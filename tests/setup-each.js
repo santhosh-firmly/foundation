@@ -1,7 +1,7 @@
+import { webcrypto } from 'crypto';
 import nock from 'nock';
 import { Request, Response, Headers } from 'undici';
 import fetch from 'node-fetch';
-import { webcrypto } from 'crypto';
 
 // In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
 // it is needed to add the global fetch function.
