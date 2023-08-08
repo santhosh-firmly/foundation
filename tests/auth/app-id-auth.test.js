@@ -20,6 +20,7 @@ describe('Auth Strategy', () => {
                 get: jest.fn().mockReturnValue({
                     clientId: 'clientId',
                     subject: 'subject',
+                    disableOrderSaving: true,
                 }),
             };
             await appIdAuth(context);
@@ -28,6 +29,7 @@ describe('Auth Strategy', () => {
             expect(context.authInfo).toEqual({
                 appid: 'clientId',
                 sub: 'subject',
+                disableOrderSaving: true,
             });
         });
 
