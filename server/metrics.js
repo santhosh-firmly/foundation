@@ -1,4 +1,4 @@
-import { cloudFlareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
+import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
 export default function wrapRequest(serviceName, version, entryPoint) {
     // TODO: Generalize how the metrics will be collected and reported among platforms.
@@ -7,11 +7,12 @@ export default function wrapRequest(serviceName, version, entryPoint) {
         data: {
             version,
         },
-        redactRequestHeaders: ['authorization', 'cookie', 'set-cookie', 'x-firmly-authorization', 'x-firmly-key'],
+        redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+        redactResponseHeaders: ['set-cookie'],
         serviceName,
     };
 
-    const wrappedFetch = cloudFlareWorkerWrapper(config, entryPoint);
+    const wrappedFetch = cloudflareWorkerWrapper(config, entryPoint);
 
     return {
         fetch(request, env, ctx) {

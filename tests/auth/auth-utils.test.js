@@ -1,5 +1,6 @@
 import {
     assertClaims,
+    getAppIdHeader,
     getAuthorizationHeader,
     getAzureADIssuer,
     getBearerToken,
@@ -41,6 +42,32 @@ describe('Auth Utils', () => {
                 authorization: 'Invalid',
             };
             expect(getBearerToken(headers)).toBeNull();
+        });
+    });
+
+    describe('getAppIdHeader', () => {
+        it.concurrent('Should extract the contents of x-firmly-app-id', async () => {
+            const context = {
+                req: {
+                    headers: {
+                        'x-firmly-app-id': 'appId',
+                    },
+                },
+            };
+            expect(getAppIdHeader(context)).toEqual('appId');
+        });
+
+        it.concurrent('Should throw invalid token if no token can be found', async () => {
+            const context = {
+                req: {
+                    headers: {},
+                },
+            };
+            await expect(async () => getAppIdHeader(context)).rejects.toEqual({
+                code: 400,
+                description: 'x-firmly-app-id header is missing or invalid.',
+                error: 'ErrorMissingAppId',
+            });
         });
     });
 

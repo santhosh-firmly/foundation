@@ -14,7 +14,7 @@ export function getAppIdHeader(context) {
         const { headers } = context.req;
         const appId = headers['x-firmly-app-id'];
         if (!appId) {
-            throw ErrorMissingAuthHeader;
+            throw ErrorMissingAppId;
         }
         return appId;
     } catch (e) {

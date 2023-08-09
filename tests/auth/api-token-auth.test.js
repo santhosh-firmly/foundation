@@ -37,6 +37,39 @@ describe('Auth Strategy', () => {
             });
         });
 
+        it('Should correctly add the scopes to the authInfo object', async () => {
+            const apiToken = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImY1';
+
+            const mockAuthUtils = {
+                ...originalAuthUtils,
+                assertClaims: jest.fn(),
+                getAuthorizationHeader: jest.fn().mockReturnValue(apiToken),
+            };
+            jest.unstable_mockModule('../../auth/auth-utils.js', () => mockAuthUtils);
+
+            const apiTokenAuth = (await import('../../auth/api-token-auth.js')).default;
+
+            const context = createContextMock();
+            context.env.api_token = {
+                get: jest.fn().mockReturnValue({
+                    clientId: 'clientId',
+                    subject: 'subject',
+                    scope_import_merchant: true,
+                }),
+            };
+            await apiTokenAuth(context);
+            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledTimes(1);
+            expect(mockAuthUtils.getAuthorizationHeader).toHaveBeenCalledWith(context);
+            expect(context.env.api_token.get).toHaveBeenCalledTimes(1);
+            expect(context.env.api_token.get).toHaveBeenCalledWith(apiToken, { type: 'json' });
+            expect(context.authInfo).toEqual({
+                scopes: [],
+                appid: 'clientId',
+                sub: 'subject',
+                scopes: ['scope_import_merchant'],
+            });
+        });
+
         it('Should throw an eror if the key is not present in the KV', async () => {
             const apiToken = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImY1';
 

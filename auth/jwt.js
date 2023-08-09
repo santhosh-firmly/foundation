@@ -96,7 +96,7 @@ export async function verifyIdentityServiceToken(context, jwt, keys, opts) {
         if (!identityCacheKey) {
             logger.info('Retrieving key from identity service through binding');
             const getKeyRequest = new Request(context.env.ID_SERVICE_JWK_URI);
-            let response = await caches.default.match(getKeyRequest);
+            let response = await context.caches.default.match(getKeyRequest);
             if (!response) {
                 response = await context.env.identity.fetch(getKeyRequest);
             }

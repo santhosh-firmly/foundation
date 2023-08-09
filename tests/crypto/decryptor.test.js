@@ -101,7 +101,13 @@ describe('Decryption Manager', () => {
     describe('aesGcmDecryptEncapsulatedObject', () => {
         it('Should successfully destructure the object and call the decryption function', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const key = await crypto.subtle.importKey(
+                'raw',
+                new TextEncoder().encode('12345678901234567890123456789012'),
+                'AES-GCM',
+                true,
+                ['encrypt', 'decrypt'],
+            );
             const enc =
                 'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==';
 
@@ -129,7 +135,13 @@ describe('Decryption Manager', () => {
 
         it('Should return UnprocessableEntity in case of failure', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const key = await crypto.subtle.importKey(
+                'raw',
+                new TextEncoder().encode('12345678901234567890123456789012'),
+                'AES-GCM',
+                true,
+                ['encrypt', 'decrypt'],
+            );
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
             jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
@@ -159,7 +171,13 @@ describe('Decryption Manager', () => {
 
         it('Should return UnprocessableEntity in case of failure', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey('raw', '12345678901234567890123456789012', 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const key = await crypto.subtle.importKey(
+                'raw',
+                new TextEncoder().encode('12345678901234567890123456789012'),
+                'AES-GCM',
+                true,
+                ['encrypt', 'decrypt'],
+            );
 
             const getAESKeyMock = jest.fn().mockResolvedValue({ key });
             jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({

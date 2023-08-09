@@ -1,7 +1,7 @@
-import { jest } from '@jest/globals';
-import nock from 'nock';
 import { createContextMockWithFetch } from '../mocks/context.js';
 import { request, get, post, put, del, patch } from '../../clients/http-client.js';
+import { createFetchMock } from '../mocks/fetch.js';
+import { jest } from '@jest/globals';
 
 const successJsonResponse = { success: 'ok' };
 const errorJsonResponse = { success: 'not ok' };
@@ -13,7 +13,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(200, successJsonResponse);
+            createFetchMock().post('/').reply(200, successJsonResponse);
             const options = {
                 url: 'https://awesome.site/',
                 method: 'POST',
@@ -29,7 +29,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(200, successJsonResponse);
+            createFetchMock().post('/').reply(200, successJsonResponse);
             const options = {
                 url: 'https://awesome.site/',
                 method: 'POST',
@@ -43,7 +43,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(200, successJsonResponse);
+            createFetchMock().post('/').reply(200, successJsonResponse);
             const options = {
                 url: 'https://awesome.site/',
                 method: 'POST',
@@ -59,7 +59,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(200, htmlResponse);
+            createFetchMock().post('/').reply(200, htmlResponse);
             const options = {
                 url: 'https://awesome.site/',
                 method: 'POST',
@@ -83,7 +83,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse);
             const options = {
@@ -107,7 +107,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { badheaders: ['cookie'] })
+            createFetchMock('https://awesome.site', { badheaders: ['cookie'] })
                 .post('/')
                 .reply(200, htmlResponse);
             const options = {
@@ -131,7 +131,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world; Path=/; domain=awesome.site',
@@ -156,7 +156,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world; Path=/; domain=awesome.site',
@@ -182,7 +182,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            nock('https://awesome.site').post('/').reply(200, htmlResponse, {
+            createFetchMock().post('/').reply(200, htmlResponse, {
                 'set-cookie': 'hi=world;',
             });
             const options = {
@@ -204,7 +204,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .post('/', 'some body here')
                 .reply(302, null, { location: 'https://awesome.site/redirection' })
                 .get('/redirection', '')
@@ -218,7 +218,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .post('/', { some: 'body' })
                 .reply(302, null, { location: 'https://awesome.site/redirection' })
                 .get('/redirection', '')
@@ -232,7 +232,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .post('/', 'some=body')
                 .reply(302, null, { location: 'https://awesome.site/redirection' })
                 .get('/redirection', '')
@@ -246,7 +246,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .post('/', 'some body here')
                 .reply(308, null, { location: 'https://awesome.site/redirection' })
                 .post('/redirection', 'some body here')
@@ -260,7 +260,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .patch('/', { some: 'body' })
                 .reply(308, null, { location: 'https://awesome.site/redirection' })
                 .patch('/redirection', { some: 'body' })
@@ -274,7 +274,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
+            createFetchMock()
                 .delete('/', 'some=body')
                 .reply(307, null, { location: 'https://awesome.site/redirection' })
                 .delete('/redirection', 'some=body')
@@ -288,7 +288,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/', 'some=body').reply(302, successJsonResponse);
+            createFetchMock().post('/', 'some=body').reply(302, successJsonResponse);
 
             const result = await post(context, 'https://awesome.site/', { formData: { some: 'body' } });
             expect(result.json).toEqual(successJsonResponse);
@@ -301,7 +301,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').get('/').reply(200, successJsonResponse);
+            createFetchMock().get('/').reply(200, successJsonResponse);
 
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
@@ -311,7 +311,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').get('/').reply(400, errorJsonResponse);
+            createFetchMock().get('/').reply(400, errorJsonResponse);
 
             await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
                 error: errorJsonResponse,
@@ -323,15 +323,14 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site')
-                .get('/')
-                .reply(200, function () {
-                    expect(Object.keys(this.req.headers)).not.toContain('content-type');
-                    return successJsonResponse;
-                });
+
+            const response = new Response('{"result": 123}', { headers: { 'content-type': 'application/json' } });
+            context.fetch = jest.fn().mockResolvedValue(response);
 
             const result = await get(context, 'https://awesome.site/');
-            expect(result.json).toEqual(successJsonResponse);
+            expect(result.json).toEqual({ result: 123 });
+            expect(context.fetch).toHaveBeenCalledTimes(1);
+            expect(context.fetch.mock.calls[0][1].headers['Content-Type']).toBeUndefined();
             expect(result.statusCode).toEqual(200);
         });
     });
@@ -341,7 +340,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(200, successJsonResponse);
+            createFetchMock().post('/').reply(200, successJsonResponse);
 
             const result = await post(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
@@ -350,7 +349,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').post('/').reply(400, errorJsonResponse);
+            createFetchMock().post('/').reply(400, errorJsonResponse);
 
             await expect(post(context, 'https://awesome.site/')).rejects.toEqual({
                 error: errorJsonResponse,
@@ -365,7 +364,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').put('/').reply(200, successJsonResponse);
+            createFetchMock().put('/').reply(200, successJsonResponse);
 
             const result = await put(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
@@ -374,7 +373,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').put('/').reply(400, errorJsonResponse);
+            createFetchMock().put('/').reply(400, errorJsonResponse);
 
             await expect(put(context, 'https://awesome.site/')).rejects.toEqual({
                 error: errorJsonResponse,
@@ -389,7 +388,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').delete('/').reply(200, successJsonResponse);
+            createFetchMock().delete('/').reply(200, successJsonResponse);
 
             const result = await del(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
@@ -398,7 +397,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').delete('/').reply(400, errorJsonResponse);
+            createFetchMock().delete('/').reply(400, errorJsonResponse);
 
             await expect(del(context, 'https://awesome.site/')).rejects.toEqual({
                 error: errorJsonResponse,
@@ -413,7 +412,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').patch('/').reply(200, successJsonResponse);
+            createFetchMock().patch('/').reply(200, successJsonResponse);
 
             const result = await patch(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
@@ -423,7 +422,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            nock('https://awesome.site').patch('/').reply(400, errorJsonResponse);
+            createFetchMock().patch('/').reply(400, errorJsonResponse);
 
             await expect(patch(context, 'https://awesome.site/')).rejects.toEqual({
                 error: errorJsonResponse,

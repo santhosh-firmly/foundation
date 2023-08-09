@@ -392,4 +392,16 @@ describe('Dash', () => {
             },
         });
     });
+
+    it.concurrent('mergeDeep with circular dependency', async () => {
+        const source = {
+            a: {
+                b: 4,
+            },
+        };
+
+        const result = Dash.mergeDeep(source.a, source);
+        expect(result.a).toEqual(source.a);
+        expect(result.b).toEqual(source.a.b);
+    });
 });

@@ -135,7 +135,7 @@ export default {
     // setupFiles: [],
 
     // A list of paths to modules that run some code to configure or set up the testing framework before each test
-    setupFilesAfterEnv: ['jest-allure/dist/setup', './tests/setup-each.js'],
+    setupFilesAfterEnv: ['./tests/setup-each.js'],
 
     // The number of seconds after which a test is considered as slow and reported as such in the results.
     // slowTestThreshold: 5,
@@ -144,10 +144,12 @@ export default {
     // snapshotSerializers: [],
 
     // The test environment that will be used for testing
-    // testEnvironment: "miniflare",
+    testEnvironment: 'miniflare',
 
     // Options that will be passed to the testEnvironment
-    // testEnvironmentOptions: {},
+    testEnvironmentOptions: {
+        compatibilityDate: '2023-07-26',
+    },
 
     // Adds a location field to test results
     // testLocationInResults: false,
@@ -170,7 +172,7 @@ export default {
     // testResultsProcessor: undefined,
 
     // This option allows use of a custom test runner
-    testRunner: 'jest-jasmine2',
+    // testRunner: 'jest-jasmine2',
 
     // A map from regular expressions to paths to transformers
     transform: {},

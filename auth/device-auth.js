@@ -1,23 +1,20 @@
 import { verifyIdentityServiceToken } from './jwt.js';
 import { getAuthorizationHeader, assertClaims } from './auth-utils.js';
 import { ErrorInvalidToken } from '../errors.js';
+import { getCookieValue } from '../clients/cookie-manager.js';
 
 export const DEVICE_COOKIE_NAME = 'fsession';
 
-export function getCookieValue(context, cookieName = DEVICE_COOKIE_NAME) {
-    const cookie = context.request?.headers?.get?.('cookie');
-    const cookieValue = cookie?.match?.(new RegExp(`${cookieName}=([^;]+)`))?.[1];
-    if (cookieValue) {
-        return decodeURIComponent(cookieValue);
+export default async function deviceAuth(context) {
+    let jwt;
+    try {
+        jwt = getAuthorizationHeader(context);
+    } catch (ignored) {
+        /* empty */
     }
 
-    return null;
-}
-
-export default async function deviceAuth(context) {
-    let jwt = getCookieValue(context);
     if (!jwt) {
-        jwt = getAuthorizationHeader(context);
+        jwt = getCookieValue(context, DEVICE_COOKIE_NAME);
     }
 
     if (!/(^[\w-]*\.[\w-]*\.[\w-]*$)/.test(jwt)) {
