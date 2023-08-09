@@ -19,6 +19,7 @@ export default async function apiTokenAuth(context) {
     context.authInfo = {
         appid: tokenInfo.clientId,
         sub: tokenInfo.subject,
+        disableOrderSaving: tokenInfo.disableOrderSaving,
         scopes: Object.keys(tokenInfo).reduce((acc, item) => {
             if (item.startsWith('scope_') && tokenInfo[item] === true) {
                 acc.push(item);

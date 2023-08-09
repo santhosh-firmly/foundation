@@ -21,6 +21,7 @@ describe('Auth Strategy', () => {
                 get: jest.fn().mockReturnValue({
                     clientId: 'clientId',
                     subject: 'subject',
+                    disableOrderSaving: true,
                 }),
             };
             await apiTokenAuth(context);
@@ -32,6 +33,7 @@ describe('Auth Strategy', () => {
                 scopes: [],
                 appid: 'clientId',
                 sub: 'subject',
+                disableOrderSaving: true,
             });
         });
 

@@ -13,5 +13,9 @@ export default async function apiappIdAuth(context) {
         throw ErrorInvalidAppId;
     }
 
-    context.authInfo = { appid: appIdInfo.clientId, sub: appIdInfo.subject };
+    context.authInfo = {
+        appid: appIdInfo.clientId,
+        sub: appIdInfo.subject,
+        disableOrderSaving: appIdInfo.disableOrderSaving,
+    };
 }
