@@ -71,6 +71,7 @@ export async function createContext(request, env, ctx, appVersion) {
         request,
         tracer: request.tracer,
         fetch: request.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
+        caches: request.tracer?.caches ? request.tracer?.caches.bind(request.tracer) : globalThis.caches,
         req: {
             method: request.method,
             getBody: async () => parseRequestBody(request),

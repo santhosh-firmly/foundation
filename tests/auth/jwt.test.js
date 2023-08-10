@@ -44,6 +44,7 @@ const invalidPubKey = await importSPKI(
         'DvaPvYJjuXmTh5rpkxlykr3VXPLRifNT2ei0E9E/dwjtK2DfOHs76uTimKldf7Bi\n' +
         '2wIDAQAB\n' +
         '-----END PUBLIC KEY-----\n',
+    'RS256',
 );
 
 const expiredJwt =
@@ -241,7 +242,7 @@ describe('JWT Utils', () => {
                 waitUntil: jest.fn(),
             };
 
-            const cacheMatchSpy = jest.spyOn(global.caches.default, 'match');
+            const cacheMatchSpy = jest.spyOn(globalThis.caches.default, 'match');
             const jwkProviderMock = jest.fn();
             const joseMock = {
                 ...originaljose,
@@ -262,13 +263,15 @@ describe('JWT Utils', () => {
         it('should correctly retrieve the identity service key through service binding (Cached)', async () => {
             const context = createContextMock();
             context.env.identity = {
-                fetch: jest.fn(),
+                fetch: jest.fn().mockImplementation(() => {
+                    throw new Error('Should not have called identity');
+                }),
             };
             context.ctx = {
                 waitUntil: jest.fn(),
             };
 
-            const cacheMatchSpy = jest.spyOn(global.caches.default, 'match').mockReturnValue(new Response('{ "data": "keyDetails" }'));
+            const cacheMatchSpy = jest.spyOn(globalThis.caches.default, 'match').mockReturnValue(new Response('{ "data": "keyDetails" }'));
             const jwkProviderMock = jest.fn();
             const joseMock = {
                 ...originaljose,
@@ -296,7 +299,7 @@ describe('JWT Utils', () => {
             };
 
             const cacheMatchSpy = jest
-                .spyOn(global.caches.default, 'match')
+                .spyOn(globalThis.caches.default, 'match')
                 .mockImplementation(() => new Response('{ "data": "keyDetails" }'));
             const jwkProviderMock = jest.fn();
             const joseMock = {

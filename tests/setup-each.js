@@ -1,31 +1,19 @@
-import { webcrypto } from 'crypto';
-import nock from 'nock';
-import { Request, Response, Headers } from 'undici';
-import fetch from 'node-fetch';
+globalThis.mockedFetch = globalThis.mockedFetch || globalThis.fetch;
 
-// In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
-// it is needed to add the global fetch function.
-global.fetch = fetch;
-global.crypto = webcrypto;
-global.Headers = Headers;
-global.Request = Request;
-global.Response = Response;
-global.caches = {
-    default: {
-        match: async () => {},
-        put: async () => {},
-    },
-};
+// Get correctly set up `MockAgent`
+const mockAgent = globalThis.getMiniflareFetchMock();
 
 // Make sure there is no network used during the UTs.
 // UTs must be self contained
-nock.disableNetConnect();
+// Throw when no matching mocked request is found
+// (see https://undici.nodejs.org/#/docs/api/MockAgent?id=mockagentdisablenetconnect)
+mockAgent.disableNetConnect();
 
-afterEach(() => {
-    if (!nock.isDone()) {
-        nock.cleanAll();
-        throw new Error('Not all nock interceptors were used!');
+afterEach(async () => {
+    try {
+        mockAgent.assertNoPendingInterceptors();
+    } finally {
+        const clientsSymbol = Object.getOwnPropertySymbols(mockAgent).find((s) => s.description === 'clients');
+        mockAgent[clientsSymbol].clear();
     }
-
-    nock.cleanAll();
 });

@@ -26,6 +26,7 @@ export class Tracer extends Span {
         try {
             return env.events_backend.send(eventStringify);
         } catch (error) {
+            // eslint-disable-next-line no-console
             console.error('Failed sending events to the queue: ', error);
             throw error;
         }
@@ -105,7 +106,7 @@ export class Tracer extends Span {
                 // eslint-disable-next-line no-await-in-loop
                 await sleep(HONEY_RETRY_SLEEP_TIME * retryCount); // Linear backoff
             } else {
-                // eslint-disable-next-line no-await-in-loop
+                // eslint-disable-next-line no-await-in-loop,no-console
                 console.info('Events sent to honeycomb', response.status, await response.text());
             }
         } while (!response.ok && retryCount++ < HONEYCOMB_MAX_RETRY);

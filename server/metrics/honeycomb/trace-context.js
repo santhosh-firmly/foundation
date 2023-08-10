@@ -53,8 +53,8 @@ export class TraceContext {
     }
 
     static newTraceContext(request) {
-        const cfRay = request?.headers.get('cf-ray');
-        const traceParent = request?.headers.get('traceparent');
+        const cfRay = request?.headers?.get?.('cf-ray');
+        const traceParent = request?.headers?.get?.('traceparent');
         let parentInfo;
 
         if (traceParent) {
