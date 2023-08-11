@@ -3,7 +3,7 @@ import { getAuthorizationHeader, assertClaims } from './auth-utils.js';
 import { ErrorInvalidToken } from '../errors.js';
 import { getCookieValue } from '../clients/cookie-manager.js';
 
-export const DEVICE_COOKIE_NAME = 'fsession';
+export const DEVICE_COOKIE_NAME = 'fsession_v2';
 
 export default async function deviceAuth(context) {
     let jwt;
