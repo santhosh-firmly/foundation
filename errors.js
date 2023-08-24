@@ -233,6 +233,12 @@ export const ErrorDomainNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'This domain was not found in firmly servers.',
 });
 
+export const ErrorDynamoNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'DynamoNotFound',
+    description: 'The provided Dynamo was not found.',
+});
+
 export const ErrorInvalidShippingInfo = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidShippingInfo',
