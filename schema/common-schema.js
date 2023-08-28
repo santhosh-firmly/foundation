@@ -215,11 +215,15 @@ export const PaymentMethodOptions = object({
     billing_info: optional(AddressInfo),
 });
 
+export const otpEnum = enums(['email', 'phone']);
+
 export const SessionInfo = object({
     requires_login: boolean(),
     is_email_registered: boolean(),
     is_logged_in: boolean(),
     cookies: array(string()),
+    accepts_membership: optional(array(string())),
+    accepts_otp: optional(array(otpEnum)),
 });
 
 // This is the common schema shopping cart that we have
