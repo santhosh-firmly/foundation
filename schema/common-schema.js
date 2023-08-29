@@ -228,6 +228,7 @@ export const SessionInfo = object({
 
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
+    display_name: optional(string()),
     cart_status: optional(enums(['active', 'pending', 'submitted'])),
     platform_id: string(),
     shop_id: string(),
