@@ -483,4 +483,10 @@ export const ErrorWalletNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'This email or phone number does not have a wallet from this provider.',
 });
 
+export const ErrorInvalidOTPType = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'InvalidOTPType',
+    description: 'The OTP type provided is invalid.',
+});
+
 /* eslint-enable */
