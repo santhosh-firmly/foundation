@@ -226,6 +226,11 @@ export const SessionInfo = object({
     accepts_otp: optional(array(otpEnum)),
 });
 
+export const DiscountsBreakdown = object({
+    label: string(),
+    discount: Amount,
+})
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     display_name: optional(string()),
@@ -247,6 +252,7 @@ export const ShoppingCart = object({
     additional_shipping_methods: optional(array(ShippingMethod)),
     coupons: optional(array(string())),
     platform_order_number: optional(string()),
+    cart_discount_breakdown: optional(array(DiscountsBreakdown)),
     shipping_info: optional(ShippingInfo),
     shipping_info_options: optional(array(ShippingInfo)),
     validation_errors: optional(object()),
