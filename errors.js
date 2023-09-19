@@ -489,4 +489,10 @@ export const ErrorInvalidOTPType = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'The OTP type provided is either missing or invalid.',
 });
 
+export const ErrorUserNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'UserNotFound',
+    description: 'User not found',
+});
+
 /* eslint-enable */

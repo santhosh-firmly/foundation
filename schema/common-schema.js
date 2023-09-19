@@ -229,7 +229,7 @@ export const SessionInfo = object({
 export const DiscountsBreakdown = object({
     label: string(),
     discount: Amount,
-})
+});
 
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
