@@ -163,6 +163,8 @@ export const LineItem = object({
     quantity: integer(),
     parent_line_item_id: optional(uuid()),
     extended_attributes: optional(object()),
+    fixed_quantity: optional(boolean()),
+    recurring: optional(enums(['monthly', 'quaterly', 'yearly'])),
     price: Amount,
     msrp: Amount,
     line_price: Amount,
