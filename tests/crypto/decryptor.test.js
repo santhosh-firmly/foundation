@@ -99,6 +99,51 @@ describe('Decryption Manager', () => {
     });
 
     describe('aesGcmDecryptEncapsulatedObject', () => {
+        it('Should encrypt and decrypt a string with special characters', async () => {
+            const context = {};
+            const key = await crypto.subtle.importKey(
+                'raw',
+                new TextEncoder().encode('12345678901234567890123456789012'),
+                'AES-GCM',
+                true,
+                ['encrypt', 'decrypt'],
+            );
+
+            const getAESKeyMock = jest.fn().mockResolvedValue({ key, version: 'v1' });
+            jest.unstable_mockModule('../../crypto/key-manager.js', async () => ({
+                getPrivateKeyById: jest.fn(),
+                getAESKey: getAESKeyMock,
+                importRsaPrivateKey: jest.fn(),
+            }));
+
+            // jest.spyOn does not work on crypto functions when using Miniflare environment
+            const originalCrypto = globalThis.crypto;
+            const randomValuesMock = jest.fn().mockImplementation((inputArray) => inputArray.map((e) => 1));
+            globalThis.crypto = {
+                subtle: originalCrypto.subtle,
+                getRandomValues: randomValuesMock,
+            };
+
+            const encryptionManager = await import('../../crypto/encryptor.js');
+            const decryptionManager = await import('../../crypto/decryptor.js');
+
+            const encryptAndDecrypt = async (message) => {
+                const encrypted = await encryptionManager.aesGcmEncryptObject(context, {
+                    description: message,
+                });
+
+                const decrypted = await decryptionManager.aesGcmDecryptEncapsulatedObject(context, encrypted);
+                return decrypted.data.description;
+            };
+
+            let message = 'UPS 2nd Day Air®: 2 business days';
+            for (let i = 0; i < 10; i++) {
+                message = await encryptAndDecrypt(message);
+            }
+
+            expect(message).toEqual('UPS 2nd Day Air®: 2 business days');
+        });
+
         it('Should successfully destructure the object and call the decryption function', async () => {
             const context = {};
             const key = await crypto.subtle.importKey(

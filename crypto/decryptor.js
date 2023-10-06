@@ -43,7 +43,8 @@ export async function aesGcmDecryptObject(context, data, iv, authTag, keyName, k
     try {
         const { key } = await getAESKey(context, keyName, keyVersion);
         const decrypted = await _aesGcmDecInternal(data, key, iv, authTag);
-        const result = String.fromCharCode.apply(null, new Uint8Array(decrypted));
+        const decoder = new TextDecoder('utf-8');
+        const result = decoder.decode(new Uint8Array(decrypted));
         return parseObj ? JSON.parse(result) : result;
     } catch (e) {
         logger.error('aesGcmDecryptObject', { message: 'Unable to decrypt data', e });
