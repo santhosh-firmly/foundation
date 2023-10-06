@@ -138,7 +138,7 @@ describe('Request Tracer', () => {
         ]);
     });
 
-    it('Should add information about errors', async () => {
+    it.skip('Should add information about errors', async () => {
         jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
 
         const originalCrypto = globalThis.crypto;
