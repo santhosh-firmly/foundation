@@ -1,0 +1,22 @@
+name: Continuous Integration
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+
+permissions:
+    pull-requests: write # allows SonarQube to decorate PRs with analysis results
+    contents: read
+
+jobs:
+    ci:
+        name: 'CI'
+        uses: goyalu/.github/.github/workflows/ci.yml@main
+        with:
+            pull-request: ${{ github.event.number }}
+        secrets:
+            GH_TOKEN: ${{ secrets.GH_TOKEN }}
+            SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+            SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
