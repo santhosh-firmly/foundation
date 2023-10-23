@@ -1,16 +1,18 @@
-// Keep this statement at the global level to avoid multiple wrappers to affect the caches object.
-globalThis.originalCaches = globalThis.originalCaches ?? caches;
-globalThis.caches = {
-    default: new Proxy(
-        {}, {
-            get() {
-                throw new Error('Do not use the global caches object. Use the interace inside of the context');
-            },
-        },
-    ),
-};
-
 export function wrapCaches(tracer) {
+    // Keep this statement at the global level to avoid multiple wrappers to affect the caches object.
+    if (!globalThis.originalCaches) {
+        globalThis.originalCaches = globalThis.originalCaches ?? caches;
+        globalThis.caches = {
+            default: new Proxy(
+                {}, {
+                    get() {
+                        throw new Error('Do not use the global caches object. Use the interace inside of the context');
+                    },
+                },
+            ),
+        };
+    }
+
     // eslint-disable-next-line no-param-reassign
     tracer.caches = {
         default: {
