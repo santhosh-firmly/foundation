@@ -13,7 +13,7 @@
         "eslint": "eslint \"**/*\" --fix",
         "format-code": "npm run prettier && npm run eslint",
         "lint-staged": "lint-staged",
-        "test": "NODE_OPTIONS=\"--experimental-vm-modules --no-warnings=ExperimentalWarning\" jest --silent"
+        "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --no-warnings=ExperimentalWarning\" jest --silent"
     },
     "author": "",
     "license": "ISC",
@@ -26,6 +26,7 @@
     },
     "devDependencies": {
         "@jest/globals": "^29.3.1",
+        "cross-env": "^7.0.3",
         "eslint": "^8.23.0",
         "eslint-config-airbnb": "^19.0.4",
         "eslint-config-prettier": "^9.0.0",
