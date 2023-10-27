@@ -227,7 +227,7 @@ export const ErrorCartNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Cart was not found.',
 });
 
-export const ErrorDomainNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorDomainNotFound = /* @__PURE__ */ new FirmlyError({
     code: 404,
     error: 'DomainNotFound',
     description: 'This domain was not found in firmly servers.',
