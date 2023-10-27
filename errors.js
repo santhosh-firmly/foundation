@@ -335,7 +335,7 @@ export const ErrorProductNotImplemented = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Product not Implemented.',
 });
 
-export const ErrorInvalidJWTToken = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorInvalidJWTToken = /* @__PURE__ */ new FirmlyError({
     code: 401,
     error: 'InvalidJWTToken',
     description: 'The JWT token is invalid.',
