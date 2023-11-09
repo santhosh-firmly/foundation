@@ -4,6 +4,9 @@ import { getLogger } from '../utils/log.js';
 
 import { getAzureADIssuer } from './auth-utils.js';
 
+// Expose JWT functions through foundation
+export * from 'jose';
+
 export const DEFAULT_JWT_EXP = '1 hour';
 
 const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];

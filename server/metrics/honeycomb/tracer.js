@@ -24,7 +24,7 @@ export class Tracer extends Span {
     async processEvents(env, events) {
         const eventStringify = JSON.stringify({ events });
         try {
-            return env.events_backend.send(eventStringify);
+            return env.events_backend?.send?.(eventStringify);
         } catch (error) {
             // eslint-disable-next-line no-console
             console.error('Failed sending events to the queue: ', error);
