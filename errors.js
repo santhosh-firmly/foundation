@@ -495,4 +495,10 @@ export const ErrorUserNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'User not found',
 });
 
+export const ErrorInvalidEmail = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'ErrorInvalidEmail',
+    description: 'Email provided is invalid',
+});
+
 /* eslint-enable */
