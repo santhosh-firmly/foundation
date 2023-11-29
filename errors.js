@@ -245,6 +245,12 @@ export const ErrorInvalidShippingInfo = /* @__PURE__ */ new FirmlyAlertableError
     description: 'The shipping info provided is not valid.',
 });
 
+export const ErrorInvalidPhoneNumber = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidPhoneNumber',
+    description: 'The phone number provided is not valid.',
+});
+
 export const ErrorMissingEmailAddressOnCheckout = /* @__PURE__ */ new FirmlyAlertableError({
     code: 412,
     error: 'MissingEmailAddressOnCheckout',
