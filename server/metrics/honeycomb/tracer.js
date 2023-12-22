@@ -3,6 +3,9 @@ import sleep from '../../../utils/sleep.js';
 
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
+const sendBatchToQueue = false;
+let folder = 'unknown';
+const encoder = new TextEncoder();
 
 export class Tracer extends Span {
     sampleRate;
@@ -21,13 +24,19 @@ export class Tracer extends Span {
         return this.eventMeta.trace?.trace_id;
     }
 
-    async processEvents(env, events) {
-        const eventStringify = JSON.stringify({ events });
+    async processEvents(env, events, useQueue) {
+        let batchDestination;
         try {
-            return env.events_backend?.send?.(eventStringify);
+            if (useQueue) {
+                batchDestination = 'queue';
+                const eventStringify = JSON.stringify({ events });
+                return env.events_backend?.send?.(eventStringify);
+            }
+            batchDestination = 'r2';
+            return await this.sendEventsToR2(env, { events });
         } catch (error) {
             // eslint-disable-next-line no-console
-            console.error('Failed sending events to the queue: ', error);
+            console.error(`Failed sending events to the ${batchDestination}: `, error);
             throw error;
         }
     }
@@ -36,7 +45,7 @@ export class Tracer extends Span {
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
-            await Promise.allSettled([this.processEvents(env, events), this.sendBatch(events, sampleRate)]);
+            await Promise.allSettled([this.processEvents(env, events, sendBatchToQueue), this.sendBatch(events, sampleRate)]);
         }
     }
 
@@ -125,5 +134,63 @@ export class Tracer extends Span {
             return sampleRates[key] || 1;
         }
         return sampleRates.exception || 1;
+    }
+
+    setFolder(batch) {
+        if (batch?.events[0]?.service) {
+            const regexQueue = /(.*)-service/;
+            const service = batch.events[0]?.service.name.match(regexQueue)[1];
+            folder = `backend-events/${service}`;
+        } else if (batch?.events[0]?.app_name) {
+            folder = 'events';
+        } else {
+            throw new Error(`Unexpected queue name pattern`);
+        }
+        return folder;
+    }
+
+    async sendEventsToR2(env, batch) {
+        folder = this.setFolder(batch);
+        let drained = false;
+
+        const inputStream = new ReadableStream({
+            count: 0,
+            pull(controller) {
+                if (!drained) {
+                    controller.enqueue(encoder.encode(JSON.stringify(batch)));
+                    drained = true;
+                } else {
+                    controller.close();
+                }
+            },
+        });
+
+        let output = [];
+        const arrayCollector = new WritableStream({
+            output: [],
+            totalSize: 0,
+            write(value) {
+                this.output.push(value);
+                this.totalSize += value.byteLength;
+            },
+            close() {
+                const concatenated = new Uint8Array(this.totalSize);
+                let offset = 0;
+                for (const array of this.output) {
+                    concatenated.set(array, offset);
+                    offset += array.byteLength;
+                }
+
+                output = concatenated;
+                return true;
+            },
+        });
+
+        await inputStream.pipeThrough(new CompressionStream('gzip')).pipeTo(arrayCollector);
+
+        const logCreationTimestamp = new Date().toISOString();
+        const logCreationDay = logCreationTimestamp.split('T')[0];
+        await env.events_bucket.put(`${folder}/${logCreationDay}/${logCreationTimestamp}.log.gz`, output);
+        return new Response('Successfully wrote to R2');
     }
 }
