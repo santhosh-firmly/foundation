@@ -38,6 +38,7 @@ export const ShippingRates = array(
             currency: string(),
             value: number(),
         }),
+        estimated_delivery: optional(string()),
     }),
 );
 
