@@ -137,10 +137,28 @@ export class Tracer extends Span {
     }
 
     setFolder(batch) {
-        if (batch?.events[0]?.service) {
-            const regexQueue = /(.*)-service/;
-            const service = batch.events[0]?.service.name.match(regexQueue)[1];
-            folder = `backend-events/${service}`;
+        const service = batch?.events[0]?.service;
+        let serviceName;
+        if (service?.name) {
+            switch (service.name) {
+                case 'vault-messenger':
+                    serviceName = 'vault';
+                    break;
+                case 'domains-unbound-edge':
+                    serviceName = 'unbound';
+                    break;
+                case 'durable-objects':
+                    serviceName = 'durable';
+                    break;
+                case 'domains-edge':
+                    serviceName = 'domains';
+                    break;
+                default: {
+                    const regexQueue = /(.*)-service/;
+                    [, serviceName] = service.name.match(regexQueue);
+                }
+            }
+            folder = `backend-events/${serviceName}`;
         } else if (batch?.events[0]?.app_name) {
             folder = 'events';
         } else {
