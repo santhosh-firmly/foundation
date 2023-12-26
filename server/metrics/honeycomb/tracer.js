@@ -30,7 +30,7 @@ export class Tracer extends Span {
             if (useQueue) {
                 batchDestination = 'queue';
                 const eventStringify = JSON.stringify({ events });
-                return env.events_backend?.send?.(eventStringify);
+                return env?.events_backend?.send?.(eventStringify);
             }
             batchDestination = 'r2';
             return await this.sendEventsToR2(env, { events });
@@ -209,6 +209,6 @@ export class Tracer extends Span {
         const logCreationTimestamp = new Date().toISOString();
         const logCreationDay = logCreationTimestamp.split('T')[0];
         await env.events_bucket.put(`${folder}/${logCreationDay}/${logCreationTimestamp}.log.gz`, output);
-        return new Response('Successfully wrote to R2');
+        console.info('Events sent to R2');
     }
 }
