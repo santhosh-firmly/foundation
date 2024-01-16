@@ -17,6 +17,14 @@ import {
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
+export const optionalPhone = object({
+    phone: optional(nonempty(phoneNumber())),
+});
+
+export function addFieldIntoSchema(schema, field) {
+    return assign(schema, field);
+}
+
 export const Consents = array(
     object({
         id: string(),

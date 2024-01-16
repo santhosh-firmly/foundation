@@ -11,6 +11,8 @@ import { isEmpty } from '../utils/dash.js';
 
 const logger = getLogger('Router');
 
+// Schema can be a function, for when the API has some optional fields. In this case
+// this function that will be called will update the schema with the optional fields
 async function validateInput(context, schema) {
     if (schema) {
         const { req } = context;
@@ -24,7 +26,10 @@ async function validateInput(context, schema) {
             }
             if (schema.body) {
                 const body = await req.getBody();
-                req.body = validateSchema(schema.body, body || {}, 'InvalidInputBody');
+
+                const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
+
+                req.body = validateSchema(bodySchema, body || {}, 'InvalidInputBody');
             }
         }
     }
