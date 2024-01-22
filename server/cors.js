@@ -3,12 +3,18 @@ import { formatResponse } from '../platforms/cloudflare/router.js';
 const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type';
 const exposedHeaders = 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count';
 
+/**
+ * This variable stores information of CORS configuration per path. This way, different APIs with the same path
+ * will have their information merged together.
+ */
+const corsInfo = {};
+
 function processRequest(isAllowedFunc) {
     return (context, route) => {
         const allowed = isAllowedFunc(context.req);
         if (allowed && context.req.headers.origin) {
             context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
-            context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
+            context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[route.path].methods].join(', ');
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
             context.res.headers['Access-Control-Allow-Credentials'] = 'true';
             context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
@@ -21,6 +27,9 @@ function registerOptionsRequest(isAllowedFunc) {
     return (router, route) => {
         const paths = route.paths || [route.path];
         for (const path of paths) {
+            corsInfo[path] = corsInfo[path] || { methods: new Set() };
+            corsInfo[path].methods = new Set([...route.methods, ...corsInfo[path].methods]);
+
             router.options(path, (request) => {
                 const allowed = isAllowedFunc(request);
                 const context = {};
@@ -28,7 +37,7 @@ function registerOptionsRequest(isAllowedFunc) {
                     context.res = context.res || { headers: {} };
                     context.res.status = 204;
                     context.res.headers['Access-Control-Allow-Origin'] = request.headers.get('origin');
-                    context.res.headers['Access-Control-Allow-Methods'] = route.methods.join(', ');
+                    context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[path].methods].join(', ');
                     context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
                     context.res.headers['Access-Control-Allow-Credentials'] = 'true';
                     context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
