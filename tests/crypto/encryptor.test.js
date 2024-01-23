@@ -26,8 +26,6 @@ describe('Encryption Manager', () => {
             };
 
             try {
-                console.log('01');
-
                 const encryptionManager = await import('../../crypto/encryptor.js');
 
                 const result = await encryptionManager.aesGcmEncryptObject(context, {
