@@ -7,3 +7,7 @@ export function getCookieValue(context, cookieName) {
 
     return null;
 }
+
+export function extractCookieValue(cookie) {
+    return cookie?.split(/=([^;]+);?/s)?.[1];
+}
