@@ -1517,7 +1517,7 @@ describe('Router', () => {
             });
         });
 
-        it('Should merge multiple routes if needed', async () => {
+        it('Should merge multiple routes', async () => {
             const cloudflareRouterMock = {
                 ...originalCloudflareRouter,
                 formatResponse: jest.fn().mockReturnValue('Response'),
@@ -1578,6 +1578,62 @@ describe('Router', () => {
                     },
                 },
             });
+        });
+
+        it('Should merge multiple routes with multiple paths', async () => {
+            const formatResponseMock = jest.fn().mockReturnValue('Response');
+            const cloudflareRouterMock = {
+                ...originalCloudflareRouter,
+                formatResponse: formatResponseMock,
+            };
+            jest.unstable_mockModule('../../platforms/cloudflare/router.js', () => cloudflareRouterMock);
+            jest.unstable_mockModule('../../server/metrics.js', () => ({
+                default: jest.fn().mockImplementation((name, version, entry) => entry),
+            }));
+
+            const corsModule = await import('../../server/cors.js');
+            const { default: Router } = await import('../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = jest.fn();
+            router.registerRoutes([
+                {
+                    name: 'get-keys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowAllDomains(),
+                    paths: ['/api/v1/common/discovery/keys'],
+                    handler,
+                },
+                {
+                    name: 'put-keys',
+                    methods: ['PUT'],
+                    corsStrategy: corsModule.allowAllDomains(),
+                    paths: ['/api/v1/common/discovery/keys'],
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'PUT',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://origin.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBe('Response');
+            expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
+            expect(cloudflareRouterMock.formatResponse.mock.calls[0]?.[0]?.res).toBeTruthy();
+            expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.status).toEqual(204);
+            expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders).toEqual(
+                new Headers({
+                    'Access-Control-Allow-Headers':
+                        'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                    'Access-Control-Allow-Methods': 'PUT, GET',
+                    'Access-Control-Allow-Origin': 'https://origin.com',
+                    'Access-Control-Allow-Credentials': 'true',
+                    'Access-Control-Expose-Headers': 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+                    Vary: 'Origin, Accept-Encoding',
+                }),
+            );
         });
     });
 });
