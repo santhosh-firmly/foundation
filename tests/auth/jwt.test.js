@@ -1,4 +1,4 @@
-import { jest } from '@jest/globals';
+import { expect, jest } from '@jest/globals';
 import * as originaljose from 'jose';
 import { importSPKI } from 'jose';
 import { getClaims, sign, verify } from '../../auth/jwt.js';
@@ -61,9 +61,25 @@ describe('JWT Utils', () => {
         it.concurrent('should correctly sign the JWT using the provided private key', async () => {
             jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
             const context = createContextMock();
-            const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
+            const signedJwt = await sign(context, jwtPayload, 'keyName');
             const verifiedJwt = await verify(signedJwt, pubKey);
             expect(verifiedJwt).toEqual(jwtPayload);
+        });
+
+        it.concurrent('should correctly sign the JWT using partnerTokenExpiration as a expiration variable', async () => {
+            jest.useFakeTimers().setSystemTime(new Date('2023-01-01'));
+            const context = createContextMock({ authInfo: { partnerTokenExpiration: 2000 } });
+            const newJwtPayload = { ...jwtPayload };
+            delete newJwtPayload.exp;
+            const signedJwt = await sign(context, newJwtPayload, 'keyName');
+
+            // set the exp manually for validation
+            newJwtPayload.exp = newJwtPayload.iat + context.authInfo.partnerTokenExpiration;
+
+            const claims = getClaims(signedJwt);
+            expect(claims.exp - claims.iat).toBe(context.authInfo.partnerTokenExpiration);
+            const verifiedJwt = await verify(signedJwt, pubKey);
+            expect(verifiedJwt).toEqual(newJwtPayload);
         });
     });
 
@@ -88,7 +104,7 @@ describe('JWT Utils', () => {
 
         it.concurrent('should throw error if the audience does not match', async () => {
             const context = createContextMock();
-            const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
+            const signedJwt = await sign(context, jwtPayload, 'keyName');
             await expect(verify(signedJwt, pubKey, { audience: 'ad65fc44-3cd6-4210-b940-22a7a467c7f8' })).rejects.toEqual({
                 code: 401,
                 description: 'JWTClaimValidationFailed: unexpected "aud" claim value',
@@ -98,7 +114,7 @@ describe('JWT Utils', () => {
 
         it.concurrent('should throw error if the expected issuer does not match', async () => {
             const context = createContextMock();
-            const signedJwt = await sign(context, jwtPayload, '1 hour', 'keyName');
+            const signedJwt = await sign(context, jwtPayload, 'keyName');
             await expect(verify(signedJwt, pubKey, { issuer: 'invalid.issuer' })).rejects.toEqual({
                 code: 401,
                 description: 'JWTClaimValidationFailed: unexpected "iss" claim value',
