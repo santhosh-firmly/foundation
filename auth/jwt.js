@@ -7,7 +7,7 @@ import { getAzureADIssuer } from './auth-utils.js';
 // Expose JWT functions through foundation
 export * from 'jose';
 
-export const DEFAULT_JWT_EXP = '1 hour';
+export const DEFAULT_JWT_EXP = 3600;
 
 const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];
 
@@ -25,12 +25,8 @@ function _wrapError(e) {
     });
 }
 
-export async function sign(
-    context,
-    payload,
-    expirationTime = context.env.ID_SERVICE_JWT_EXP || DEFAULT_JWT_EXP,
-    keyName = 'IdentityServiceSigningKey',
-) {
+export async function sign(context, payload, keyName = 'IdentityServiceSigningKey') {
+    const exp = context.authInfo?.partnerTokenExpiration ?? DEFAULT_JWT_EXP;
     const alg = 'RS256';
     const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
@@ -38,7 +34,7 @@ export async function sign(
     return new SignJWT(payload)
         .setProtectedHeader({ alg, kid: version })
         .setIssuedAt()
-        .setExpirationTime(expirationTime.toString())
+        .setExpirationTime(`${exp.toString()} secs`)
         .sign(pk);
 }
 
