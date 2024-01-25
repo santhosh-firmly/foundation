@@ -13,8 +13,9 @@ function processRequest(isAllowedFunc) {
     return (context, route) => {
         const allowed = isAllowedFunc(context.req);
         if (allowed && context.req.headers.origin) {
+            const paths = route.paths || [route.path];
             context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
-            context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[route.path].methods].join(', ');
+            context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[paths[0]].methods].join(', ');
             context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
             context.res.headers['Access-Control-Allow-Credentials'] = 'true';
             context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
