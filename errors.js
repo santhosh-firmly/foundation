@@ -269,7 +269,7 @@ export const ErrorBadRequest = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Request Syntax is not correct.',
 });
 
-export const ErrorRouteNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorRouteNotFound = /* @__PURE__ */ new FirmlyError({
     code: 404,
     error: 'RouteNotFound',
     description: 'This route was not found in this server.',
@@ -495,7 +495,7 @@ export const ErrorInvalidOTPType = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'The OTP type provided is either missing or invalid.',
 });
 
-export const ErrorUserNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorUserNotFound = /* @__PURE__ */ new FirmlyError({
     code: 404,
     error: 'UserNotFound',
     description: 'User not found',
