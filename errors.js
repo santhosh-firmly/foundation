@@ -451,7 +451,7 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyAlertableError(
 
 export const ErrorStoreUnavailable = /* @__PURE__ */ new FirmlyAlertableError({
     code: 503,
-    error: 'ErrorStoreUnavailable',
+    error: 'StoreUnavailable',
     description: 'Store temporarily unavailable. Please try again later.',
 });
 
