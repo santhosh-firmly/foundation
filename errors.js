@@ -299,12 +299,6 @@ export const ErrorLoginFailed = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'An error happened during during login. Please, try to login again.',
 });
 
-export const ErrorTooManyRetries = /* @__PURE__ */ new FirmlyAlertableError({
-    code: 429,
-    error: 'TooManyRetries',
-    description: 'Given request is not available. Retry changing the parameters or try again later.',
-});
-
 export const ErrorCannotCreateCart = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'CannotCreateCart',
@@ -453,6 +447,12 @@ export const ErrorServiceUnavailable = /* @__PURE__ */ new FirmlyAlertableError(
     code: 503,
     error: 'ErrorServiceUnavailable',
     description: 'Service temporarily unavailable. Please try again later.',
+});
+
+export const ErrorStoreUnavailable = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 503,
+    error: 'StoreUnavailable',
+    description: 'Store temporarily unavailable. Please try again later.',
 });
 
 // This error is used only internally, never it is returned to the user
