@@ -52,6 +52,7 @@
         "/platforms",
         "/crypto",
         "/clients",
-        "/notices.js"
+        "/notices.js",
+        "/data-management"
     ]
 }
