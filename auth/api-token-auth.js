@@ -1,5 +1,6 @@
 import { ErrorInvalidAPIToken } from '../errors.js';
 import { getAuthorizationHeader } from './auth-utils.js';
+import { accessData } from '../data-management/data-accessor.js';
 
 export default async function apiTokenAuth(context) {
     const token = getAuthorizationHeader(context);
@@ -8,7 +9,7 @@ export default async function apiTokenAuth(context) {
         throw ErrorInvalidAPIToken;
     }
 
-    const tokenInfo = await context.env.api_token?.get?.(token, { type: 'json' });
+    const tokenInfo = await accessData(context, 'api_token', token);
     if (!tokenInfo) {
         throw ErrorInvalidAPIToken;
     }

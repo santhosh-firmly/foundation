@@ -1,5 +1,6 @@
 import { ErrorInvalidAppId } from '../errors.js';
 import { getAppIdHeader } from './auth-utils.js';
+import { accessData } from '../data-management/data-accessor.js';
 
 export default async function apiappIdAuth(context) {
     const appId = getAppIdHeader(context);
@@ -8,7 +9,7 @@ export default async function apiappIdAuth(context) {
         throw ErrorInvalidAppId;
     }
 
-    const appIdInfo = await context.env.app_identifiers?.get?.(appId, { type: 'json' });
+    const appIdInfo = await accessData(context, 'app_identifiers', appId);
     if (!appIdInfo) {
         throw ErrorInvalidAppId;
     }
