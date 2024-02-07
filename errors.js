@@ -468,8 +468,14 @@ export const ErrorCreditCardNotFound = /* @__PURE__ */ new FirmlyAlertableError(
     description: 'Credit Card was not found using these parameters.',
 });
 
-export const deviceAuthErrors = [ErrorMissingAuthHeader, ErrorInvalidJWTToken, ErrorInvalidToken];
-export const appAuthErrors = [ErrorForbidden, ErrorInvalidAPIToken];
+export const ErrorPartnerNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'PartnerNotFound',
+    description: `Partner could not be found`,
+});
+
+export const deviceAuthErrors = [ErrorMissingAuthHeader, ErrorInvalidJWTToken, ErrorInvalidToken, ErrorPartnerNotFound];
+export const appAuthErrors = [ErrorForbidden, ErrorInvalidAPIToken, ErrorPartnerNotFound];
 
 export const ErrorWalletProviderNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
