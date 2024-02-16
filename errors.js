@@ -455,6 +455,12 @@ export const ErrorStoreUnavailable = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Store temporarily unavailable. Please try again later.',
 });
 
+export const ErrorPleaseTryAgainLater = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 409,
+    error: 'PleaseTryAgainLater',
+    description: 'Please, try again later.',
+});
+
 // This error is used only internally, never it is returned to the user
 export const ErrorNotExpectedForRoute = /* @__PURE__ */ new FirmlyAlertableError({
     code: 500,
