@@ -1,3 +1,5 @@
+import { postAnalyticsEvent } from '../analytics.js';
+
 const redactHeaders = (from, toRedact = []) => {
     const to = {};
     for (const [key, value] of from.entries()) {
@@ -114,6 +116,8 @@ export class Span {
 
     finish() {
         this.eventMeta.duration_ms = Date.now() - this.eventMeta.timestamp;
+        const event = { ...this.data, ...this.eventMeta };
+        postAnalyticsEvent('trace-span', event);
     }
 
     async fetch(input, init) {
