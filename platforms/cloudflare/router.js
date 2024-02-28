@@ -54,7 +54,8 @@ export async function parseRequestBody(request) {
 function createRequestHeadersProxy(request) {
     if (request.headers) {
         return new Proxy(
-            {}, {
+            {},
+            {
                 get: (_, headerName) => request.headers.get(headerName),
             },
         );

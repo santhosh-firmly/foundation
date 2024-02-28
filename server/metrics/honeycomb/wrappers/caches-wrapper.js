@@ -4,7 +4,8 @@ export function wrapCaches(tracer) {
         globalThis.originalCaches = globalThis.originalCaches ?? caches;
         globalThis.caches = {
             default: new Proxy(
-                {}, {
+                {},
+                {
                     get() {
                         throw new Error('Do not use the global caches object. Use the interace inside of the context');
                     },

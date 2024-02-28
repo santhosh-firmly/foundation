@@ -66,7 +66,8 @@ export const AddressInfo = object({
 });
 
 export const ShippingInfo = assign(
-    AddressInfo, object({
+    AddressInfo,
+    object({
         first_name: nonempty(trimmed(string())),
         last_name: nonempty(trimmed(string())),
         phone: nonempty(phoneNumber()), // TODO: Use regex do validate the phone
@@ -195,7 +196,8 @@ export const ShippingMethod = object({
 export const ShippingMethodCollection = array(ShippingMethod);
 
 export const ShippingMethodLineItem = assign(
-    ShippingMethod, object({
+    ShippingMethod,
+    object({
         line_item_id: optional(LineItemId),
         applicable_line_items: optional(array(LineItemId)),
         platform_line_item_id: optional(PlatformLineItemId),

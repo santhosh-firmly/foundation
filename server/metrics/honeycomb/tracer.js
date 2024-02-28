@@ -168,6 +168,10 @@ export class Tracer extends Span {
     }
 
     async sendEventsToR2(env, batch) {
+        if (env?.FIRMLY_ENV === 'local') {
+            return;
+        }
+
         folder = this.setFolder(batch);
         let drained = false;
 

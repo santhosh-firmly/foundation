@@ -6,7 +6,9 @@ import { ksmEncrypt } from '../crypto/encryptor.js';
 async function selectAllFrom(tableName, env) {
     const result = spawnSync(
         // No risk of SQL Injection as no external data will be used
-        'wrangler', [`d1`, `execute`, `--json`, `--env=${env}`, `firmly-configs`, `--command="SELECT * from ${tableName}"`], {
+        'wrangler',
+        [`d1`, `execute`, `--json`, `--env=${env}`, `firmly-configs`, `--command="SELECT * from ${tableName}"`],
+        {
             stdio: 'pipe',
             shell: false,
         },

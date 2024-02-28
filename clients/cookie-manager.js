@@ -1,3 +1,5 @@
+export const BROWSER_WINDOW_COOKIE_NAME = 'fbwindow';
+
 export function getCookieValue(context, cookieName) {
     const cookie = context.request?.headers?.get?.('cookie');
     const cookieValue = cookie?.match?.(new RegExp(`${cookieName}=([^;]+)`))?.[1];
@@ -10,4 +12,36 @@ export function getCookieValue(context, cookieName) {
 
 export function extractCookieValue(cookie) {
     return cookie?.split(/=([^;]+);?/s)?.[1];
+}
+
+export function getCookieSLDomain(context) {
+    return `.${new URL(context.request.url).hostname.split('.').slice(-2).join('.')}`;
+}
+
+export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sameSite, httpOnly, secure } = {}) {
+    const cookieParts = [`${cookieName}=${encodeURIComponent(cookieValue)}`];
+
+    if (maxAge) {
+        cookieParts.push(`Max-Age=${maxAge}`);
+    }
+    if (domain) {
+        cookieParts.push(`Domain=${domain}`);
+    }
+    if (path) {
+        cookieParts.push(`Path=${path}`);
+    }
+    if (sameSite) {
+        if (sameSite !== 'Strict' && sameSite !== 'Lax' && sameSite !== 'None') {
+            throw new Error('Invalid SameSite value. valid values are (Strict, Lax, None)', sameSite);
+        }
+        cookieParts.push(`SameSite=${sameSite}`);
+    }
+    if (httpOnly) {
+        cookieParts.push(`httpOnly`);
+    }
+    if (secure) {
+        cookieParts.push(`Secure`);
+    }
+
+    return cookieParts.join('; ');
 }
