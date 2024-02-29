@@ -23,7 +23,9 @@ async function _aesGcmDecInternal(data, key, iv, authTag) {
             name: 'AES-GCM',
             iv,
             tagLength: authTag.byteLength * 8,
-        }, key, concat([data, authTag]),
+        },
+        key,
+        concat([data, authTag]),
     );
 }
 

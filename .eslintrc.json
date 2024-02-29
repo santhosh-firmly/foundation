@@ -35,7 +35,6 @@
             }
         ],
         "operator-linebreak": ["error", "after"],
-        "function-call-argument-newline": ["error", "never"],
         "no-plusplus": "off",
         "import/extensions": ["error", "always"],
         "no-throw-literal": "off",

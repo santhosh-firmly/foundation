@@ -10,7 +10,8 @@ export class CronTracer extends Tracer {
                 service: {
                     name: config.serviceName,
                 },
-            }, config,
+            },
+            config,
         );
 
         this.addData({

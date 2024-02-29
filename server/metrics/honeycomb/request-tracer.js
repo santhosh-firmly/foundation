@@ -10,7 +10,8 @@ export class RequestTracer extends Tracer {
                 service: {
                     name: config.serviceName,
                 },
-            }, config,
+            },
+            config,
         );
         this.addRequest(request);
     }

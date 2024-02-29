@@ -10,7 +10,9 @@ async function _aesGcmEncInternal(plain, key, iv) {
         {
             name: 'AES-GCM',
             iv,
-        }, key, plain,
+        },
+        key,
+        plain,
     );
 
     const authTagOffset = data.byteLength - 128 / 8;

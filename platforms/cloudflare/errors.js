@@ -8,7 +8,8 @@ export function methodNotAllowed() {
             code: 405,
             error: 'MethodNotAllowed',
             description: 'This method is not allowed for this resource.',
-        }), {
+        }),
+        {
             status: 405,
             headers: contentType,
         },
@@ -21,7 +22,8 @@ export function notFound() {
             code: 404,
             error: 'NotFound',
             description: 'This route was not found in this server.',
-        }), {
+        }),
+        {
             status: 404,
             headers: contentType,
         },
@@ -34,7 +36,8 @@ export function unexpected() {
             code: 500,
             error: 'InternalServerError',
             description: 'Internal server error.',
-        }), {
+        }),
+        {
             status: 500,
             headers: contentType,
         },
