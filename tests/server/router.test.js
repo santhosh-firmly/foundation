@@ -1024,9 +1024,9 @@ describe('Router', () => {
         expect(debugSpy).toHaveBeenCalledWith('debug');
         expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(errorSpy).toHaveBeenCalledWith('error');
-        expect(infoSpy).toHaveBeenCalledTimes(1);
+        expect(infoSpy).toHaveBeenCalledTimes(2);
         expect(infoSpy).toHaveBeenCalledWith('info');
-        expect(logMock).toHaveBeenCalledTimes(5);
+        expect(logMock).toHaveBeenCalledTimes(6);
         expect(logMock).toHaveBeenCalledWith(['log']);
         expect(logMock).toHaveBeenCalledWith(['warn']);
         expect(logMock).toHaveBeenCalledWith(['debug']);

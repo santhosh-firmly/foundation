@@ -8,6 +8,9 @@ import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { postAlertToTeams } from '../alerts/teams.js';
 import { isEmpty } from '../utils/dash.js';
+import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
+import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
+import { decodeJwt } from '../auth/jwt.js';
 
 const logger = getLogger('Router');
 
@@ -81,6 +84,43 @@ function _isErrorExpectedForRoute(err, errorsList) {
     return errorsList.some((e) => e?.error === err.error);
 }
 
+function generateTransactionalAnalytics(context) {
+    let jwtRelated = [];
+    if (context.authInfo?.deviceid) {
+        jwtRelated = [
+            `deviceid:ta:${context.authInfo.deviceid}`,
+            `appid:ta:${context.authInfo.appid}`,
+            `sub:ta:${context.authInfo.sub}`,
+            `iss:ta:${context.authInfo.iss}`,
+        ];
+    } else {
+        const existingAccessToken = getCookieValue(context, DEVICE_COOKIE_NAME);
+        if (existingAccessToken) {
+            const claims = decodeJwt(existingAccessToken);
+            jwtRelated = [`deviceid:ta:${claims.deviceid}`, `appid:ta:${claims.appid}`, `sub:ta:${claims.sub}`, `iss:ta:${claims.iss}`];
+        }
+    }
+
+    console.info(
+        `cf:ta:${JSON.stringify(context.request?.cf)}`,
+        `ua:ta:${context.request?.headers.get('user-agent')}`,
+        `x-real-ip:ta:${context.request?.headers.get('x-real-ip')}`,
+        `cf-connecting-ip:ta:${context.request?.headers.get('cf-connecting-ip')}`,
+        `x-forwarded-for:ta:${context.request?.headers.get('x-forwarded-for')}`,
+        ...jwtRelated,
+        `fbwindow:ta:${getCookieValue(context, BROWSER_WINDOW_COOKIE_NAME)}`,
+        'analytics',
+    );
+
+    if (context.request) {
+        const secHeaders = [...context.request.headers.keys()]
+            .filter((k) => k.startsWith('sec-'))
+            .map((k) => `${k}:ta:${context.request.headers.get(k)}`);
+
+        console.info(...secHeaders, 'analytics');
+    }
+}
+
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
@@ -103,6 +143,7 @@ function processRequest(route, handler, appVersion, appName) {
 
             // If there is an auth strategy, execute it before all other steps.
             await route?.auth?.(context);
+            generateTransactionalAnalytics(context);
             context.tracer?.addData?.({
                 device_id: context.authInfo?.deviceid,
                 partner: context.authInfo?.sub,
