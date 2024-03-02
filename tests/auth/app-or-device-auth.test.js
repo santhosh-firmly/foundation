@@ -1,6 +1,5 @@
 import { jest } from '@jest/globals';
 import * as originalAuthUtils from '../../auth/auth-utils.js';
-import * as originalJwt from '../../auth/jwt.js';
 import createContextMock from '../mocks/context.js';
 
 describe('Auth Strategy', () => {
@@ -53,10 +52,10 @@ describe('Auth Strategy', () => {
                 ...originalAuthUtils,
                 getAuthorizationHeader: jest.fn().mockReturnValue(jwt),
             };
+
             jest.unstable_mockModule('../../auth/app-auth.js', () => mockAppAuth);
             jest.unstable_mockModule('../../auth/device-auth.js', () => mockDeviceAuth);
             jest.unstable_mockModule('../../auth/auth-utils.js', () => mockAuthUtils);
-
             const appOrDeviceAuth = (await import('../../auth/app-or-device-auth.js')).default;
 
             const context = createContextMock();
@@ -80,6 +79,7 @@ describe('Auth Strategy', () => {
                 ...originalAuthUtils,
                 getAuthorizationHeader: jest.fn().mockReturnValue('imuunUummWji0I5tnGP+XBmKyJE7Tpmw'),
             };
+
             jest.unstable_mockModule('../../auth/app-auth.js', () => mockAppAuth);
             jest.unstable_mockModule('../../auth/device-auth.js', () => mockDeviceAuth);
             jest.unstable_mockModule('../../auth/auth-utils.js', () => mockAuthUtils);
