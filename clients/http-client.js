@@ -17,7 +17,7 @@ export function getCookiesFromFetchHeadersArray(headersArray) {
 }
 
 export function getCookiesFromFetchRequestToObject(headers) {
-    return getCookiesFromFetchHeadersArray(headers.getAll('set-cookie'));
+    return getCookiesFromFetchHeadersArray(headers.getAll ? headers.getAll('set-cookie') : headers.getSetCookie());
 }
 
 export function getCookiesStringFromObject(obj = {}) {
@@ -164,6 +164,10 @@ export async function request(
         body: await response.text(),
         statusCode: response.status,
     };
+}
+
+export async function head(context, url, config = {}) {
+    return request(context, { method: 'HEAD', url, ...config });
 }
 
 export async function post(context, url, config = {}) {

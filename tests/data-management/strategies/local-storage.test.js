@@ -1,12 +1,7 @@
 import { expect, jest } from '@jest/globals';
-import fs from 'fs';
 
 describe('LocalStorage Strategy', () => {
     describe('getData', () => {
-        afterEach(() => {
-            fs.writeFileSync('data-management/data.json', '{}');
-        });
-
         it('Should execute decrypt logic only once for the same encrypted entity', async () => {
             const ksmDecryptMock = jest.fn().mockResolvedValue({
                 1234: { subject: 'Test 1', scopeOnboardStore: true, clientId: 'dummy_uuid', env: 'dev', key: 'dummy_key' },
@@ -17,17 +12,13 @@ describe('LocalStorage Strategy', () => {
                 ksmDecrypt: ksmDecryptMock,
             }));
 
-            fs.writeFileSync(
-                'data-management/data.json',
-                JSON.stringify({
-                    api_token: {
-                        data: 'data',
-                        metadata: 'metadata',
-                    },
-                }),
-            );
-
-            const { default: strategy } = await import('../../../data-management/strategies/local-storage.js');
+            const { default: strategy, initializeLocalStorage } = await import('../../../data-management/strategies/local-storage.js');
+            initializeLocalStorage({
+                api_token: {
+                    data: 'data',
+                    metadata: 'metadata',
+                },
+            });
             const firstCallResult = await strategy.getData({}, 'api_token', '1234');
             const secondCallResult = await strategy.getData({}, 'api_token', '1234');
 
@@ -40,36 +31,28 @@ describe('LocalStorage Strategy', () => {
         });
 
         it('Should return undefined and fallback true when data does not exist', async () => {
-            fs.writeFileSync(
-                'data-management/data.json',
-                JSON.stringify({
-                    store: {
-                        'butter-skin.com': {
-                            store_id: 'butter-skin.com',
-                        },
+            const { default: strategy, initializeLocalStorage } = await import('../../../data-management/strategies/local-storage.js');
+            initializeLocalStorage({
+                store: {
+                    'butter-skin.com': {
+                        store_id: 'butter-skin.com',
                     },
-                }),
-            );
-
-            const { default: strategy } = await import('../../../data-management/strategies/local-storage.js');
+                },
+            });
             const result = await strategy.getData({}, 'store', 'invalid-store.com');
             expect(result.data).toBeFalsy();
             expect(result.fallback).toEqual(true);
         });
 
         it('Should get data from local storage when its available', async () => {
-            fs.writeFileSync(
-                'data-management/data.json',
-                JSON.stringify({
-                    store: {
-                        'butter-skin.com': {
-                            store_id: 'butter-skin.com',
-                        },
+            const { default: strategy, initializeLocalStorage } = await import('../../../data-management/strategies/local-storage.js');
+            initializeLocalStorage({
+                store: {
+                    'butter-skin.com': {
+                        store_id: 'butter-skin.com',
                     },
-                }),
-            );
-
-            const { default: strategy } = await import('../../../data-management/strategies/local-storage.js');
+                },
+            });
             const result = await strategy.getData({}, 'store', 'butter-skin.com');
             expect(result.data).toEqual({
                 store_id: 'butter-skin.com',
@@ -84,17 +67,13 @@ describe('LocalStorage Strategy', () => {
                 ksmDecrypt: ksmDecryptMock,
             }));
 
-            fs.writeFileSync(
-                'data-management/data.json',
-                JSON.stringify({
-                    api_token: {
-                        data: 'data',
-                        metadata: 'metadata',
-                    },
-                }),
-            );
-
-            const { default: strategy } = await import('../../../data-management/strategies/local-storage.js');
+            const { default: strategy, initializeLocalStorage } = await import('../../../data-management/strategies/local-storage.js');
+            initializeLocalStorage({
+                api_token: {
+                    data: 'data',
+                    metadata: 'metadata',
+                },
+            });
             const result = await strategy.getData({}, 'api_token', '1234');
             expect(result).toEqual({
                 fallback: true,

@@ -1,9 +1,13 @@
 import { ksmDecrypt } from '../../crypto/decryptor.js';
 import { getLogger } from '../../utils/log.js';
-import localStorage from '../data.json';
 import { maskIfEncrypted } from '../utils.js';
 
 const logger = getLogger('local-storage strategy');
+let localStorage = {};
+
+export function initializeLocalStorage(localStorageSource) {
+    localStorage = localStorageSource;
+}
 
 export default {
     getData: async (context, entity, key) => {

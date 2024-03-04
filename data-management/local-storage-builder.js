@@ -35,6 +35,6 @@ export async function buildLocalStorage(dataRequired, env, publicKey) {
         }
     }
 
-    writeFileSync('node_modules/foundation/data-management/data.json', JSON.stringify(localStorage));
+    writeFileSync('./data.json', JSON.stringify(localStorage));
     return localStorage;
 }
