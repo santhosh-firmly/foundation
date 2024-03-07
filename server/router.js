@@ -59,7 +59,7 @@ function wrapConsole(context, logFunc) {
     const original = console[logFunc];
     // save the original log function for logging without generating span logs
     globalThis.originalConsole = globalThis.originalConsole || {};
-    globalThis.originalConsole[logFunc] = console[logFunc];
+    globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc];
     return (...args) => {
         original(...args);
         context.tracer.log(args);
