@@ -31,7 +31,9 @@
         "max-len": [
             "error",
             {
-                "code": 152
+                "code": 152,
+                "ignorePattern": "^import",
+                "ignoreStrings": true
             }
         ],
         "operator-linebreak": ["error", "after"],
