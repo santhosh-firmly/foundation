@@ -7,14 +7,21 @@ async function selectAllFrom(tableName, env) {
     const result = spawnSync(
         // No risk of SQL Injection as no external data will be used
         'wrangler',
-        [`d1`, `execute`, `--json`, `--env=${env}`, `firmly-configs`, `--command="SELECT * from ${tableName}"`],
+        [`d1`, `execute`, `--json`, `--env=${env}`, `firmly-configs`, `--remote`, `--command="SELECT * from ${tableName}"`],
         {
             stdio: 'pipe',
             shell: false,
         },
     );
 
-    return JSON.parse(result.stdout)[0].results;
+    const output = JSON.parse(result.stdout);
+
+    if (output.error) {
+        console.error(output.error);
+        throw new Error(`Getting data from D1 failed for table ${tableName}`);
+    }
+
+    return output[0].results;
 }
 
 export async function buildLocalStorage(dataRequired, env, publicKey) {
