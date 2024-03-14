@@ -76,7 +76,7 @@ class Logger {
             });
         }
 
-        this.error(secondPart);
+        this.error(secondPart, errorThrown);
         throw errorToThrow;
     }
 }

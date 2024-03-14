@@ -1,14 +1,33 @@
-import { get } from './http-client.js';
+import { get, post } from './http-client.js';
 
 export async function gql(context, url, opts) {
     const queryParams = new URLSearchParams({
         operationName: opts.operationName,
-        variables: JSON.stringify(opts.variables),
-        extensions: JSON.stringify(opts.extensions),
     });
 
-    const response = await get(context, `${url}?${queryParams.toString()}`, {
+    if (opts.useGet) {
+        if (opts.variables) {
+            queryParams.set('variables', opts.variables);
+        }
+
+        if (opts.extensions) {
+            queryParams.set('extensions', opts.extensions);
+        }
+
+        const response = await get(context, `${url}?${queryParams.toString()}`, {
+            ...opts,
+        });
+
+        return response.json.data;
+    }
+
+    const response = await post(context, `${url}?${queryParams.toString()}`, {
         ...opts,
+        json: {
+            operationName: opts.operationName,
+            variables: opts.variables,
+            extensions: opts.extensions,
+        },
     });
 
     return response.json.data;
