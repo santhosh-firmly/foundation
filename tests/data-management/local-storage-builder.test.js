@@ -2,6 +2,27 @@ import { expect, jest } from '@jest/globals';
 
 describe('Build Local Storage', () => {
     describe('buildLocalStorage', () => {
+        it('Should throw Error if wrangler command fails', async () => {
+            const error = {
+                text: 'A request to the Cloudflare API (/accounts/edefa8570f305f587d4a564abd8bdc80/d1/database/f1e42435-758a-4abf-842d-2303131a96a1/query) failed.',
+                notes: [{ text: 'no such table: storesss [code: 7500]' }],
+                kind: 'error',
+                name: 'APIError',
+                code: 7500,
+            };
+
+            jest.unstable_mockModule('node:child_process', () => ({
+                spawnSync: jest.fn().mockReturnValue({
+                    stdout: JSON.stringify({ error }),
+                }),
+            }));
+
+            const { buildLocalStorage } = await import('../../data-management/local-storage-builder');
+            await expect(buildLocalStorage(['storesss'], 'dev')).rejects.toEqual(
+                new Error('Getting data from D1 failed for table storesss'),
+            );
+        });
+
         it('Should build the local storage file from D1 database', async () => {
             jest.unstable_mockModule('node:child_process', () => ({
                 spawnSync: jest.fn().mockReturnValue({
