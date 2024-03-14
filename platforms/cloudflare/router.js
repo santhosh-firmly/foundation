@@ -70,16 +70,18 @@ export async function createContext(request, env, ctx, appVersion) {
 
     return {
         request,
-        tracer: request.tracer,
-        fetch: request.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
-        caches: request.tracer?.caches ? request.tracer.caches : globalThis.caches,
-        req: {
-            method: request.method,
-            getBody: async () => parseRequestBody(request),
-            params: request.params || {},
-            query: request.query || {},
-            headers: createRequestHeadersProxy(request),
-        },
+        tracer: request?.tracer,
+        fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
+        caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
+        req: request ?
+            {
+                method: request.method,
+                getBody: async () => parseRequestBody(request),
+                params: request.params || {},
+                query: request.query || {},
+                headers: createRequestHeadersProxy(request),
+            } :
+            null,
         res: {
             rawHeaders,
             headers: new Proxy(rawHeaders, {
@@ -103,6 +105,7 @@ export async function createContext(request, env, ctx, appVersion) {
         env,
         ctx,
         appVersion,
+        storage: ctx.storage,
     };
 }
 
