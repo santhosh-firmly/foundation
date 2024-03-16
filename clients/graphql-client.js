@@ -7,11 +7,11 @@ export async function gql(context, url, opts) {
 
     if (opts.useGet) {
         if (opts.variables) {
-            queryParams.set('variables', opts.variables);
+            queryParams.set('variables', JSON.stringify(opts.variables));
         }
 
         if (opts.extensions) {
-            queryParams.set('extensions', opts.extensions);
+            queryParams.set('extensions', JSON.stringify(opts.extensions));
         }
 
         const response = await get(context, `${url}?${queryParams.toString()}`, {
