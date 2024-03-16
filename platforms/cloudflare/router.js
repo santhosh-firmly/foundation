@@ -68,6 +68,14 @@ export async function createContext(request, env, ctx, appVersion) {
     const globalFetch = (...args) => fetch(...args);
     const rawHeaders = new Headers();
 
+    // The params may be URLEncoded
+    if (request.params) {
+        request.params = Object.entries(request.params).reduce((acc, [key, value]) => {
+            acc[key] = decodeURIComponent(value);
+            return acc;
+        }, {});
+    }
+
     return {
         request,
         tracer: request?.tracer,

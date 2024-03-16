@@ -133,4 +133,17 @@ describe('createContext', () => {
         expect(context.fetch).toEqual(expect.any(Function));
         expect(util.format(context.fetch)).toEqual('[Function: bound tracerFetch]');
     });
+
+    it.concurrent('Should decode parameters in the URL', async () => {
+        const request = {
+            params: {
+                domain: 'www.merchant.com',
+                sku: 'Some%20Product%20With%20Spaces',
+            },
+        };
+        const context = await createContext(request, {}, {});
+
+        expect(context.request.params.domain).toEqual('www.merchant.com');
+        expect(context.request.params.sku).toEqual('Some Product With Spaces');
+    });
 });
