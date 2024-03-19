@@ -1,5 +1,5 @@
 /* eslint-disable no-console */
-import { ErrorNotMapped, ErrorUnexpected } from '../errors.js';
+import { ErrorNotMapped, ErrorUnexpected, FirmlyError } from '../errors.js';
 /**
  * Helper class that wraps all logs.
  * With this helper class, it is possible to format, enhance, transform or clean the logs in the future.
@@ -65,6 +65,11 @@ class Logger {
      * @param {string} message
      */
     unmappedError(context, methodName, message, errorThrown, errorToThrow = ErrorUnexpected) {
+        if (errorThrown instanceof FirmlyError) {
+            // If the error is already mapped to a Firmly Error, pass it along
+            throw errorThrown;
+        }
+
         const errorObj = errorThrown?.error ? errorThrown.error : errorThrown;
 
         const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
