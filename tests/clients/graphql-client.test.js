@@ -6,9 +6,7 @@ import { jest } from '@jest/globals';
 describe('graphql-client', () => {
     describe('when called with a GET request', () => {
         it('should call the remote endpoint', async () => {
-            const context = createContextMockWithFetch({
-                external_cart_id: 'external_cart_id',
-            });
+            const context = createContextMockWithFetch();
             const graphqlResult = { graphqlresult: 'somedata' };
             createFetchMock()
                 .get(
@@ -34,12 +32,10 @@ describe('graphql-client', () => {
 
     describe('when called with a POST request', () => {
         it('should call the remote endpoint', async () => {
-            const context = createContextMockWithFetch({
-                external_cart_id: 'external_cart_id',
-            });
+            const context = createContextMockWithFetch();
             const graphqlResult = { graphqlresult: 'somedata' };
             createFetchMock()
-                .post('/graphql?operationName=TESTING', {
+                .post('/graphql', {
                     operationName: 'TESTING',
                     variables: {
                         var1: 'value1',
@@ -61,6 +57,61 @@ describe('graphql-client', () => {
                         var2: 'value2',
                     },
                 },
+            });
+
+            expect(result).toEqual(graphqlResult);
+        });
+
+        it('should add operationName to the query params if needed', async () => {
+            const context = createContextMockWithFetch();
+            const graphqlResult = { graphqlresult: 'somedata' };
+            createFetchMock()
+                .post('/graphql?operationName=TESTING', {
+                    operationName: 'TESTING',
+                    variables: {
+                        var1: 'value1',
+                    },
+                    extensions: {
+                        extension1: {
+                            var2: 'value2',
+                        },
+                    },
+                })
+                .reply(200, { data: graphqlResult });
+            const result = await gql(context, 'https://awesome.site/graphql', {
+                addQueryParam: true,
+                operationName: 'TESTING',
+                variables: {
+                    var1: 'value1',
+                },
+                extensions: {
+                    extension1: {
+                        var2: 'value2',
+                    },
+                },
+            });
+
+            expect(result).toEqual(graphqlResult);
+        });
+
+        it('should add query when applicable', async () => {
+            const context = createContextMockWithFetch();
+            const graphqlResult = { graphqlresult: 'somedata' };
+            createFetchMock()
+                .post('/graphql', {
+                    operationName: 'TESTING',
+                    variables: {
+                        var1: 'value1',
+                    },
+                    query: 'query testing() {}',
+                })
+                .reply(200, { data: graphqlResult });
+            const result = await gql(context, 'https://awesome.site/graphql', {
+                operationName: 'TESTING',
+                variables: {
+                    var1: 'value1',
+                },
+                query: 'query testing() {}',
             });
 
             expect(result).toEqual(graphqlResult);

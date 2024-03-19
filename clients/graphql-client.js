@@ -1,9 +1,21 @@
 import { get, post } from './http-client.js';
 
+function getQueryParam(queryParams) {
+    if (queryParams) {
+        return `?${queryParams.toString()}`;
+    }
+
+    return '';
+}
+
 export async function gql(context, url, opts) {
-    const queryParams = new URLSearchParams({
-        operationName: opts.operationName,
-    });
+    let queryParams;
+
+    if (opts.useGet || opts.addQueryParam) {
+        queryParams = new URLSearchParams({
+            operationName: opts.operationName,
+        });
+    }
 
     if (opts.useGet) {
         if (opts.variables) {
@@ -21,12 +33,13 @@ export async function gql(context, url, opts) {
         return response.json.data;
     }
 
-    const response = await post(context, `${url}?${queryParams.toString()}`, {
+    const response = await post(context, `${url}${getQueryParam(queryParams)}`, {
         ...opts,
         json: {
             operationName: opts.operationName,
             variables: opts.variables,
             extensions: opts.extensions,
+            query: opts.query,
         },
     });
 
