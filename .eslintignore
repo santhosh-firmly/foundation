@@ -3,6 +3,7 @@
 *.json
 *.md
 *.sql
+*.properties
 coverage/
 dist/
 allure*
