@@ -8,7 +8,7 @@ export async function tryConsume(stream) {
         // eslint-disable-next-line no-await-in-loop
         while (!(await reader.read()).done);
     } catch (e) {
-        logger.error('Error consuming stream', e);
+        logger.error('Error consuming stream', JSON.stringify(e, Object.getOwnPropertyNames(e)));
     } finally {
         await reader.releaseLock();
     }

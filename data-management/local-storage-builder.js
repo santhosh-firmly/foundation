@@ -17,6 +17,8 @@ async function selectAllFrom(tableName, env) {
     const output = JSON.parse(result.stdout);
 
     if (output.error) {
+        // This line executes in the local command line, hence, console is allowed
+        // eslint-disable-next-line no-console
         console.error(output.error);
         throw new Error(`Getting data from D1 failed for table ${tableName}`);
     }

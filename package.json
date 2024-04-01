@@ -19,7 +19,7 @@
     "license": "ISC",
     "dependencies": {
         "html-entities": "^2.4.0",
-        "itty-router": "^4.0.6",
+        "itty-router": "^5.0.4",
         "jest-environment-miniflare": "^2.14.0",
         "jose": "^5.0.1",
         "superstruct": "^1.0.3"
