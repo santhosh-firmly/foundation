@@ -203,7 +203,7 @@ export default class Router {
         this.appVersion = appVersion;
 
         this.handler = wrapRequest(this.appName, this.appVersion, {
-            fetch: async (request, env, ctx) => this.router.handle(request, env, ctx),
+            fetch: async (request, env, ctx) => this.router.fetch(request, env, ctx),
         });
     }
 

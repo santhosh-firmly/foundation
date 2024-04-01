@@ -44,12 +44,14 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
 export async function getNewestPublicKey(context, name, format = 'JWK') {
     const publicKeys = Object.keys(context.env)
         .filter((k) => k.startsWith(`${name}_`))
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .reverse();
 
     if (publicKeys.length > 0) {
-        const keyInfo = JSON.parse(context.env[publicKeys[0]]);
-        return keyInfo[format];
+        const newestKeyId = publicKeys[0];
+        const [, , newestKeyVersion] = newestKeyId.split('_');
+        const keyInfo = JSON.parse(context.env[newestKeyId]);
+        return { data: keyInfo[format], id: newestKeyVersion };
     }
 
     return null;
