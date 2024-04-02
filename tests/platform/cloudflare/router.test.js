@@ -146,4 +146,8 @@ describe('createContext', () => {
         expect(context.request.params.domain).toEqual('www.merchant.com');
         expect(context.request.params.sku).toEqual('Some Product With Spaces');
     });
+
+    it.concurrent('Should succeed with no request object', async () => {
+        const context = await createContext(null, {}, {});
+    });
 });

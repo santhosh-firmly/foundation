@@ -69,7 +69,7 @@ export async function createContext(request, env, ctx, appVersion) {
     const rawHeaders = new Headers();
 
     // The params may be URLEncoded
-    if (request.params) {
+    if (request?.params) {
         request.params = Object.entries(request.params).reduce((acc, [key, value]) => {
             acc[key] = decodeURIComponent(value);
             return acc;
