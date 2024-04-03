@@ -30,6 +30,7 @@ export default {
         'platforms/**',
         'utils/**',
         'crypto/**',
+        'managers/**',
     ],
 
     // The directory where Jest should output its coverage files

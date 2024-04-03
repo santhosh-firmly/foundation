@@ -1,7 +1,7 @@
 import { createContextMockWithFetch } from '../mocks/context.js';
 import { request, get, post, put, del, patch } from '../../clients/http-client.js';
 import { createFetchMock } from '../mocks/fetch.js';
-import { jest } from '@jest/globals';
+import { expect, jest } from '@jest/globals';
 
 const successJsonResponse = { success: 'ok' };
 const errorJsonResponse = { success: 'not ok' };
@@ -83,7 +83,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
                 .post('/')
                 .reply(200, htmlResponse);
             const options = {
@@ -131,7 +131,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world; Path=/; domain=awesome.site',
@@ -147,7 +147,7 @@ describe('http-client', () => {
             const sessionState = await context.getSessionState();
             expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual('world; Path=/; domain=awesome.site');
         });
-        it('should retrieve and forward cookies from request and save if redirectCookiesTo was used', async () => {
+        it('should warn if set-cookie header comes with a different domain', async () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
                 cookieJar: {
@@ -156,10 +156,10 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
                 .post('/')
                 .reply(200, htmlResponse, {
-                    'set-cookie': 'hi=world; Path=/; domain=awesome.site',
+                    'set-cookie': 'anycookie=anyvalue; Path=/; domain=google.com',
                 });
             const options = {
                 url: 'https://awesome.site/',
@@ -167,11 +167,23 @@ describe('http-client', () => {
                 json: {
                     hello: 'world',
                 },
-                redirectCookiesTo: 'regular.site',
             };
-            await request(context, options);
+
+            const warnLoggerMock = jest.fn();
+            const loggerMock = {
+                getLogger: jest.fn().mockReturnValue({
+                    warn: warnLoggerMock,
+                }),
+            };
+
+            jest.unstable_mockModule('../../utils/log.js', () => loggerMock);
+
+            const httpClient = await import('../../clients/http-client.js');
+            await httpClient.request(context, options);
             const sessionState = await context.getSessionState();
-            expect(sessionState.get('cookieJar')['regular.site'].hi).toEqual('world; Path=/; domain=awesome.site');
+
+            expect(warnLoggerMock).toBeCalledWith('awesome.site cannot write cookies to google.com jar');
+            expect(sessionState.get('cookieJar')['google.com']).toBeFalsy();
         });
         it('should not retrieve cookies from request if passing noCookieJar as true', async () => {
             const context = createContextMockWithFetch({
@@ -196,6 +208,44 @@ describe('http-client', () => {
             await request(context, options);
             const sessionState = await context.getSessionState();
             expect(sessionState.get('cookieJar')['awesome.site'].hi).toEqual(undefined);
+        });
+        it('Should get cookies from all subdomains before sending the request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+                cookieJar: {
+                    'api.awesome.site': {
+                        hello_api: 'world_api; domain=api.awesome.site',
+                    },
+                    'awesome.site': {
+                        hello: 'world',
+                    },
+                },
+            });
+
+            createFetchMock('https://api.awesome.site', { reqheaders: { cookie: 'hello_api=world_api;hello=world;' } })
+                .post('/')
+                .reply(200, htmlResponse, {
+                    'set-cookie': 'hi_api=world_api; domain=api.awesome.site',
+                });
+
+            const options = {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+            };
+            await request(context, options);
+
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')['api.awesome.site']).toEqual({
+                hello_api: 'world_api; domain=api.awesome.site',
+                hi_api: 'world_api; domain=api.awesome.site',
+            });
+
+            expect(sessionState.get('cookieJar')['awesome.site']).toEqual({
+                hello: 'world',
+            });
         });
     });
 
