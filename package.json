@@ -53,6 +53,7 @@
         "/crypto",
         "/clients",
         "/notices.js",
-        "/data-management"
+        "/data-management",
+        "/managers"
     ]
 }
