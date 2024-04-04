@@ -43,5 +43,9 @@ export async function gql(context, url, opts) {
         },
     });
 
+    if (response.json.errors || response.json.error) {
+        throw response.json.errors || response.json.error;
+    }
+
     return response.json.data;
 }
