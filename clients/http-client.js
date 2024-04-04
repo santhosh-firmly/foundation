@@ -1,37 +1,6 @@
 /* eslint-disable no-param-reassign */
 import { userAgent } from '../constants.js';
-
-const hostnameRegExp = /^(?:https?:\/\/)?(?:[^@/\n]+@)?(?:www\.)?([^:/\n]+)/;
-
-export function getDomain(url) {
-    return url.match(hostnameRegExp)[1];
-}
-
-export function getCookiesFromFetchHeadersArray(headersArray) {
-    const obj = {};
-    headersArray.forEach((x) => {
-        const [key, ...value] = x.split('=');
-        obj[`${key}`] = value.join('=');
-    });
-    return obj;
-}
-
-export function getCookiesFromFetchRequestToObject(headers) {
-    return getCookiesFromFetchHeadersArray(headers.getAll ? headers.getAll('set-cookie') : headers.getSetCookie());
-}
-
-export function getCookiesStringFromObject(obj = {}) {
-    return Object.entries(obj)
-        .map(([key, value]) => `${key}=${value.split(';')[0]}`)
-        .join('; ');
-}
-
-function updateCookies(currentJar, response) {
-    return {
-        ...currentJar,
-        ...getCookiesFromFetchRequestToObject(response.headers),
-    };
-}
+import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
 
 export async function request(
     context,
@@ -46,7 +15,6 @@ export async function request(
         proxyThrough,
         noCookieJar = false,
         noUserAgent = false,
-        redirectCookiesTo,
         followRedirect = true,
         processResponse = true,
         updateCookieJar = true,
@@ -65,11 +33,10 @@ export async function request(
         } :
         { ...headers };
 
-    const cookieDomain = getDomain(url);
     if (!noCookieJar) {
-        const jar = (await context.getSessionState()).get('cookieJar') || {};
-        finalHeaders.cookie = getCookiesStringFromObject(jar[cookieDomain]);
+        finalHeaders.cookie = await buildCookieHeader(context, url);
     }
+
     let finalBody;
     if (json) {
         finalBody = JSON.stringify(json);
@@ -104,11 +71,7 @@ export async function request(
     });
 
     if (!noCookieJar && updateCookieJar) {
-        const sessionState = await context.getSessionState();
-        const jar = sessionState.get('cookieJar') || {};
-        const destCookieDomain = redirectCookiesTo || cookieDomain;
-        jar[destCookieDomain] = updateCookies(jar[destCookieDomain], response);
-        sessionState.set('cookieJar', jar);
+        await updateJar(context, response, url);
     }
 
     if (followRedirect && response.status >= 300 && response.status < 400) {
@@ -126,7 +89,6 @@ export async function request(
                 proxyThrough,
                 noCookieJar,
                 noUserAgent,
-                redirectCookiesTo,
                 processResponse,
                 updateCookieJar,
                 redirectCount: redirectCount + 1,
