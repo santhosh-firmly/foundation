@@ -117,4 +117,37 @@ describe('graphql-client', () => {
             expect(result).toEqual(graphqlResult);
         });
     });
+
+    describe('when responds with error', () => {
+        it('should throw and exception', async () => {
+            const context = createContextMockWithFetch();
+            createFetchMock()
+                .post('/graphql', {
+                    operationName: 'TESTING',
+                    variables: {
+                        var1: 'value1',
+                    },
+                    query: 'query testing() {}',
+                })
+                .reply(200, {
+                    error: {
+                        message: 'Error happened',
+                        code: '123',
+                    },
+                });
+
+            await expect(
+                gql(context, 'https://awesome.site/graphql', {
+                    operationName: 'TESTING',
+                    variables: {
+                        var1: 'value1',
+                    },
+                    query: 'query testing() {}',
+                }),
+            ).rejects.toEqual({
+                code: '123',
+                message: 'Error happened',
+            });
+        });
+    });
 });

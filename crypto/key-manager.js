@@ -7,7 +7,7 @@ const logger = getLogger('KeyManager');
 export async function getAESKey(context, name = 'InternalCommsKey', version = 'current') {
     const AesEncKeys = Object.keys(context.env)
         .filter((k) => k.startsWith(`${name}_`))
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .reverse();
     let aesKey = null;
 
@@ -60,7 +60,7 @@ export async function getNewestPublicKey(context, name, format = 'JWK') {
 export async function importRsaPrivateKey(context, name, version = 'current') {
     const privateKeys = Object.keys(context.env)
         .filter((k) => k.startsWith(`${name}_`))
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .reverse();
     let privateKey = null;
 
