@@ -1,0 +1,62 @@
+import { expect, jest } from '@jest/globals';
+import { tryConsume } from '../../utils/stream.js';
+import { htmlGetContent, htmlGetAttribute } from '../../clients/html-client.js';
+
+const htmlResponse = "<html><head><script>I'm inside of a script tag</script></head></html>";
+const htmlEncodedResponse =
+    "<html><head><script>I'm inside of a script tag and I have encoded things like &amp; and &#36;</script></head></html>";
+const htmlResponseWithAttribute = '<html><body><div data-test="I\'m an attribute"></div></body></html>';
+const htmlResponseWithEncodedAttribute =
+    '<html><body><div data-test="I\'m an attribute with special chars like &lt; and &#39;"></div></body></html>';
+
+describe('html-client', () => {
+    describe('htmlGetAttribute', () => {
+        it('should extract the content of an HTML tag', async () => {
+            const callbackFunction = jest.fn();
+
+            await tryConsume(
+                new HTMLRewriter()
+                    .on('div[data-test]', htmlGetAttribute('data-test', callbackFunction))
+                    .transform(new Response(htmlResponseWithAttribute)).body,
+            );
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith("I'm an attribute");
+        });
+
+        it('should decode HTML encoded strings', async () => {
+            const callbackFunction = jest.fn();
+
+            await tryConsume(
+                new HTMLRewriter()
+                    .on('div[data-test]', htmlGetAttribute('data-test', callbackFunction))
+                    .transform(new Response(htmlResponseWithEncodedAttribute)).body,
+            );
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith("I'm an attribute with special chars like < and '");
+        });
+    });
+
+    describe('htmlGetContent', () => {
+        it('should extract the content of an HTML tag', async () => {
+            const callbackFunction = jest.fn();
+
+            await tryConsume(new HTMLRewriter().on('script', htmlGetContent(callbackFunction)).transform(new Response(htmlResponse)).body);
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith("I'm inside of a script tag");
+        });
+
+        it('should decode HTML encoded strings', async () => {
+            const callbackFunction = jest.fn();
+
+            await tryConsume(
+                new HTMLRewriter().on('script', htmlGetContent(callbackFunction)).transform(new Response(htmlEncodedResponse)).body,
+            );
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith("I'm inside of a script tag and I have encoded things like & and $");
+        });
+    });
+});
