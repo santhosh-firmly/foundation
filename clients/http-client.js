@@ -51,6 +51,10 @@ export async function request(
 
     let fetcher = context.fetch.bind(context.fetch);
 
+    // proxyThrough might change the URL.
+    // We must preserve it for cookie management purposes.
+    const cookieUrl = url;
+
     if (proxyThrough) {
         const urlObj = new URL(url);
         finalHeaders['x-firmly-host'] = urlObj.host;
@@ -71,7 +75,7 @@ export async function request(
     });
 
     if (!noCookieJar && updateCookieJar) {
-        await updateJar(context, response, url);
+        await updateJar(context, response, cookieUrl);
     }
 
     if (followRedirect && response.status >= 300 && response.status < 400) {

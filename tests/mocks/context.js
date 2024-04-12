@@ -58,6 +58,23 @@ export function createContextMockWithFetch(sessionStateContents) {
     };
 }
 
+export function createContextMockWithProxyThroughtEnv(sessionStateContents) {
+    const contextMockWithFetch = createContextMockWithFetch(sessionStateContents);
+
+    return {
+        env: {
+            PROXY_KEY: '1234',
+            PROXY_SFO: 'sfo.proxy.com',
+            service_certificate: {
+                fetch: {
+                    bind: () => contextMockWithFetch.fetch.bind(contextMockWithFetch.fetch),
+                },
+            },
+        },
+        ...contextMockWithFetch,
+    };
+}
+
 export default function createContextMock(additionalAttributes = {}) {
     return {
         ...additionalAttributes,
