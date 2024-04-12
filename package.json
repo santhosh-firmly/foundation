@@ -13,6 +13,8 @@
         "eslint": "eslint \"**/*\" --fix",
         "format-code": "npm run prettier && npm run eslint",
         "lint-staged": "lint-staged",
+        "outdated": "npx check-outdated --prefer-wanted",
+        "depcheck": "npx depcheck . --ignores jest-environment-miniflare,cross-env",
         "test": "cross-env NODE_OPTIONS=\"--experimental-vm-modules --no-warnings=ExperimentalWarning\" jest --silent"
     },
     "author": "",

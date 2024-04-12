@@ -47,7 +47,7 @@ export default {
         'html',
         //   "json",
         'text',
-        //   "lcov",
+        'lcov',
         //   "clover"
     ],
 

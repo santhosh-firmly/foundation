@@ -1,7 +1,7 @@
-import { createContextMockWithFetch } from '../mocks/context.js';
+import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { request, get, post, put, del, patch } from '../../clients/http-client.js';
 import { createFetchMock } from '../mocks/fetch.js';
-import { expect, jest } from '@jest/globals';
+import { expect, it, jest } from '@jest/globals';
 
 const successJsonResponse = { success: 'ok' };
 const errorJsonResponse = { success: 'not ok' };
@@ -245,6 +245,31 @@ describe('http-client', () => {
 
             expect(sessionState.get('cookieJar')['awesome.site']).toEqual({
                 hello: 'world',
+            });
+        });
+
+        it('When using a proxy, host domain must be used instead of proxy domain for cookie management purposes', async () => {
+            const context = createContextMockWithProxyThroughtEnv();
+
+            createFetchMock('https://sfo.proxy.com')
+                .post('/')
+                .reply(200, { hello: 'response' }, { 'set-cookie': 'hi=world; Path=/; domain=api.awesome.site' });
+
+            const options = {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                proxyThrough: 'SFO',
+                json: {
+                    hello: 'world',
+                },
+            };
+            await request(context, options);
+
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')).toEqual({
+                'api.awesome.site': {
+                    hi: 'world; Path=/; domain=api.awesome.site',
+                },
             });
         });
     });
