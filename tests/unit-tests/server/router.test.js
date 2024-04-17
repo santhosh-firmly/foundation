@@ -28,14 +28,13 @@ describe('Router', () => {
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
         const handler = vi.fn();
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -48,6 +47,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             res: {
                 status: 204,
                 headers: {},
@@ -73,14 +76,13 @@ describe('Router', () => {
                 second: 2,
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -93,6 +95,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             res: {
                 status: 200,
                 headers: {},
@@ -155,14 +161,13 @@ describe('Router', () => {
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
         const handler = vi.fn();
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'POST',
@@ -218,27 +223,26 @@ describe('Router', () => {
                 second: 2,
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    input: {
-                        params: object({
-                            type: integer(),
-                        }),
-                        query: object({
-                            page: max(min(integer(), 0), 10),
-                        }),
-                        body: object({
-                            bodyParam: trimmed(string()),
-                        }),
-                    },
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                input: {
+                    params: object({
+                        type: integer(),
+                    }),
+                    query: object({
+                        page: max(min(integer(), 0), 10),
+                    }),
+                    body: object({
+                        bodyParam: trimmed(string()),
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -252,6 +256,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
             ...rawContext,
+            route: routeDefinition,
             res: {
                 body: {
                     code: 400,
@@ -294,27 +299,26 @@ describe('Router', () => {
                 second: 2,
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    input: {
-                        params: object({
-                            type: string(),
-                        }),
-                        query: object({
-                            page: max(min(integer(), 0), 10),
-                        }),
-                        body: object({
-                            bodyParam: trimmed(string()),
-                        }),
-                    },
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                input: {
+                    params: object({
+                        type: string(),
+                    }),
+                    query: object({
+                        page: max(min(integer(), 0), 10),
+                    }),
+                    body: object({
+                        bodyParam: trimmed(string()),
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -328,6 +332,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
             ...rawContext,
+            route: routeDefinition,
             res: {
                 body: {
                     code: 400,
@@ -370,33 +375,32 @@ describe('Router', () => {
                 second: 2,
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    input: {
-                        params: object({
-                            type: string(),
-                        }),
-                        query: object({
-                            page: max(
-                                min(
-                                    coerce(integer(), string(), (value) => parseInt(value)),
-                                    0,
-                                ),
-                                10,
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                input: {
+                    params: object({
+                        type: string(),
+                    }),
+                    query: object({
+                        page: max(
+                            min(
+                                coerce(integer(), string(), (value) => parseInt(value)),
+                                0,
                             ),
-                        }),
-                        body: object({
-                            bodyParam: trimmed(string()),
-                        }),
-                    },
+                            10,
+                        ),
+                    }),
+                    body: object({
+                        bodyParam: trimmed(string()),
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -410,6 +414,7 @@ describe('Router', () => {
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
             ...rawContext,
+            route: routeDefinition,
             res: {
                 body: {
                     someResponseObject: {
@@ -444,25 +449,24 @@ describe('Router', () => {
                 third: ' not a trimmed string ',
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    output: {
-                        body: object({
-                            someResponseObject: object({
-                                first: integer(),
-                                second: integer(),
-                                third: trimmed(string()),
-                            }),
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                output: {
+                    body: object({
+                        someResponseObject: object({
+                            first: integer(),
+                            second: integer(),
+                            third: trimmed(string()),
                         }),
-                    },
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -475,6 +479,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -508,25 +516,24 @@ describe('Router', () => {
                 third: ' not a trimmed string ',
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    output: {
-                        body: object({
-                            someResponseObject: object({
-                                first: integer(),
-                                second: integer(),
-                                third: trimmed(string()),
-                            }),
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                output: {
+                    body: object({
+                        someResponseObject: object({
+                            first: integer(),
+                            second: integer(),
+                            third: trimmed(string()),
                         }),
-                    },
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -539,6 +546,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             res: {
                 body: {
                     someResponseObject: {
@@ -574,25 +585,24 @@ describe('Router', () => {
                 third: ' not a trimmed string ',
             },
         });
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/:type',
-                schema: {
-                    output: {
-                        body: object({
-                            someResponseObject: object({
-                                first: coerce(integer(), string(), parseInt),
-                                second: coerce(integer(), string(), parseInt),
-                                third: trimmed(string()),
-                            }),
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/:type',
+            schema: {
+                output: {
+                    body: object({
+                        someResponseObject: object({
+                            first: coerce(integer(), string(), parseInt),
+                            second: coerce(integer(), string(), parseInt),
+                            third: trimmed(string()),
                         }),
-                    },
+                    }),
                 },
-                handler,
             },
-        ]);
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -605,6 +615,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             env: {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
@@ -636,15 +650,14 @@ describe('Router', () => {
         const router = new Router('name', 'version');
         const handler = vi.fn();
         const mockAuthStrategy = vi.fn();
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                auth: mockAuthStrategy,
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            auth: mockAuthStrategy,
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -658,6 +671,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             res: {
                 status: 204,
                 headers: {},
@@ -689,15 +706,14 @@ describe('Router', () => {
                 error: 'Unauthorized',
             }),
         );
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                auth: mockAuthStrategy,
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            auth: mockAuthStrategy,
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -711,6 +727,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             ctx: {
                 waitUntil: waitUntilFunction,
             },
@@ -740,15 +760,14 @@ describe('Router', () => {
         const router = new Router('name', 'version');
         const handler = vi.fn();
         const mockCacheStrategy = vi.fn().mockImplementation((c, supplier) => supplier());
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                cacheStrategy: mockCacheStrategy,
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            cacheStrategy: mockCacheStrategy,
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -762,6 +781,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             res: {
                 status: 204,
                 headers: {},
@@ -788,14 +811,13 @@ describe('Router', () => {
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
         const handler = vi.fn().mockRejectedValue(new Error('Oops...'));
-        router.registerRoutes([
-            {
-                name: 'getKeys',
-                methods: ['GET'],
-                path: '/api/v1/common/discovery/keys',
-                handler,
-            },
-        ]);
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
         const request = {
             method: 'GET',
@@ -808,6 +830,10 @@ describe('Router', () => {
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+            appName: 'name',
+            appVersion: 'version',
+            postAlertToTeams: expect.any(Function),
+            route: routeDefinition,
             ctx: {
                 waitUntil: waitUntilFunction,
             },
@@ -1251,15 +1277,14 @@ describe('Router', () => {
             const { default: Router } = await import('../../../server/router.js');
             const router = new Router('name', 'version');
             const handler = vi.fn();
-            router.registerRoutes([
-                {
-                    name: 'getKeys',
-                    methods: ['GET'],
-                    corsStrategy: corsModule.allowAllDomains(),
-                    path: '/api/v1/common/discovery/keys',
-                    handler,
-                },
-            ]);
+            const routeDefinition = {
+                name: 'getKeys',
+                methods: ['GET'],
+                corsStrategy: corsModule.allowAllDomains(),
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            };
+            router.registerRoutes([routeDefinition]);
 
             const request = {
                 method: 'GET',
@@ -1273,6 +1298,9 @@ describe('Router', () => {
             expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                appName: 'name',
+                appVersion: 'version',
+                postAlertToTeams: expect.any(Function),
                 req: {
                     headers: {
                         origin: 'https://origin.com',
@@ -1290,6 +1318,7 @@ describe('Router', () => {
                         Vary: 'Origin, Accept-Encoding',
                     },
                 },
+                route: routeDefinition,
             });
         });
 
@@ -1310,15 +1339,14 @@ describe('Router', () => {
             const { default: Router } = await import('../../../server/router.js');
             const router = new Router('name', 'version');
             const handler = vi.fn();
-            router.registerRoutes([
-                {
-                    name: 'getKeys',
-                    methods: ['GET'],
-                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
-                    path: '/api/v1/common/discovery/keys',
-                    handler,
-                },
-            ]);
+            const routeDefinition = {
+                name: 'getKeys',
+                methods: ['GET'],
+                corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            };
+            router.registerRoutes([routeDefinition]);
 
             const request = {
                 method: 'GET',
@@ -1332,6 +1360,9 @@ describe('Router', () => {
             expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
+                appName: 'name',
+                appVersion: 'version',
+                postAlertToTeams: expect.any(Function),
                 req: {
                     headers: new Map([['origin', 'https://notallowed.com']]),
                 },
@@ -1339,6 +1370,7 @@ describe('Router', () => {
                     status: 204,
                     headers: {},
                 },
+                route: routeDefinition,
             });
         });
 

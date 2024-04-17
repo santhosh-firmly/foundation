@@ -124,6 +124,11 @@ function generateTransactionalAnalytics(context) {
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
+        context.route = route;
+        context.appName = appName;
+        context.appVersion = appVersion;
+        context.postAlertToTeams = postAlertToTeams;
+
         if (context.tracer) {
             context.tracer.setName(route.name);
 
@@ -182,13 +187,13 @@ function processRequest(route, handler, appVersion, appName) {
                             `The error ${e.error} was not expected for this path: ${route.name}.` +
                             `Please add it to expectedErrors and also to firmly documentation.`,
                     });
-                    context.ctx.waitUntil(postAlertToTeams(context, request, errToTeams, route.name, appName, appVersion));
+                    context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
                 }
             }
 
             // context.res.body is always Firmly error at this point
             if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
-                context.ctx.waitUntil(postAlertToTeams(context, request, e, route.name, appName, appVersion));
+                context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
 
             return formatResponse(context);

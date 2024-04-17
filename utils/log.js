@@ -82,6 +82,7 @@ class Logger {
         }
 
         this.error(secondPart, errorThrown);
+        context.postAlertToTeams?.(context, context.env?.TEAMS_UNMAPPED_ERROR_URL, errorThrown);
         throw errorToThrow;
     }
 }
