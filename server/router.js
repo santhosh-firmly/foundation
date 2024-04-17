@@ -56,7 +56,7 @@ function replySuccess(context, result, statusCode) {
 }
 
 function wrapConsole(context, logFunc) {
-    const original = console[logFunc];
+    const original = console[logFunc].bind(console);
     // save the original log function for logging without generating span logs
     globalThis.originalConsole = globalThis.originalConsole || {};
     globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc];

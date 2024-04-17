@@ -4,8 +4,7 @@ import { accessData } from '../data-management/data-accessor.js';
 
 export default async function apiTokenAuth(context) {
     const token = getAuthorizationHeader(context);
-
-    if (token && token.length > 512) {
+    if (!token || token.length > 512) {
         throw ErrorInvalidAPIToken;
     }
 
