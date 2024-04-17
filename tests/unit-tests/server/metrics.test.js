@@ -1,0 +1,122 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../server/metrics/honeycomb/wrappers/module-wrapper.js', async (importOriginal) => ({ ...(await importOriginal()) }));
+
+beforeEach(() => {
+    vi.resetModules();
+});
+
+describe('Metrics', () => {
+    it('Should wrap the request entry point successfuly', async () => {
+        const originalService = {
+            fetch: vi.fn(),
+        };
+        const wrappedFetch = {
+            fetch: vi.fn().mockImplementation((...args) => originalService.fetch(...args)),
+        };
+
+        const workersHoneyCombLoggerMock = await import('../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        workersHoneyCombLoggerMock.cloudflareWorkerWrapper = vi.fn().mockReturnValue(wrappedFetch);
+
+        const { default: wrapRequest } = await import('../../../server/metrics.js');
+        const wrappedService = wrapRequest('serviceName', 'version', originalService);
+
+        const env = {
+            HONEYCOMB_DATASET: 'HONEYCOMB_DATASET',
+            HONEYCOMB_API_KEY: 'HONEYCOMB_API_KEY',
+        };
+        await wrappedService.fetch('request', env, 'ctx');
+
+        expect(originalService.fetch).toHaveBeenCalledTimes(1);
+        expect(originalService.fetch).toHaveBeenCalledWith('request', env, 'ctx');
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalled();
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledTimes(1);
+        expect(wrappedFetch.fetch).toHaveBeenCalled();
+        expect(wrappedFetch.fetch).toHaveBeenCalledTimes(1);
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledWith(
+            {
+                data: {
+                    version: 'version',
+                },
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactResponseHeaders: ['set-cookie'],
+                serviceName: 'serviceName',
+            },
+            originalService,
+        );
+    });
+
+    it('Should not wrap the request entry point if the environment variable HONEYCOMB_API_KEY is not set', async () => {
+        const originalService = {
+            fetch: vi.fn(),
+        };
+        const wrappedFetch = {
+            fetch: vi.fn().mockImplementation((...args) => originalService.fetch(...args)),
+        };
+
+        const workersHoneyCombLoggerMock = await import('../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        workersHoneyCombLoggerMock.cloudflareWorkerWrapper = vi.fn().mockReturnValue(wrappedFetch);
+
+        const { default: wrapRequest } = await import('../../../server/metrics.js');
+        const wrappedService = wrapRequest('serviceName', 'version', originalService);
+
+        const env = {
+            HONEYCOMB_DATASET: 'HONEYCOMB_DATASET',
+        };
+        await wrappedService.fetch('request', env, 'ctx');
+
+        expect(originalService.fetch).toHaveBeenCalledTimes(1);
+        expect(originalService.fetch).toHaveBeenCalledWith('request', env, 'ctx');
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalled();
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledTimes(1);
+        expect(wrappedFetch.fetch).not.toHaveBeenCalled();
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledWith(
+            {
+                data: {
+                    version: 'version',
+                },
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactResponseHeaders: ['set-cookie'],
+                serviceName: 'serviceName',
+            },
+            originalService,
+        );
+    });
+
+    it('Should not wrap the request entry point if the environment variable HONEYCOMB_DATASET is not set', async () => {
+        const originalService = {
+            fetch: vi.fn(),
+        };
+        const wrappedFetch = {
+            fetch: vi.fn().mockImplementation((...args) => originalService.fetch(...args)),
+        };
+
+        const workersHoneyCombLoggerMock = await import('../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        workersHoneyCombLoggerMock.cloudflareWorkerWrapper = vi.fn().mockReturnValue(wrappedFetch);
+
+        const { default: wrapRequest } = await import('../../../server/metrics.js');
+        const wrappedService = wrapRequest('serviceName', 'version', originalService);
+
+        const env = {
+            HONEYCOMB_API_KEY: 'HONEYCOMB_API_KEY',
+        };
+        await wrappedService.fetch('request', env, 'ctx');
+
+        expect(originalService.fetch).toHaveBeenCalledTimes(1);
+        expect(originalService.fetch).toHaveBeenCalledWith('request', env, 'ctx');
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalled();
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledTimes(1);
+        expect(wrappedFetch.fetch).not.toHaveBeenCalled();
+        expect(workersHoneyCombLoggerMock.cloudflareWorkerWrapper).toHaveBeenCalledWith(
+            {
+                data: {
+                    version: 'version',
+                },
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactResponseHeaders: ['set-cookie'],
+                serviceName: 'serviceName',
+            },
+            originalService,
+        );
+    });
+});
