@@ -21,6 +21,19 @@ describe('teams', () => {
             httpClientMock.post = vi.fn();
 
             const context = {
+                appName: 'store-service',
+                appVersion: '1.0.128',
+                route: {
+                    name: 'get-cart',
+                },
+                request: {
+                    cf: {
+                        city: 'New York',
+                        regionCode: 'NY',
+                        country: 'US',
+                        colo: 'ORD',
+                    },
+                },
                 req: {
                     params: {
                         domain: 'firmlyai.myshopify.com',
@@ -47,22 +60,13 @@ describe('teams', () => {
                 },
             };
 
-            const request = {
-                cf: {
-                    city: 'New York',
-                    regionCode: 'NY',
-                    country: 'US',
-                    colo: 'ORD',
-                },
-            };
-
             const error = {
                 message: 'test',
                 stack: 'Error: test\nat execute (/Users/lucascarvalho/firmly/store-service-edge/src/routes/cart/add-line-item.js:14:59)\nat Object.executeOnAdapter (/Users/lucascarvalho/firmly/store-service-edge/src/service/adapter-monolithic-strategy.js:42:26)\nat apiFactoryWrapper (/Users/lucascarvalho/firmly/store-service-edge/src/service/store-service.js:28:16)\nat /Users/lucascarvalho/firmly/foundation-edge/server/router.js:121:37\nat /Users/lucascarvalho/firmly/foundation-edge/server/router.js:119:20\nat Object.handle (/Users/lucascarvalho/firmly/foundation-edge/node_modules/itty-router/index.js:1:614)\nat Object.apply (/Users/lucascarvalho/firmly/foundation-edge/server/metrics/honeycomb/wrappers/module-wrapper.js:210:32)\nat ServiceWorkerGlobalScope.[kDispatchFetch] (/Users/lucascarvalho/.nvm/versions/node/v18.13.0/lib/node_modules/wrangler/node_modules/@miniflare/core/src/standards/event.ts:385:13)\nat Server.<anonymous> (/Users/lucascarvalho/.nvm/versions/node/v18.13.0/lib/node_modules/wrangler/node_modules/@miniflare/http-server/src/index.ts:291:20)',
             };
 
             const { postAlertToTeams } = await import('../../../alerts/teams.js');
-            await postAlertToTeams(context, request, error, 'get-cart', 'store-service', '1.0.128');
+            await postAlertToTeams(context, 'www.teams.com', error);
 
             expect(httpClientMock.post).toBeCalledWith(context, 'www.teams.com', {
                 json: teamsCompleteMessage,
@@ -77,15 +81,13 @@ describe('teams', () => {
             httpClientMock.post = vi.fn();
 
             const context = {
+                request: {},
                 req: {},
                 res: {},
-                env: {
-                    TEAMS_URL: 'www.teams.com',
-                },
             };
 
             const { postAlertToTeams } = await import('../../../alerts/teams.js');
-            await postAlertToTeams(context, {}, {});
+            await postAlertToTeams(context, 'www.teams.com', {});
 
             expect(httpClientMock.post).toBeCalledWith(context, 'www.teams.com', {
                 name: 'teams-alert',
@@ -109,7 +111,7 @@ describe('teams', () => {
             });
 
             const { postAlertToTeams } = await import('../../../alerts/teams.js');
-            await postAlertToTeams(context, {}, {});
+            await postAlertToTeams(context, null, {});
 
             expect(errorLoggerMock).toBeCalledWith('Teams URL is required to post the alert on Teams');
         });
@@ -126,15 +128,13 @@ describe('teams', () => {
             });
 
             const context = {
+                request: {},
                 req: {},
                 res: {},
-                env: {
-                    TEAMS_URL: 'www.teams.com',
-                },
             };
 
             const { postAlertToTeams } = await import('../../../alerts/teams.js');
-            await postAlertToTeams(context, {}, {});
+            await postAlertToTeams(context, 'www.teams.com', {});
 
             expect(errorLoggerMock).toBeCalledWith('Error posting alert to Teams', error);
         });

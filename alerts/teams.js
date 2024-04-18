@@ -5,7 +5,7 @@ const logger = getLogger('teams');
 
 const ONE_HOUR_IN_SECONDS = 3600;
 
-function buildMessageHeader(request) {
+function buildMessageHeader({ request }) {
     const type = request.cron ? 'Cron' : 'Request';
     return [
         {
@@ -23,7 +23,7 @@ function buildMessageHeader(request) {
 function parseParamsFromJson(params) {
     let result = '';
     for (const key in params) {
-        if (Object.prototype.hasOwnProperty.call(params, key)) {
+        if (Object.hasOwn(params, key)) {
             result += `${key}: ${params[key]}  \n`;
         }
     }
@@ -64,14 +64,14 @@ function buildRequestDetails(context, request) {
     ];
 }
 
-function buildSpecificErrorDetails(context, request) {
-    if (request.scheduleTime && request.cron) {
-        return buildCronDetails(request);
+function buildSpecificErrorDetails(context) {
+    if (context.request.scheduleTime && context.request.cron) {
+        return buildCronDetails(context.request);
     }
-    return buildRequestDetails(context, request);
+    return buildRequestDetails(context);
 }
 
-function buildBaseErrorDetails(context, error, routeName, appName, appVersion) {
+function buildBaseErrorDetails(context, error) {
     return [
         {
             title: 'Description',
@@ -84,11 +84,11 @@ function buildBaseErrorDetails(context, error, routeName, appName, appVersion) {
 
         {
             title: 'App Name',
-            value: appName,
+            value: context.appName,
         },
         {
             title: 'App Version',
-            value: appVersion,
+            value: context.appVersion,
         },
         {
             title: 'Environment',
@@ -96,7 +96,7 @@ function buildBaseErrorDetails(context, error, routeName, appName, appVersion) {
         },
         {
             title: 'Route name',
-            value: routeName,
+            value: context.route?.name,
         },
     ];
 }
@@ -120,7 +120,7 @@ function formatLocation(city, regionCode, country) {
     return [city, regionCode, country].filter(Boolean).join(', ');
 }
 
-function buildClientInformation(context, request) {
+function buildClientInformation(context) {
     const clientInformation = [
         {
             title: 'IP',
@@ -128,11 +128,11 @@ function buildClientInformation(context, request) {
         },
         {
             title: 'Location',
-            value: formatLocation(request.cf?.city, request.cf?.regionCode, request.cf?.country),
+            value: formatLocation(context.request.cf?.city, context.request.cf?.regionCode, context.request.cf?.country),
         },
         {
             title: 'Colo',
-            value: request.cf?.colo,
+            value: context.request.cf?.colo,
         },
         {
             title: 'Partner',
@@ -238,19 +238,18 @@ function buildTeamsMessage(bodies = [], actions = []) {
     };
 }
 
-export async function postAlertToTeams(context, request, error, routeName, appName, appVersion) {
-    const url = context.env?.TEAMS_URL;
+export async function postAlertToTeams(context, url, error) {
     if (!url) {
         logger.error('Teams URL is required to post the alert on Teams');
         return;
     }
 
-    const baseErrorDetails = buildBaseErrorDetails(context, error, routeName, appName, appVersion);
-    const specificErrorDetails = buildSpecificErrorDetails(context, request);
+    const baseErrorDetails = buildBaseErrorDetails(context, error);
+    const specificErrorDetails = buildSpecificErrorDetails(context);
 
-    const header = buildMessageHeader(request);
+    const header = buildMessageHeader(context);
     const details = formatErrorDetails(baseErrorDetails, specificErrorDetails);
-    const client = buildClientInformation(context, request);
+    const client = buildClientInformation(context);
     const actions = buildTeamsActions(context);
     const teamsMessage = buildTeamsMessage([header, details, client], actions);
 
@@ -264,6 +263,7 @@ export async function postAlertToTeams(context, request, error, routeName, appNa
             });
         }
     } catch (e) {
+        // Cannot use logger in this file to avoid cycle dependency
         logger.error('Error posting alert to Teams', e);
     }
 }
