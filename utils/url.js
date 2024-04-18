@@ -14,3 +14,7 @@ export function getAllSubdomains(domain) {
     const parts = domain.split('.');
     return parts.map((_, index) => parts.slice(index).join('.'));
 }
+
+export function getSLDomain(hostname = '') {
+    return hostname.split('.').splice(-2).join('.');
+}
