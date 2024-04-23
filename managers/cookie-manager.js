@@ -27,11 +27,13 @@ export function updateCookies(currentJar, response, requestDomain) {
     for (const key of Object.keys(cookies)) {
         const cookie = cookies[key];
         const domain = getCookieDomain(cookie.match(/\bdomain=([^;]+)/i)?.[1]) || requestDomain;
-
         /* eslint-disable no-param-reassign */
         if (requestDomain.includes(domain)) {
             currentJar[domain] = currentJar[domain] || {};
             currentJar[domain][key] = cookie;
+        } else if (domain.startsWith('www.') && domain.includes(requestDomain)) {
+            currentJar[requestDomain] = currentJar[requestDomain] || {};
+            currentJar[requestDomain][key] = cookie
         } else {
             logger.warn(`${requestDomain} cannot write cookies to ${domain} jar`);
         }

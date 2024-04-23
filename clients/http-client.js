@@ -115,6 +115,7 @@ export async function request(
             statusCode: response.status,
             error: jsonResponse || (await response.text()),
             message: JSON.stringify(jsonResponse),
+            headers: response.headers,
         };
     }
 

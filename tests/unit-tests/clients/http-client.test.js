@@ -404,6 +404,7 @@ describe('http-client', () => {
             createFetchMock().get('/').reply(400, errorJsonResponse);
 
             await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
+                headers: {},
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
@@ -442,6 +443,7 @@ describe('http-client', () => {
             createFetchMock().post('/').reply(400, errorJsonResponse);
 
             await expect(post(context, 'https://awesome.site/')).rejects.toEqual({
+                headers: {},
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
@@ -466,6 +468,7 @@ describe('http-client', () => {
             createFetchMock().put('/').reply(400, errorJsonResponse);
 
             await expect(put(context, 'https://awesome.site/')).rejects.toEqual({
+                headers: {},
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
@@ -490,6 +493,7 @@ describe('http-client', () => {
             createFetchMock().delete('/').reply(400, errorJsonResponse);
 
             await expect(del(context, 'https://awesome.site/')).rejects.toEqual({
+                headers: {},
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
@@ -515,6 +519,7 @@ describe('http-client', () => {
             createFetchMock().patch('/').reply(400, errorJsonResponse);
 
             await expect(patch(context, 'https://awesome.site/')).rejects.toEqual({
+                headers: {},
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
