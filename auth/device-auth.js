@@ -21,6 +21,7 @@ export default async function deviceAuth(context) {
         throw ErrorInvalidToken;
     }
 
+    context.authToken = jwt;
     context.authInfo = await verifyIdentityServiceToken(context, jwt);
     assertClaims(context.authInfo, ['appid', 'deviceid']);
 }

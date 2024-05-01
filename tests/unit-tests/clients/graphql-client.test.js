@@ -1,22 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fetchMock } from 'cloudflare:test';
+import { describe, expect, it } from 'vitest';
 import { createContextMockWithFetch } from '../mocks/context.js';
 import { gql } from '../../../clients/graphql-client.js';
 import { createFetchMock } from '../mocks/fetch.js';
-
-beforeEach(async () => {
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-});
-
-afterEach(async () => {
-    try {
-        fetchMock.assertNoPendingInterceptors();
-    } finally {
-        const clientsSymbol = Object.getOwnPropertySymbols(fetchMock).find((s) => s.description === 'clients');
-        fetchMock[clientsSymbol].clear();
-    }
-});
 
 describe('graphql-client', () => {
     describe('when called with a GET request', () => {

@@ -1,13 +1,17 @@
-import { afterEach } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { fetchMock } from 'cloudflare:test';
 
 globalThis.mockedFetch = globalThis.mockedFetch || globalThis.fetch;
 
-// Make sure there is no network used during the UTs.
-// UTs must be self contained
-// Throw when no matching mocked request is found
-// (see https://undici.nodejs.org/#/docs/api/fetchMock?id=fetchMockdisablenetconnect)
-fetchMock.disableNetConnect();
+beforeEach(async () => {
+    // Make sure there is no network used during the UTs.
+    // UTs must be self contained
+    // Throw when no matching mocked request is found
+    // (see https://undici.nodejs.org/#/docs/api/fetchMock?id=fetchMockdisablenetconnect)
+    vi.resetModules();
+    fetchMock.activate();
+    fetchMock.disableNetConnect();
+});
 
 afterEach(async () => {
     try {
