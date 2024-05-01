@@ -1,25 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchMock } from 'cloudflare:test';
+import { describe, expect, it, vi } from 'vitest';
 import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { request, get, post, put, del, patch } from '../../../clients/http-client.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
 vi.mock('../../../utils/log.js', async (importOriginal) => ({ ...(await importOriginal()) }));
-
-beforeEach(async () => {
-    vi.resetModules();
-    fetchMock.activate();
-    fetchMock.disableNetConnect();
-});
-
-afterEach(async () => {
-    try {
-        fetchMock.assertNoPendingInterceptors();
-    } finally {
-        const clientsSymbol = Object.getOwnPropertySymbols(fetchMock).find((s) => s.description === 'clients');
-        fetchMock[clientsSymbol].clear();
-    }
-});
 
 const successJsonResponse = { success: 'ok' };
 const errorJsonResponse = { success: 'not ok' };

@@ -15,10 +15,13 @@
         "lint-staged": "lint-staged",
         "outdated": "npx check-outdated --prefer-wanted",
         "depcheck": "npx depcheck . --ignores cloudflare:test,@vitest/coverage-istanbul,cross-env",
-        "test": "vitest run --silent ./tests/unit-tests && npm run test:cli && npx lcov-result-merger 'coverage/**/lcov.info' coverage/lcov.info",
+        "test": "npm run test:worker && npm run test:cli && npx lcov-result-merger 'coverage/**/lcov.info' coverage/lcov.info",
+        "test:worker": "vitest run --silent ./tests/unit-tests",
+        "test:worker-watch": "vitest ./tests/unit-tests",
+        "test:worker-ui": "npm run test:worker-watch -- --ui",
         "test:cli": "vitest run --silent -c ./vitest.cli.config.js ./tests/cli-tests",
-        "test:watch": "vitest",
-        "test:ui": "vitest --ui"
+        "test:cli-watch": "vitest -c ./vitest.cli.config.js ./tests/cli-tests",
+        "test:cli-ui": "npm run test:cli-watch -- --ui"
     },
     "author": "",
     "license": "ISC",
