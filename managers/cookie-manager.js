@@ -33,7 +33,7 @@ export function updateCookies(currentJar, response, requestDomain) {
             currentJar[domain][key] = cookie;
         } else if (domain.startsWith('www.') && domain.includes(requestDomain)) {
             currentJar[requestDomain] = currentJar[requestDomain] || {};
-            currentJar[requestDomain][key] = cookie
+            currentJar[requestDomain][key] = cookie;
         } else {
             logger.warn(`${requestDomain} cannot write cookies to ${domain} jar`);
         }
