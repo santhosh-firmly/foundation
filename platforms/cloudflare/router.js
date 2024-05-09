@@ -113,7 +113,7 @@ export async function createContext(request, env, ctx, appVersion) {
         env,
         ctx,
         appVersion,
-        storage: ctx.storage,
+        storage: ctx?.storage,
     };
 }
 
