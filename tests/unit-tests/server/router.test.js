@@ -902,7 +902,7 @@ describe('Router', () => {
             },
         );
 
-        expect(addDataMock).toHaveBeenCalledTimes(2);
+        expect(addDataMock).toHaveBeenCalledTimes(3);
         expect(addDataMock).toHaveBeenCalledWith({
             device_id: 'deviceId',
             partner: 'partner',
@@ -975,9 +975,9 @@ describe('Router', () => {
         expect(debugSpy).toHaveBeenCalledWith('debug');
         expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(errorSpy).toHaveBeenCalledWith('error');
-        expect(infoSpy).toHaveBeenCalledTimes(2);
+        expect(infoSpy).toHaveBeenCalledTimes(3);
         expect(infoSpy).toHaveBeenCalledWith('info');
-        expect(logMock).toHaveBeenCalledTimes(6);
+        expect(logMock).toHaveBeenCalledTimes(5);
         expect(logMock).toHaveBeenCalledWith(['log']);
         expect(logMock).toHaveBeenCalledWith(['warn']);
         expect(logMock).toHaveBeenCalledWith(['debug']);
