@@ -59,7 +59,7 @@ function wrapConsole(context, logFunc) {
     const original = console[logFunc].bind(console);
     // save the original log function for logging without generating span logs
     globalThis.originalConsole = globalThis.originalConsole || {};
-    globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc];
+    globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
     return (...args) => {
         original(...args);
         context.tracer.log(args);
@@ -101,7 +101,8 @@ function generateTransactionalAnalytics(context) {
         }
     }
 
-    console.info(
+    // Using orgiginal console here to avoid sending these metrics to honeycomb
+    (globalThis.originalConsole || console).info(
         `cf:ta:${JSON.stringify(context.request?.cf)}`,
         `ua:ta:${context.request?.headers.get('user-agent')}`,
         `x-real-ip:ta:${context.request?.headers.get('x-real-ip')}`,
@@ -117,12 +118,17 @@ function generateTransactionalAnalytics(context) {
             .filter((k) => k.startsWith('sec-'))
             .map((k) => `${k}:ta:${context.request.headers.get(k)}`);
 
-        console.info(...secHeaders, 'analytics');
+        // Using orgiginal console here to avoid sending these metrics to honeycomb
+        if (secHeaders.length > 0) {
+            (globalThis.originalConsole || console).info(...secHeaders, 'analytics');
+        }
     }
 }
 
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
+        logger.info('Started route', route.name);
+
         const context = await createContext(request, env, ctx, appVersion);
         context.route = route;
         context.appName = appName;
@@ -195,6 +201,14 @@ function processRequest(route, handler, appVersion, appName) {
             if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
                 context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
+
+            context.tracer?.addData?.({
+                error: {
+                    code: context.res.body.code,
+                    error: context.res.body.error,
+                    description: context.res.body.description,
+                },
+            });
 
             return formatResponse(context);
         }

@@ -78,6 +78,10 @@ class Logger {
         if (firstPart.length + secondPart.length >= 110) {
             context.tracer?.addData?.({
                 unmapped_error: firstPart + secondPart,
+                unmapped_method_name: methodName,
+                unmapped_message: message,
+                domain: context.shopConfig?.store_id,
+                platform: context.shopConfig?.platform_id,
             });
         }
 

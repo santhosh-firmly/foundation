@@ -72,6 +72,8 @@ describe('Log module', () => {
 
             expect(context.tracer.addData).toHaveBeenCalledWith({
                 unmapped_error: expectedLog,
+                unmapped_message: 'additional message error',
+                unmapped_method_name: 'methodName',
             });
         });
     });
