@@ -191,6 +191,7 @@ export const ShippingMethod = object({
     sku: string(),
     price: Amount,
     description: string(),
+    estimated_delivery: optional(string()),
 });
 
 export const ShippingMethodCollection = array(ShippingMethod);
@@ -251,14 +252,14 @@ export const ShoppingCart = object({
     platform_id: string(),
     shop_id: string(),
     cart_id: uuid(),
-    shop_properties: object({
+    shop_properties: optional(object({
         paypal: optional(
             object({
                 clientId: string(),
                 merchantId: string(),
             }),
         ),
-    }),
+    })),
     line_items: array(LineItem),
     is_tax_included_in_price: optional(boolean()),
     sub_total: optional(Amount),
