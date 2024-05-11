@@ -252,14 +252,16 @@ export const ShoppingCart = object({
     platform_id: string(),
     shop_id: string(),
     cart_id: uuid(),
-    shop_properties: optional(object({
-        paypal: optional(
-            object({
-                clientId: string(),
-                merchantId: string(),
-            }),
-        ),
-    })),
+    shop_properties: optional(
+        object({
+            paypal: optional(
+                object({
+                    clientId: string(),
+                    merchantId: string(),
+                }),
+            ),
+        }),
+    ),
     line_items: array(LineItem),
     is_tax_included_in_price: optional(boolean()),
     sub_total: optional(Amount),
@@ -284,6 +286,7 @@ export const ShoppingCart = object({
     submitted_at: optional(isoDate()),
     payment_handle: optional(string()),
     payment_method: optional(PaymentSummary),
+    payment_summary: optional(PaymentSummary),
     client_info: optional(ClientInfo),
     app_id: optional(string()),
     properties: optional(object()),
