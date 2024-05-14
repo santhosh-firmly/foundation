@@ -100,6 +100,7 @@ export const Amount = object({
 
 export const ImageObject = object({
     url: uri(),
+    alt: optional(uri()),
     large: optional(uri()),
     grande: optional(uri()),
     medium: optional(uri()),
