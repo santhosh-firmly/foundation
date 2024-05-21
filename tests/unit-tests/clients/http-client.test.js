@@ -288,6 +288,20 @@ describe('http-client', () => {
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
         });
+        it('should follow relative redirects', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock()
+                .post('/', 'some body here')
+                .reply(302, null, { location: '/redirection' })
+                .get('/redirection', '')
+                .reply(200, successJsonResponse);
+
+            const result = await post(context, 'https://awesome.site/', { body: 'some body here' });
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
         it('should correctly follow 302 responses changing the method and not sending json', async () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',

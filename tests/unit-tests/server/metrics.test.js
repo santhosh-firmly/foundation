@@ -38,7 +38,7 @@ describe('Metrics', () => {
                 data: {
                     version: 'version',
                 },
-                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
                 redactResponseHeaders: ['set-cookie'],
                 serviceName: 'serviceName',
             },
@@ -75,7 +75,7 @@ describe('Metrics', () => {
                 data: {
                     version: 'version',
                 },
-                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
                 redactResponseHeaders: ['set-cookie'],
                 serviceName: 'serviceName',
             },
@@ -112,7 +112,7 @@ describe('Metrics', () => {
                 data: {
                     version: 'version',
                 },
-                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key'],
+                redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
                 redactResponseHeaders: ['set-cookie'],
                 serviceName: 'serviceName',
             },
