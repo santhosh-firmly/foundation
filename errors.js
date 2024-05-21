@@ -2,7 +2,6 @@
 export class FirmlyError {
     constructor(e) {
         Object.assign(this, e);
-        Object.freeze(this);
     }
 
     isFirmlyError() {

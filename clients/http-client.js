@@ -80,8 +80,12 @@ export async function request(
 
     if (followRedirect && response.status >= 300 && response.status < 400) {
         const preserveMethodAndBody = response.status === 307 || response.status === 308;
-        const dest = response.headers.get('location');
+        let dest = response.headers.get('location');
         if (dest) {
+            if (dest.startsWith('/')) {
+                dest = `${new URL(url).origin}${dest}`;
+            }
+
             return request(context, {
                 name,
                 url: dest,
