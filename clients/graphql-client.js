@@ -8,7 +8,7 @@ function getQueryParam(queryParams) {
     return '';
 }
 
-export async function gql(context, url, opts) {
+export async function gql(context, url, opts, returnWithHeaders = false) {
     let queryParams;
 
     if (opts.useGet || opts.addQueryParam) {
@@ -45,6 +45,10 @@ export async function gql(context, url, opts) {
 
     if (response.json.errors || response.json.error) {
         throw response.json.errors || response.json.error;
+    }
+
+    if (returnWithHeaders) {
+        return response;
     }
 
     return response.json.data;
