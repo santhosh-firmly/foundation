@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { tryConsume } from '../../../utils/stream.js';
-import { htmlGetContent, htmlGetAttribute } from '../../../clients/html-client.js';
+import { htmlGetContent, htmlGetAttribute, htmlGetComment } from '../../../clients/html-client.js';
 
 const htmlResponse = "<html><head><script>I'm inside of a script tag</script></head></html>";
+const htmlWithCommentResponse = "<html><body><p><!-- I'm a comment --></p></body></html>";
 const htmlEncodedResponse =
     "<html><head><script>I'm inside of a script tag and I have encoded things like &amp; and &#36;</script></head></html>";
 const htmlResponseWithAttribute = '<html><body><div data-test="I\'m an attribute"></div></body></html>';
@@ -57,6 +58,19 @@ describe('html-client', () => {
 
             expect(callbackFunction).toHaveBeenCalled();
             expect(callbackFunction).toHaveBeenCalledWith("I'm inside of a script tag and I have encoded things like & and $");
+        });
+    });
+
+    describe('htmlGetComment', () => {
+        it('should extract the comments of an HTML tag', async () => {
+            const callbackFunction = vi.fn();
+
+            await tryConsume(
+                new HTMLRewriter().on('p', htmlGetComment(callbackFunction)).transform(new Response(htmlWithCommentResponse)).body,
+            );
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith("I'm a comment");
         });
     });
 });
