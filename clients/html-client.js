@@ -22,3 +22,18 @@ export function htmlGetContent(callback) {
         },
     };
 }
+
+export function htmlGetComment(callback) {
+    return {
+        parts: [],
+        element(element) {
+            this.parts = [];
+            element.onEndTag(() => {
+                callback(decode(this.parts.join('')).trim());
+            });
+        },
+        comments({ text }) {
+            this.parts.push(text);
+        },
+    };
+}
