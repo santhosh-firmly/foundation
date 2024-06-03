@@ -85,6 +85,11 @@ class Logger {
             });
         }
 
+        if (errorThrown instanceof Error) {
+            // This is an Error with a stack, aka. coding issue.
+            context.tracer?.setError(errorThrown);
+        }
+
         this.error(secondPart, errorThrown);
         context.postAlertToTeams?.(context, context.env?.TEAMS_UNMAPPED_ERROR_URL, errorThrown);
         throw errorToThrow;

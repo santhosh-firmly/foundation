@@ -129,13 +129,11 @@ export class Span {
             });
         }
 
-        // if (shouldSendTraceContext(this.config.sendTraceContext, request.url)) {
-        //     const traceHeaders = childSpan.eventMeta.trace.getHeaders();
-        //     request.headers.set('traceparent', traceHeaders.traceparent);
-        //     if (traceHeaders.tracestate) {
-        //         request.headers.set('tracestate', traceHeaders.tracestate);
-        //     }
-        // }
+        const traceHeaders = childSpan.eventMeta.trace.getHeaders();
+        request.headers.set('traceparent', traceHeaders.traceparent);
+        if (traceHeaders.tracestate) {
+            request.headers.set('tracestate', traceHeaders.tracestate);
+        }
 
         childSpan.addRequest(request);
         try {
