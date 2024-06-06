@@ -4,7 +4,13 @@ export function wrapFetcher(tracer, bindingName, binding, bindingType, additiona
             apply: async (target, thisArg, argArray) => {
                 const [input, init] = argArray;
                 const request = new Request(input, init);
-                const childSpan = tracer.startChildSpan(bindingName, bindingType);
+                let name = bindingName;
+                if (init?.name) {
+                    name += `_${init.name}`;
+                } else if (input?.name) {
+                    name += `_${input.name}`;
+                }
+                const childSpan = tracer.startChildSpan(name, bindingType);
 
                 const traceHeaders = childSpan.eventMeta.trace.getHeaders();
                 request.headers.set('traceparent', traceHeaders.traceparent);
