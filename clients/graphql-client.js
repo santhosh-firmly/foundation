@@ -11,6 +11,10 @@ function getQueryParam(queryParams) {
 export async function gql(context, url, opts, returnWithHeaders = false) {
     let queryParams;
 
+    context.tracer?.addData?.({
+        gql_operation_name: opts.operationName,
+    });
+
     if (opts.useGet || opts.addQueryParam) {
         queryParams = new URLSearchParams({
             operationName: opts.operationName,
