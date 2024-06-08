@@ -77,17 +77,20 @@ class Logger {
         // if the log is too long, it won't show properly, so we are persisting it on the tracer to not lose the content.
         if (firstPart.length + secondPart.length >= 110) {
             context.tracer?.addData?.({
-                unmapped_error: firstPart + secondPart,
-                unmapped_method_name: methodName,
-                unmapped_message: message,
-                domain: context.shopConfig?.store_id,
-                platform: context.shopConfig?.platform_id,
+                unmapped_error: {
+                    scope: this.scope,
+                    method_name: methodName,
+                    error: errorObj || errorThrown,
+                    message,
+                    domain: context.shopConfig?.store_id,
+                    platform: context.shopConfig?.platform_id,
+                },
             });
         }
 
         if (errorThrown instanceof Error) {
             // This is an Error with a stack, aka. coding issue.
-            context.tracer?.setError(errorThrown);
+            context.tracer?.setError(errorObj || errorThrown);
         }
 
         this.error(secondPart, errorThrown);

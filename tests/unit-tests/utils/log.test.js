@@ -71,9 +71,12 @@ describe('Log module', () => {
             const expectedLog = `${new Date().toISOString()} v${version}#${scope}.${methodName}; ErrorNotMapped; Error thrown: ${errorThrown?.error}; Message: ${message}`;
 
             expect(context.tracer.addData).toHaveBeenCalledWith({
-                unmapped_error: expectedLog,
-                unmapped_message: 'additional message error',
-                unmapped_method_name: 'methodName',
+                unmapped_error: {
+                    error: 'ErrorExample',
+                    message: 'additional message error',
+                    method_name: 'methodName',
+                    scope: 'Log-Test',
+                },
             });
         });
     });
