@@ -18,6 +18,7 @@ export default async function apiappIdAuth(context) {
         appid: appIdInfo.clientId,
         sub: appIdInfo.subject,
         disableOrderSaving: appIdInfo.disableOrderSaving,
+        saveThankYouPageContent: appIdInfo.saveThankYouPageContent,
         partnerTokenExpiration: appIdInfo.partnerTokenExpiration,
     };
 }
