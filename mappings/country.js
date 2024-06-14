@@ -3,6 +3,7 @@ const threeLetterMapping = {
 };
 
 const twoLetterMapping = {
+    'United States of America': 'US',
     'United States': 'US',
 };
 
