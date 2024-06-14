@@ -34,6 +34,10 @@ describe('Country Mappings', () => {
         expect(getCountryTwoLetterCode('United States')).toEqual('US');
     });
 
+    it('Should correctly map another country name to 2 letter code', async () => {
+        expect(getCountryTwoLetterCode('United States of America')).toEqual('US');
+    });
+
     it('Should correctly return 2 letter code when it is already provided', async () => {
         expect(getCountryTwoLetterCode('US')).toEqual('US');
     });
