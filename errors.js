@@ -58,7 +58,7 @@ export const ErrorItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Item not found.',
 });
 
-export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorNoLineItem = /* @__PURE__ */ new FirmlyError({
     code: 412,
     error: 'NoLineItemError',
     description: 'Cart does not have any line item. Add an item at least and try again.',
