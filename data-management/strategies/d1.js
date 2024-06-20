@@ -10,7 +10,7 @@ export default {
             // D1 does not accept bound parameters as table names in SQL.
             // Since the entity name is not controlled by the end user, there is
             // no SQLi risk in the next line.
-            const { results } = await context.env.firmlyConfigs.prepare(`SELECT info FROM ${entity} WHERE key = ?1`).bind(key).all();
+            const { results } = await context.env.firmlyConfigs.prepare(`SELECT info FROM ?1 WHERE key = ?2`).bind(entity, key).all();
             // TODO: Report to tracer how many lines were read
             const data = results[0]?.info ? JSON.parse(results[0].info) : undefined;
             return { data, fallback: false };
