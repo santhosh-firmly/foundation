@@ -280,6 +280,18 @@ export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Required information to perform session transfer is not available.',
 });
 
+export const ErrorMissingRequiredCookies = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MissingRequiredCookies',
+    description: 'Required cookies is missing to perform session transfer.',
+});
+
+export const ErrorMissingRequiredHandle = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MissingRequiredHandle',
+    description: 'Required handle is missing to perform session transfer.',
+});
+
 export const ErrorCartAlreadyLoggedIn = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'CartAlreadyLoggedIn',
