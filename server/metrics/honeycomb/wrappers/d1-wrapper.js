@@ -15,7 +15,7 @@ export function WrapD1(tracer, D1Name, D1) {
                             //TODO check if I need a try catch here!
                             const preparedStatement = Reflect.apply(target2, thisArg, argumentsList);
                             //preparedStatement is a D1PreparedStatement obj
-                            return wrapD1PreparedStatement(tracer,D1Name,preparedStatement,argumentsList)
+                            return wrapD1PreparedStatement(tracer,D1Name,preparedStatement,argumentsList[0])
                         }
                     })
                 } else {
@@ -77,10 +77,8 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement,stmt){
                         return new Proxy(method,
                             {
                                 apply: (target2, thisArg, argumentsList) => {
-                                    //this is temporary until i figure out how to do the SQLBind Method
-                                    tracer.startChildSpan(D1Name,"D1 Binding").log(argumentsList).finish()
                                     const boundD1stmt=Reflect.apply(target2,thisArg,argumentsList)
-                                    return wrapD1PreparedStatement(tracer,D1Name,boundD1stmt,stmt)
+                                    return wrapD1PreparedStatement(tracer,D1Name,boundD1stmt,SQLBind(stmt,argumentsList))
                                 }
                             }
                         )
@@ -96,20 +94,31 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement,stmt){
 }
 //NOT WORKING 
 //TODO FIX!
-function SQLBind(stmt,...bindings){
-    let i=1
-    stmt=stmt+""
-    if(!Array.isArray(bindings)){
-        bindings=[bindings]
+function SQLBind(stmt, bindings) {
+    if (!Array.isArray(bindings)) {
+      bindings = [bindings];
     }
-    if(bindings){
-        bindings.forEach(element => {
-            stmt.replace("?"+i,element)
-        });
-    }else{
-        throw Error("No bindings " +bindings+"   "+stmt)
+    let boundStmt = "";
+    let i = 0;
+    while (i < stmt.length) {
+      if (stmt[i] === `?` && i + 1 < stmt.length && !isNaN(stmt[i + 1])) {
+        let j = i + 1;
+        while (j < stmt.length && !isNaN(stmt[j])) {
+          j++;
+        }
+        const index = parseInt(stmt.slice(i + 1, j), 10) - 1;
+        if (index < 0 || index >= bindings.length) {
+          throw new Error(`No bindings found for placeholder ?${placeholder}`);
+        }
+        const value = bindings[index];
+        boundStmt += value;
+        i = j;
+      } else {
+        boundStmt += stmt[i];
+        i++;
+      }
     }
-    return stmt
-}   
-
+    return boundStmt;
+  }
+  
 

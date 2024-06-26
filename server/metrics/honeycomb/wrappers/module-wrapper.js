@@ -10,7 +10,7 @@ const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
 const isKV = instanceOf('kvnamespace');
 const isR2 = () => false; // TODO: Implement support for this.
-const isD1 = () => instanceOf('d1_databases');
+const isD1 = instanceOf('d1database');
 const isQueue = () => false; // TODO: Implement support for this.
 const isServiceOrCertBinding = instanceOf('fetcher');
 const isDurableObject = instanceOf('durableobjectnamespace');
@@ -30,7 +30,7 @@ export function wrapEnv(tracer, env) {
             wrappedEnv[key] = env[key];
         } else if (isD1(env[key])) {
             // Wrap D1 binding
-            wrappedEnv[key] = WrapD1(env[key]);
+            wrappedEnv[key] = WrapD1(tracer, key, env[key]);
         } else if (isQueue(env[key])) {
             // Wrap Queue binding
             wrappedEnv[key] = env[key];
