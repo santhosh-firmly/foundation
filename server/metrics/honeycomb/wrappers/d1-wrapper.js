@@ -38,7 +38,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement,stmt){
                         return new Proxy(method,
                             {
                                 apply: async (target2, thisArg, argumentsList) => {
-                                    const childSpan = tracer.startChildSpan(D1Name, `D1 ${stmt}`);
+                                    const childSpan = tracer.startChildSpan(`d1_${D1Name}`, `${stmt}`);
                                     try{
                                         const response=await Reflect.apply(target2,thisArg,argumentsList)
                                         /*
@@ -55,11 +55,16 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement,stmt){
                                         */
                                         // add the data to our tracer
                                         const { success, meta } = response;
+                                        meta.success = success
+                                        meta.resultsLength = results ? results.length : 0
                                         if (success) {
                                             childSpan.log('Successfully Recieved Response');
                                             childSpan.addData(meta);
                                         } else {
                                             childSpan.log('Unsuccessful Request');
+                                            if(meta){
+                                                childSpan.addData(meta)
+                                            }
                                         }
                                         return response;
                                     } catch (e) {
