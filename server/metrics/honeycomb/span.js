@@ -5,6 +5,11 @@ const redactHeaders = (from, toRedact = []) => {
     for (const [key, value] of from.entries()) {
         const lowerKey = key.toLowerCase();
         to[lowerKey] = toRedact.includes(lowerKey) ? 'REDACTED' : value;
+
+        if (lowerKey === 'user-agent' && value.startsWith('firmly.ai')) {
+            // Secret UA detected. It must be redacted from the traces.
+            to[lowerKey] = 'REDACTED';
+        }
     }
 
     return to;
