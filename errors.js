@@ -130,7 +130,7 @@ export const ErrorPrecondition = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'A precondition was not completed.',
 });
 
-export const ErrorCountryNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorCountryNotSupported = /* @__PURE__ */ new FirmlyError({
     code: 412,
     error: 'CountryNotSupported',
     description: "We don't currently support this country/region. Enter a new address and try again.",
