@@ -53,24 +53,26 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                                  */
                                 // add the data to our tracer
                                 const { results, success, meta } = response;
-                                meta.success = success;
+                                data = Object.assign({},meta)
+                                data.success = success;
                                 if (prop === 'all') {
-                                    meta.resultsLength = results ? results.length : 0;
+                                    data.results_length = results ? results.length : 0;
                                 }
                                 if (success) {
                                     childSpan.log('Successfully Recieved Response');
-                                    childSpan.addData(meta);
+                                    childSpan.addData(data);
                                 } else {
                                     childSpan.log('Unsuccessful Request');
                                     if (meta) {
-                                        childSpan.addData(meta);
+                                        childSpan.addData(data);
                                     }
+                                    tracer.setError(new Error('Unsuccessful Request to D1'))
                                 }
                                 return response;
                             } catch (e) {
                                 // add exception
+                                tracer.setError(e);
                                 childSpan.log('Exception Thrown');
-                                childSpan.addData({ stmt, exception: e });
                                 throw e;
                             } finally {
                                 childSpan.finish();
