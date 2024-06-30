@@ -32,7 +32,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
         return new Proxy(D1PreparedStatement, {
             get: (target, prop, reciever) => {
                 const method = target.get(target, prop, reciever);
-                // all and prop both return meta ans success as parts of the response package so we can use the same code for both.
+                // all and prop both return meta and success as parts of the response package so we can use the same code for both.
                 if (prop === 'all' || prop === 'run') {
                     return new Proxy(method, {
                         apply: async (target2, thisArg, argumentsList) => {
