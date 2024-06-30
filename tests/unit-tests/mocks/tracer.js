@@ -6,6 +6,7 @@ export function createTracerMock(spans) {
             const span = {
                 addRequest: vi.fn(),
                 addResponse: vi.fn(),
+                log: vi.fn(),
                 addData: vi.fn(),
                 finish: vi.fn(),
                 eventMeta: {

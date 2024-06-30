@@ -4,7 +4,7 @@ import { wrapCaches } from './caches-wrapper.js';
 import { wrapDurableObject } from './durable-objects-wrapper.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
-import { WrapD1 } from './d1-wrapper.js';
+import { wrapD1 } from './d1-wrapper.js';
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
@@ -30,7 +30,7 @@ export function wrapEnv(tracer, env) {
             wrappedEnv[key] = env[key];
         } else if (isD1(env[key])) {
             // Wrap D1 binding
-            wrappedEnv[key] = WrapD1(tracer, key, env[key]);
+            wrappedEnv[key] = wrapD1(tracer, key, env[key]);
         } else if (isQueue(env[key])) {
             // Wrap Queue binding
             wrappedEnv[key] = env[key];
