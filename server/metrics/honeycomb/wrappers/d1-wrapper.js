@@ -110,7 +110,6 @@ export function wrapD1(tracer, D1Name, D1) {
                 if (prop === 'prepare') {
                     return new Proxy(method, {
                         apply: (target2, thisArg, argumentsList) => {
-                            // TODO check if I need a try catch here!
                             const preparedStatement = Reflect.apply(target2, thisArg, argumentsList);
                             // preparedStatement is a D1PreparedStatement obj
                             return wrapD1PreparedStatement(tracer, D1Name, preparedStatement, argumentsList[0]);
@@ -123,5 +122,4 @@ export function wrapD1(tracer, D1Name, D1) {
         },
     );
 }
-// NOT WORKING
-// TODO FIX!
+
