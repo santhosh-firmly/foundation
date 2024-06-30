@@ -51,15 +51,13 @@ describe('D1 Wrapper', () => {
         };
         const WrappedD1 = wrapD1(tracer, 'd1Name', FakeD1);
         const resp = await WrappedD1.prepare('SELECT info FROM d1Name WHERE num=?1 AND wet=?2').bind('abcd', 13).all();
-        const resp2 = expect(resp).toEqual({
+        expect(resp).toEqual({
             results: results,
             success: true,
             meta: {
                 duration: 100,
-                resultsLength: 5,
                 rows_read: 10,
                 rows_written: 0,
-                success: true,
             },
         });
         expect(FakePrepareMethod).toHaveBeenCalledOnce();
@@ -116,7 +114,6 @@ describe('D1 Wrapper', () => {
             success: true,
             meta: {
                 duration: 100,
-                success: true,
             },
         });
         expect(FakePrepareMethod).toHaveBeenCalledOnce();

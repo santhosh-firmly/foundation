@@ -53,7 +53,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                                  */
                                 // add the data to our tracer
                                 const { results, success, meta } = response;
-                                data = Object.assign({},meta)
+                                let data = Object.assign({},meta)
                                 data.success = success;
                                 if (prop === 'all') {
                                     data.results_length = results ? results.length : 0;
