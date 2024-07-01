@@ -96,7 +96,7 @@ export class Span {
         });
     }
 
-    addResponse(response) {
+    async addResponse(response) {
         if (!response) return;
         this.response = response;
         const json = {
@@ -140,7 +140,7 @@ export class Span {
             request.headers.set('tracestate', traceHeaders.tracestate);
         }
 
-        childSpan.addRequest(request);
+        childSpan.addRequest(request, init?.firmlyDebug);
         try {
             const result = await fetch(request);
             childSpan.addResponse(result);

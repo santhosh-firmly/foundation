@@ -213,6 +213,7 @@ export class Tracer extends Span {
         const logCreationTimestamp = new Date().toISOString();
         const logCreationDay = logCreationTimestamp.split('T')[0];
         await env.events_bucket.put(`${folder}/${logCreationDay}/${logCreationTimestamp}.log.gz`, output);
+        // eslint-disable-next-line no-console
         console.info('Events sent to R2');
     }
 }
