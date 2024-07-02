@@ -31,7 +31,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
     if (D1PreparedStatement) {
         return new Proxy(D1PreparedStatement, {
             get: (target, prop, reciever) => {
-                const method = target.get(target, prop, reciever);
+                const method = Reflect.get(target, prop, reciever);
                 // all and prop both return meta and success as parts of the response package so we can use the same code for both.
                 if (prop === 'all' || prop === 'run') {
                     return new Proxy(method, {
@@ -53,20 +53,20 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                                  */
                                 // add the data to our tracer
                                 const { results, success, meta } = response;
-                                let data = {...meta}
+                                let data = { ...meta };
                                 data.success = success;
                                 if (prop === 'all') {
                                     data.results_length = results ? results.length : 0;
                                 }
                                 if (success) {
                                     childSpan.log('Successfully Recieved Response');
-                                    childSpan.addData(data);
+                                    childSpan.addData({ d1: data });
                                 } else {
                                     childSpan.log('Unsuccessful Request');
                                     if (meta) {
-                                        childSpan.addData(data);
+                                        childSpan.addData({ d1: data });
                                     }
-                                    tracer.setError(new Error('Unsuccessful Request to D1'))
+                                    tracer.setError(new Error('Unsuccessful Request to D1'));
                                 }
                                 return response;
                             } catch (e) {
@@ -103,7 +103,7 @@ export function wrapD1(tracer, D1Name, D1) {
             // because we are only using D1.prepare in foundation/data-management/strategies/d1.js
             // I am assuming that this is the only way we are accessing the D1 database
             get: (target, prop, reciever) => {
-                const method = target.get(target, prop, reciever);
+                const method = Reflect.get(target, prop, reciever);
                 // Method is a functionObject
                 // TODO add support for DB.EXEC,DUMP,and BATCH
 
@@ -122,4 +122,3 @@ export function wrapD1(tracer, D1Name, D1) {
         },
     );
 }
-
