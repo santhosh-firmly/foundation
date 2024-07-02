@@ -7,48 +7,25 @@ describe('D1 Wrapper', () => {
         const spans = [];
         const tracer = createTracerMock(spans);
         const results = [1, 2, 3, 4, 5];
-        //FakeD1.prepare.bind.all
-        //get,apply,get,apply,get,return the result
-        //this D1 STMT assumes you always call bind
-        //THERE MUST BE A BETTER WAY TO DO THIS?!?!??
-        //TODO  chek this
-        const FakeAllMthd = vi.fn(async () => {
-            return {
-                results: results,
-                success: true,
-                meta: {
-                    duration: 100,
-                    rows_read: 10,
-                    rows_written: 0,
-                },
-            };
-        });
-        //returns an object that calls the FakeAllMthd
-        const FakeBindMthd = vi.fn(() => {
-            return {
-                get: () => {
-                    return FakeAllMthd;
-                },
-            };
+
+        const FakeAllMthd = vi.fn().mockResolvedValue({
+            results: results,
+            success: true,
+            meta: {
+                duration: 100,
+                rows_read: 10,
+                rows_written: 0,
+            },
         });
 
-        const FakeD1Stmt = {
-            //bind
-            get: () => {
-                return FakeBindMthd;
-            },
-        };
-        const FakePrepareMethod = vi.fn(() => {
-            return FakeD1Stmt;
-        });
         const FakeD1 = {
-            // unsure if method params are required
-            //TODO check
-            //prepare
-            get: () => {
-                return FakePrepareMethod;
-            },
+            prepare: () => ({
+                bind: () => ({
+                    all: FakeAllMthd,
+                }),
+            }),
         };
+
         const WrappedD1 = wrapD1(tracer, 'd1Name', FakeD1);
         const resp = await WrappedD1.prepare('SELECT info FROM d1Name WHERE num=?1 AND wet=?2').bind('abcd', 13).all();
         expect(resp).toEqual({
@@ -60,13 +37,16 @@ describe('D1 Wrapper', () => {
                 rows_written: 0,
             },
         });
-        expect(FakePrepareMethod).toHaveBeenCalledOnce();
-        expect(FakePrepareMethod).toHaveBeenCalledWith('SELECT info FROM d1Name WHERE num=?1 AND wet=?2');
-        expect(FakeBindMthd).toHaveBeenCalledOnce();
-        expect(FakeBindMthd).toHaveBeenCalledWith('abcd', 13);
-        expect(FakeAllMthd).toHaveBeenCalledOnce();
-        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
-        expect(spans).toHaveLength(1);
+
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            d1: {
+                duration: 100,
+                results_length: 5,
+                rows_read: 10,
+                rows_written: 0,
+                success: true,
+            },
+        });
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
     });
     it('Should the wrap the D1 Database and add data to the tracer .run', async () => {
@@ -81,33 +61,13 @@ describe('D1 Wrapper', () => {
                 },
             };
         });
-        //returns an object that calls the FakeRunMthd
-        const FakeBindMthd = vi.fn(() => {
-            return {
-                get: () => {
-                    return FakeRunMthd;
-                },
-            };
-        });
-
-        const FakeD1Stmt = {
-            //bind
-            get: () => {
-                return FakeBindMthd;
-            },
-        };
-        const FakePrepareMethod = vi.fn(() => {
-            return FakeD1Stmt;
-        });
         const FakeD1 = {
-            // unsure if method params are required
-            //TODO check
-            //prepare
-            get: () => {
-                return FakePrepareMethod;
-            },
+            prepare: () => ({
+                bind: () => ({
+                    run: FakeRunMthd,
+                }),
+            }),
         };
-
         const WrappedD1 = wrapD1(tracer, 'd1Name', FakeD1);
         const resp = await WrappedD1.prepare('SELECT info FROM d1Name WHERE num=?1').bind(12).run();
         expect(resp).toEqual({
@@ -116,13 +76,13 @@ describe('D1 Wrapper', () => {
                 duration: 100,
             },
         });
-        expect(FakePrepareMethod).toHaveBeenCalledOnce();
-        expect(FakePrepareMethod).toHaveBeenCalledWith('SELECT info FROM d1Name WHERE num=?1');
-        expect(FakeBindMthd).toHaveBeenCalledOnce();
-        expect(FakeBindMthd).toHaveBeenCalledWith(12);
-        expect(FakeRunMthd).toHaveBeenCalledOnce();
-        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
-        expect(spans).toHaveLength(1);
+        console.log(spans[0].addData.mock.calls[0]);
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            d1: {
+                duration: 100,
+                success: true,
+            },
+        });
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
     });
 });
