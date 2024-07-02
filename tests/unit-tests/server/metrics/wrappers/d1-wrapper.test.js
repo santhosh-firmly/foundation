@@ -76,7 +76,6 @@ describe('D1 Wrapper', () => {
                 duration: 100,
             },
         });
-        console.log(spans[0].addData.mock.calls[0]);
         expect(spans[0].addData).toHaveBeenCalledWith({
             d1: {
                 duration: 100,
