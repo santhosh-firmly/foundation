@@ -280,6 +280,12 @@ export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Required information to perform session transfer is not available.',
 });
 
+export const ErrorSessionTokenExpired = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 401,
+    error: 'SessionTokenExpired',
+    description: 'The token for the current session has expired.',
+});
+
 export const ErrorMissingRequiredCookies = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'MissingRequiredCookies',
