@@ -17,7 +17,6 @@
         "depcheck": "npx depcheck . --ignores cloudflare:test,@vitest/coverage-istanbul,cross-env",
         "test": "npm run test:worker && npm run test:cli && npx lcov-result-merger 'coverage/**/lcov.info' coverage/lcov.info",
         "test:worker": "vitest run --silent ./tests/unit-tests",
-        "test:server": "vitest run ./tests/unit-tests/server",
         "test:worker-watch": "vitest ./tests/unit-tests",
         "test:worker-ui": "npm run test:worker-watch -- --ui",
         "test:cli": "vitest run --silent -c ./vitest.cli.config.js ./tests/cli-tests",
