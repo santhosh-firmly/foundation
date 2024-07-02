@@ -1,4 +1,5 @@
 /* eslint-disable no-console */
+import { AlertTypes } from '../alerts/common.js';
 import { ErrorNotMapped, ErrorUnexpected, FirmlyError } from '../errors.js';
 /**
  * Helper class that wraps all logs.
@@ -70,7 +71,7 @@ class Logger {
             throw errorThrown;
         }
 
-        const errorObj = errorThrown?.error ? errorThrown.error : errorThrown;
+        const errorObj = errorThrown?.error || errorThrown;
 
         const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
         const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorObj}; Message: ${message}`;
@@ -94,6 +95,7 @@ class Logger {
         }
 
         this.error(secondPart, errorThrown);
+        context.alert?.({ type: AlertTypes.UnmappedMerchantError, scope: this.scope, methodName, message, errorThrown });
         context.postAlertToTeams?.(context, context.env?.TEAMS_UNMAPPED_ERROR_URL, errorThrown);
         throw errorToThrow;
     }

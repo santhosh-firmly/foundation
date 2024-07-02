@@ -11,6 +11,7 @@ import { isEmpty } from '../utils/dash.js';
 import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
 import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
 import { decodeJwt } from '../auth/jwt.js';
+import { AlertTypes } from '../alerts/common.js';
 
 const logger = getLogger('Router');
 
@@ -141,7 +142,7 @@ function processRequest(route, handler, appVersion, appName) {
             // Replace log functions and send them using the tracer.
             addLogTracer(context);
 
-            context.tracer.addData?.({
+            context.tracer?.addData?.({
                 route: route.path,
                 instance: getInstanceId(),
                 method: context.req?.method,
@@ -188,10 +189,17 @@ function processRequest(route, handler, appVersion, appName) {
 
                 // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
                 if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
+                    const description =
+                        `The error ${e.error} was not expected for this path: ${route.name}.` +
+                        `Please add it to expectedErrors and also to firmly documentation.`;
+
                     const errToTeams = ErrorNotExpectedForRoute.extend({
-                        description:
-                            `The error ${e.error} was not expected for this path: ${route.name}.` +
-                            `Please add it to expectedErrors and also to firmly documentation.`,
+                        description,
+                    });
+
+                    context.alert?.({
+                        type: AlertTypes.UnexpectedErrorForRoute,
+                        description,
                     });
                     context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
                 }
@@ -199,6 +207,9 @@ function processRequest(route, handler, appVersion, appName) {
 
             // context.res.body is always Firmly error at this point
             if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                context.alert?.({
+                    responseError: e,
+                });
                 context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
 

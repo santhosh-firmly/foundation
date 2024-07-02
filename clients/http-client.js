@@ -46,7 +46,7 @@ export async function request(
         finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
     } else if (body) {
         finalBody = body;
-        finalHeaders['Content-Type'] = 'text/plain';
+        finalHeaders['Content-Type'] = finalHeaders['Content-Type'] || 'text/plain';
     }
 
     let fetcher = context.fetch.bind(context.fetch);
