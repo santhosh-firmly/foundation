@@ -6,6 +6,7 @@ export function createTracerMock(spans) {
             const span = {
                 addRequest: vi.fn(),
                 addResponse: vi.fn(),
+                log: vi.fn(),
                 addData: vi.fn(),
                 finish: vi.fn(),
                 eventMeta: {
@@ -21,5 +22,6 @@ export function createTracerMock(spans) {
             spans?.push?.(span);
             return span;
         }),
+        setError: vi.fn(),
     };
 }
