@@ -12,6 +12,10 @@ import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
 import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
 import { decodeJwt } from '../auth/jwt.js';
 import { AlertTypes } from '../alerts/common.js';
+import { AsyncLocalStorage } from 'node:async_hooks';
+import sleep from '../utils/sleep.js'
+export const contextStore = new AsyncLocalStorage();
+
 
 const logger = getLogger('Router');
 
@@ -149,80 +153,93 @@ function processRequest(route, handler, appVersion, appName) {
                 params: context.req?.params,
             });
         }
-        try {
-            // Process CORS strategy if there is one
-            await route.corsStrategy?.process?.(context, route);
+        //Vignesh: context is done
+        //for now just do it here?
+        //the question becomes what happens when I change context?
+        //Ex: 
+        //ctxHandler.run(ctx,  ()=>{ctx.isDiff; cxtHandler.getLocal()})
+        //is the getLocal going to be changed?
+        //if i use ctxHandler.enterWith(newCtx) then I can update the store it seems!
+        return await contextStore.run(context,async ()=>{
+            try {
+                // Process CORS strategy if there is one
+                await route.corsStrategy?.process?.(context, route);
 
-            // If there is an auth strategy, execute it before all other steps.
-            await route?.auth?.(context);
-            generateTransactionalAnalytics(context);
-            context.tracer?.addData?.({
-                device_id: context.authInfo?.deviceid,
-                partner: context.authInfo?.sub,
-            });
-
-            // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
-            const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
-            return await cacheWrapper(context, async () => {
-                await validateInput(context, route.schema?.input);
-                const returnValue = await handler(context);
-                replySuccess(context, returnValue);
-                validateOutput(context, route.schema?.output, returnValue);
-                return formatResponse(context);
-            });
-        } catch (e) {
-            logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
-            // If it is not one of our wrapped exceptions, replace with the generic 500.
-            if (!e.isFirmlyError?.()) {
-                context.tracer?.setError?.(e);
-
-                // Better debugging
-                if (context.env?.FIRMLY_ENV === 'local') {
-                    throw e;
-                }
-
-                context.res.body = ErrorUnexpected;
-                context.res.status = ErrorUnexpected.code;
-            } else {
-                context.res.body = e;
-                context.res.status = e.code;
-
-                // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
-                if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
-                    const description =
-                        `The error ${e.error} was not expected for this path: ${route.name}.` +
-                        `Please add it to expectedErrors and also to firmly documentation.`;
-
-                    const errToTeams = ErrorNotExpectedForRoute.extend({
-                        description,
-                    });
-
-                    context.alert?.({
-                        type: AlertTypes.UnexpectedErrorForRoute,
-                        description,
-                    });
-                    context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
-                }
-            }
-
-            // context.res.body is always Firmly error at this point
-            if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
-                context.alert?.({
-                    responseError: e,
+                // If there is an auth strategy, execute it before all other steps.
+                await route?.auth?.(context);
+                generateTransactionalAnalytics(context);
+                //Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
+                context.tracer?.addData?.({
+                    device_id: context.authInfo?.deviceid,
+                    partner: context.authInfo?.sub,
                 });
-                context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
+
+                // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
+                const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
+                return await cacheWrapper(context, async () => {
+                    await validateInput(context, route.schema?.input);
+                    
+                    const returnValue = await handler(context);
+                    replySuccess(context, returnValue);
+                    validateOutput(context, route.schema?.output, returnValue);
+                    return formatResponse(context);
+                });
+            } catch (e) {
+                logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
+                // If it is not one of our wrapped exceptions, replace with the generic 500.
+                if (!e.isFirmlyError?.()) {
+                    context.tracer?.setError?.(e);
+
+                    // Better debugging
+                    if (context.env?.FIRMLY_ENV === 'local') {
+                        throw e;
+                    }
+
+                    context.res.body = ErrorUnexpected;
+                    context.res.status = ErrorUnexpected.code;
+                } else {
+                    context.res.body = e;
+                    context.res.status = e.code;
+
+                    // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
+                    if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
+                        const description =
+                            `The error ${e.error} was not expected for this path: ${route.name}.` +
+                            `Please add it to expectedErrors and also to firmly documentation.`;
+
+                        const errToTeams = ErrorNotExpectedForRoute.extend({
+                            description,
+                        });
+
+                        context.alert?.({
+                            type: AlertTypes.UnexpectedErrorForRoute,
+                            description,
+                        });
+                        context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
+                    }
+                }
+
+                // context.res.body is always Firmly error at this point
+                if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                    context.alert?.({
+                        responseError: e,
+                    });
+                    context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
+                }
+
+                context.tracer?.addData?.({
+                    error: {
+                        code: context.res.body.code,
+                        error: context.res.body.error,
+                        description: context.res.body.description,
+                    },
+                });
+
+                return formatResponse(context);
+            } finally {
+                contextStore.exit(()=>{})
             }
-
-            context.tracer?.addData?.({
-                error: {
-                    code: context.res.body.code,
-                    error: context.res.body.error,
-                    description: context.res.body.description,
-                },
-            });
-
-            return formatResponse(context);
-        }
+        })
     };
 }
 

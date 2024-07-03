@@ -1,7 +1,7 @@
 import { getDataAccessStrategy } from './strategies/data-access-strategy-factory.js';
 
 export async function accessData(context, entity, key) {
-    const rawDataAccessStrategies = context.env?.DATA_ACCESS_STRATEGY || 'local,d1,kv,r2';
+    const rawDataAccessStrategies = context.env?.DATA_ACCESS_STRATEGY || 'd1,local,kv,r2';
     const dataAccessStrategies = rawDataAccessStrategies.split(',');
 
     for (let i = 0; i < dataAccessStrategies.length; i++) {
