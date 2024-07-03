@@ -142,6 +142,12 @@ export const ErrorOperationNotSupported = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'This operation is not supported for this store.',
 });
 
+export const ErrorClearPromoCodeNotAllowed = /* @__PURE__ */ new FirmlyError({
+    code: 409,
+    error: 'ClearPromoCodeNotAllowed',
+    description: 'Clear promo code is not allowed for this store.',
+});
+
 export const ErrorInvalidState = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidState',
