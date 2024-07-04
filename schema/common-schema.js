@@ -261,6 +261,7 @@ export const ShoppingCart = object({
                     merchantId: string(),
                 }),
             ),
+            clear_promo_code_not_allowed: optional(boolean()),
         }),
     ),
     line_items: array(LineItem),
