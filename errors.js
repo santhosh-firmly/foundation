@@ -292,10 +292,10 @@ export const ErrorSessionTokenExpired = /* @__PURE__ */ new FirmlyAlertableError
     description: 'The token for the current session has expired.',
 });
 
-export const ErrorMissingRequiredCookies = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorMissingRequiredCookie = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
-    error: 'MissingRequiredCookies',
-    description: 'Required cookies is missing to perform session transfer.',
+    error: 'MissingRequiredCookie',
+    description: 'Required cookie is missing to perform session transfer.',
 });
 
 export const ErrorMissingRequiredHandle = /* @__PURE__ */ new FirmlyAlertableError({
