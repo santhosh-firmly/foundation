@@ -1,5 +1,5 @@
 import { Span } from './span.js';
-import {sleep} from '../../../utils/sleep.js';
+import sleep from '../../../utils/sleep.js';
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
 const sendBatchToQueue = false;
