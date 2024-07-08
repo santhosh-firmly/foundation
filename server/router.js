@@ -12,9 +12,7 @@ import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
 import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
 import { decodeJwt } from '../auth/jwt.js';
 import { AlertTypes } from '../alerts/common.js';
-import {contextStore} from './stores.js'
-
-
+import { contextStore } from './stores.js';
 
 const logger = getLogger('Router');
 
@@ -152,14 +150,14 @@ function processRequest(route, handler, appVersion, appName) {
                 params: context.req?.params,
             });
         }
-        //Vignesh: context is done
-        //for now just do it here?
-        //the question becomes what happens when I change context?
-        //Ex: 
-        //ctxHandler.run(ctx,  ()=>{ctx.isDiff; cxtHandler.getLocal()})
-        //is the getLocal going to be changed?
-        //if i use ctxHandler.enterWith(newCtx) then I can update the store it seems!
-        return await contextStore.run(context,async ()=>{
+        // Vignesh: context is done
+        // for now just do it here?
+        // the question becomes what happens when I change context?
+        // Ex:
+        // ctxHandler.run(ctx,  ()=>{ctx.isDiff; cxtHandler.getLocal()})
+        // is the getLocal going to be changed?
+        // if i use ctxHandler.enterWith(newCtx) then I can update the store it seems!
+        return contextStore.run(context, async () => {
             try {
                 // Process CORS strategy if there is one
                 await route.corsStrategy?.process?.(context, route);
@@ -167,7 +165,7 @@ function processRequest(route, handler, appVersion, appName) {
                 // If there is an auth strategy, execute it before all other steps.
                 await route?.auth?.(context);
                 generateTransactionalAnalytics(context);
-                //Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
+                // Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
                 context.tracer?.addData?.({
                     device_id: context.authInfo?.deviceid,
                     partner: context.authInfo?.sub,
@@ -177,7 +175,7 @@ function processRequest(route, handler, appVersion, appName) {
                 const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
                 return await cacheWrapper(context, async () => {
                     await validateInput(context, route.schema?.input);
-                    
+
                     const returnValue = await handler(context);
                     replySuccess(context, returnValue);
                     validateOutput(context, route.schema?.output, returnValue);
@@ -236,9 +234,9 @@ function processRequest(route, handler, appVersion, appName) {
 
                 return formatResponse(context);
             } finally {
-                contextStore.exit(()=>{})
+                contextStore.exit(() => {});
             }
-        })
+        });
     };
 }
 
