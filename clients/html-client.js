@@ -37,3 +37,64 @@ export function htmlGetComment(callback) {
         },
     };
 }
+
+function isFormPrimitive(inputType) {
+    return inputType !== 'button' && inputType !== 'submit' && inputType !== 'image' && inputType !== 'radio';
+}
+
+function isFormCheckedRadio(element, inputType) {
+    return inputType === 'radio' && element.getAttribute('checked') !== null;
+}
+
+export function htmlExtractForm(rewriter, formSelector, callback) {
+    let form;
+    let currentSelect;
+    rewriter
+        .on(formSelector, {
+            element(element) {
+                form = {};
+                element.onEndTag(() => {
+                    callback(form);
+                });
+            },
+        })
+        .on('input', {
+            element(element) {
+                if (!form) {
+                    return;
+                }
+
+                const inputType = element.getAttribute('type');
+                const name = element.getAttribute('name');
+
+                if (name) {
+                    if (isFormPrimitive(inputType) || isFormCheckedRadio(element, inputType)) {
+                        form[name] = element.getAttribute('value') || '';
+                    }
+                }
+            },
+        })
+        .on('select', {
+            element(element) {
+                if (!form) {
+                    return;
+                }
+
+                currentSelect = element.getAttribute('name');
+                element.onEndTag(() => {
+                    currentSelect = null;
+                });
+            },
+        })
+        .on('option', {
+            element(element) {
+                if (!form || !currentSelect || element.getAttribute('selected') === null) {
+                    return;
+                }
+
+                form[currentSelect] = element.getAttribute('value') || '';
+            },
+        });
+
+    return rewriter;
+}
