@@ -9,3 +9,4 @@ describe('sleep', () => {
         expect(setTimeoutSpy.mock.calls[0][1]).toBe(50000);
     });
 });
+

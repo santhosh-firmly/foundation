@@ -2,12 +2,15 @@ import {contextStore} from '../server/stores.js'
 export default async function sleep(ms) {
     return new Promise((resolve) => {
         let tracer=contextStore.getStore()?.tracer
-        let childSpan=tracer.startChildSpan(`sleep`,`sleep ${ms} ms`)
-        //set timeout is async
-        setTimeout(()=>{
-            childSpan.finish();
-            resolve()
-        }, ms);
+        if(tracer){
+            let childSpan=tracer.startChildSpan(`sleep`,`sleep ${ms} ms`)
+            //set timeout is async
+            setTimeout(()=>{
+                childSpan.finish();
+                resolve()
+            }, ms);
+        }else{
+            setTimeout(resolve, ms);
+        }
     });
-    
 }
