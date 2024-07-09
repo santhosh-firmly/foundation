@@ -150,13 +150,6 @@ function processRequest(route, handler, appVersion, appName) {
                 params: context.req?.params,
             });
         }
-        // Vignesh: context is done
-        // for now just do it here?
-        // the question becomes what happens when I change context?
-        // Ex:
-        // ctxHandler.run(ctx,  ()=>{ctx.isDiff; cxtHandler.getLocal()})
-        // is the getLocal going to be changed?
-        // if i use ctxHandler.enterWith(newCtx) then I can update the store it seems!
         return contextStore.run(context, async () => {
             try {
                 // Process CORS strategy if there is one
