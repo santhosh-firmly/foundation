@@ -4,7 +4,7 @@ export default async function sleep(ms) {
     return new Promise((resolve) => {
         const tracer = contextStore.getStore()?.tracer;
         if (tracer) {
-            const childSpan = tracer.startChildSpan(`sleep`, `sleep ${ms} ms`);
+            const childSpan = tracer.startChildSpan(`sleep ${ms} ms`, `sleep`);
             // set timeout is async
             setTimeout(() => {
                 childSpan.finish();

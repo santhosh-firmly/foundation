@@ -26,46 +26,43 @@ describe('sleep', () => {
         expect(setTimeoutSpy.mock.calls[0][1]).toBe(10000);
     });
 });
-describe('sleep & tracer integration',async () => {
-    it('should retry and have the trace get updated',async ()=>{
-
+describe('sleep & tracer integration', async () => {
+    it('should retry and have the trace get updated', async () => {
         //better way to do this?
-        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
-        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
-        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
-        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
-        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/notDataset').reply(400, { ok: false });
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/notDataset').reply(400, { ok: false });
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/notDataset').reply(400, { ok: false });
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/notDataset').reply(400, { ok: false });
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/notDataset').reply(400, { ok: false });
 
         const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(async (resolveFunc) => resolveFunc());
 
         const mockCtx = {};
         const config = {
             data: {
-                1:'2',
-                3:'4'
+                1: '2',
+                3: '4',
             },
             dataset: 'notDataset',
-            apiKey:'notAPIKey'
-        }
+            apiKey: 'notAPIKey',
+        };
         const init = {
             name: 'sleepTest',
             trace_context: TraceContext.newTraceContext(),
-            service: 'sleepTest'       
-        }
-        mockCtx.tracer= new Tracer(init,config)
+            service: 'sleepTest',
+        };
+        mockCtx.tracer = new Tracer(init, config);
         await contextStore.run(mockCtx, async () => {
-            const events= [
+            const events = [
                 {
-                    timestamp:1
+                    timestamp: 1,
                 },
-            ]
+            ];
             //defaulting sample rate to 1
-            await mockCtx.tracer.sendBatch(events,1)
+            await mockCtx.tracer.sendBatch(events, 1);
         });
-        console.log(mockCtx.tracer.childSpans)
-        expect(mockCtx.tracer.childSpans).toHaveLength(5)
-        expect(mockCtx.tracer.childSpans[0].eventMeta.name).toBe('sleep')
+        expect(mockCtx.tracer.childSpans).toHaveLength(5);
+        expect(mockCtx.tracer.childSpans[0].eventMeta.service.name).toBe('sleep');
         expect(setTimeoutSpy).toHaveBeenCalledTimes(5);
-
-    })
-})
+    });
+});
