@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import sleep from '../../../utils/sleep.js';
 import { Tracer } from '../../../server/metrics/honeycomb/tracer.js';
+import { TraceContext } from '../../../server/metrics/honeycomb/trace-context.js';
 import { contextStore } from '../../../server/stores.js';
 import { createTracerMock } from '../mocks/tracer.js';
-import { mock } from 'node:test';
+import { createFetchMock } from '../mocks/fetch.js';
 describe('sleep', () => {
     it('should wait for the specified time in milliseconds', async () => {
         const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(async (resolveFunc) => resolveFunc());
@@ -27,6 +28,16 @@ describe('sleep', () => {
 });
 describe('sleep & tracer integration',async () => {
     it('should retry and have the trace get updated',async ()=>{
+
+        //better way to do this?
+        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+        createFetchMock("https://api.honeycomb.io").post("/1/batch/notDataset").reply(400,{ok: false});
+
+        const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(async (resolveFunc) => resolveFunc());
+
         const mockCtx = {};
         const config = {
             data: {
@@ -38,7 +49,7 @@ describe('sleep & tracer integration',async () => {
         }
         const init = {
             name: 'sleepTest',
-            trace_context: 'yes',
+            trace_context: TraceContext.newTraceContext(),
             service: 'sleepTest'       
         }
         mockCtx.tracer= new Tracer(init,config)
@@ -51,5 +62,10 @@ describe('sleep & tracer integration',async () => {
             //defaulting sample rate to 1
             await mockCtx.tracer.sendBatch(events,1)
         });
+        console.log(mockCtx.tracer.childSpans)
+        expect(mockCtx.tracer.childSpans).toHaveLength(5)
+        expect(mockCtx.tracer.childSpans[0].eventMeta.name).toBe('sleep')
+        expect(setTimeoutSpy).toHaveBeenCalledTimes(5);
+
     })
 })
