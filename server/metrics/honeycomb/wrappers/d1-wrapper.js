@@ -1,32 +1,3 @@
-function SQLBind(stmt, params) {
-    let bindings = [];
-    if (!Array.isArray(params)) {
-        bindings = [params];
-    } else {
-        bindings = params;
-    }
-    let boundStmt = '';
-    let i = 0;
-    while (i < stmt.length) {
-        if (stmt[i] === `?` && i + 1 < stmt.length && !Number.isNaN(stmt[i + 1])) {
-            let j = i + 1;
-            while (j < stmt.length && !Number.isNaN(stmt[j])) {
-                j++;
-            }
-            const index = parseInt(stmt.slice(i + 1, j), 10) - 1;
-            if (index < 0 || index >= bindings.length) {
-                throw new Error(`No bindings found for placeholder ?${index + 1}`);
-            }
-            const value = bindings[index];
-            boundStmt += value;
-            i = j;
-        } else {
-            boundStmt += stmt[i];
-            i++;
-        }
-    }
-    return boundStmt;
-}
 function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
     if (D1PreparedStatement) {
         return new Proxy(D1PreparedStatement, {
@@ -36,7 +7,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                 if (prop === 'all' || prop === 'run') {
                     return new Proxy(method, {
                         apply: async (target2, thisArg, argumentsList) => {
-                            const childSpan = tracer.startChildSpan(`d1_${D1Name}`, `${stmt}`);
+                            const childSpan = tracer.startChildSpan(`d1_${D1Name}`, `d1_${D1Name}`);
                             try {
                                 const response = await Reflect.apply(target2, thisArg, argumentsList);
                                 /*
@@ -54,6 +25,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                                 // add the data to our tracer
                                 const { results, success, meta } = response;
                                 const data = { d1: { ...meta } };
+                                data.d1.query = stmt
                                 data.d1.success = success;
                                 if (prop === 'all') {
                                     data.d1.results_length = results ? results.length : 0;
@@ -84,7 +56,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                     return new Proxy(method, {
                         apply: (target2, thisArg, argumentsList) => {
                             const boundD1stmt = Reflect.apply(target2, thisArg, argumentsList);
-                            return wrapD1PreparedStatement(tracer, D1Name, boundD1stmt, SQLBind(stmt, argumentsList));
+                            return wrapD1PreparedStatement(tracer, D1Name, boundD1stmt, stmt);
                         },
                     });
                 }
