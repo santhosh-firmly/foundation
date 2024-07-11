@@ -10,6 +10,10 @@ export function getCookieValue(context, cookieName) {
     return null;
 }
 
+export function extractCookieName(cookie) {
+    return cookie?.split('=')[0];
+}
+
 export function extractCookieValue(cookie) {
     return cookie?.split(/=([^;]+);?/s)?.[1];
 }
