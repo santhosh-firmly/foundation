@@ -45,7 +45,7 @@ describe('D1 Wrapper', () => {
                 rows_read: 10,
                 rows_written: 0,
                 success: true,
-                query:'SELECT info FROM d1Name WHERE num=?1 AND wet=?2',
+                query: 'SELECT info FROM d1Name WHERE num=?1 AND wet=?2',
             },
         });
         expect(spans[0].finish).toHaveBeenCalledTimes(1);

@@ -7,7 +7,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                 if (prop === 'all' || prop === 'run') {
                     return new Proxy(method, {
                         apply: async (target2, thisArg, argumentsList) => {
-                            const childSpan = tracer.startChildSpan(`d1_${D1Name}`,`D1`);
+                            const childSpan = tracer.startChildSpan(`d1_${D1Name}`, `D1`);
                             try {
                                 const response = await Reflect.apply(target2, thisArg, argumentsList);
                                 /*
@@ -25,7 +25,7 @@ function wrapD1PreparedStatement(tracer, D1Name, D1PreparedStatement, stmt) {
                                 // add the data to our tracer
                                 const { results, success, meta } = response;
                                 const data = { d1: { ...meta } };
-                                data.d1.query = stmt
+                                data.d1.query = stmt;
                                 data.d1.success = success;
                                 if (prop === 'all') {
                                     data.d1.results_length = results ? results.length : 0;
