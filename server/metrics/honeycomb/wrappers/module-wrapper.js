@@ -5,11 +5,12 @@ import { wrapDurableObject } from './durable-objects-wrapper.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
 import { wrapD1 } from './d1-wrapper.js';
+import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
 const isKV = instanceOf('kvnamespace');
-const isR2 = () => false; // TODO: Implement support for this.
+const isR2 = instanceOf('r2bucket'); // Adjust if necessary to detect R2 correctly
 const isD1 = instanceOf('d1database');
 const isQueue = () => false; // TODO: Implement support for this.
 const isServiceOrCertBinding = instanceOf('fetcher');
@@ -26,13 +27,10 @@ export function wrapEnv(tracer, env) {
         } else if (isKV(env[key])) {
             wrappedEnv[key] = wrapKV(tracer, key, env[key]);
         } else if (isR2(env[key])) {
-            // Wrap R2 binding
-            wrappedEnv[key] = env[key];
+            wrappedEnv[key] = wrapR2(tracer, key, env[key]);
         } else if (isD1(env[key])) {
-            // Wrap D1 binding
             wrappedEnv[key] = wrapD1(tracer, key, env[key]);
         } else if (isQueue(env[key])) {
-            // Wrap Queue binding
             wrappedEnv[key] = env[key];
         } else {
             wrappedEnv[key] = env[key];
