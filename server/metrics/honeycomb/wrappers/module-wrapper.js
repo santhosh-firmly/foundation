@@ -10,7 +10,7 @@ import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
 const isKV = instanceOf('kvnamespace');
-const isR2 = instanceOf('r2bucket'); // Adjust if necessary to detect R2 correctly
+const isR2 = instanceOf('r2namespace'); // Correctly detect R2 namespace
 const isD1 = instanceOf('d1database');
 const isQueue = () => false; // TODO: Implement support for this.
 const isServiceOrCertBinding = instanceOf('fetcher');
