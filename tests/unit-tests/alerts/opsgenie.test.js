@@ -84,6 +84,7 @@ describe('opsgenie', () => {
 
             expect(context.fetch).toBeCalledWith('https://api.opsgenie.com/v2/alerts', {
                 name: 'opsgenie-create-alert',
+                method: 'POST',
                 headers: {
                     authorization: 'GenieKey genieKey',
                     'content-type': 'application/json',
@@ -96,16 +97,13 @@ describe('opsgenie', () => {
                         Application: 'store-service',
                         Version: '1.0.128',
                         Instance: 'ea6a7a',
-                        Platform: 'partner',
                         Domain: 'firmlyai.myshopify.com',
                         RayID: 'ray',
                         Partner: 'partner',
                         'Device ID': 'device_id',
                         'Route Name': 'get-cart',
                         'Request URL': 'https://api.firmly.tools/api/v1/carts',
-                        'Request Params': {
-                            domain: 'firmlyai.myshopify.com',
-                        },
+                        'Request Params': 'domain=firmlyai.myshopify.com',
                         Trace: 'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev/trace?trace_id=trace_id&trace_start_ts=0&trace_end_ts=7200',
                         'Traces from same device':
                             'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev?query=%7B%22start_time%22%3A-7200%2C%22end_time%22%3A7200%2C%22granularity%22%3Anull%2C%22breakdowns%22%3A%5B%5D%2C%22calculations%22%3A%5B%5D%2C%22filters%22%3A%5B%7B%22column%22%3A%22device_id%22%2C%22op%22%3A%22%3D%22%2C%22value%22%3A%22device_id%22%7D%5D%2C%22filter_combination%22%3A%22AND%22%2C%22orders%22%3A%5B%5D%2C%22havings%22%3A%5B%5D%2C%22limit%22%3A100%7D',
@@ -142,6 +140,7 @@ describe('opsgenie', () => {
             // Result
             expect(context.fetch).toBeCalledWith('https://api.opsgenie.com/v2/alerts', {
                 name: 'opsgenie-create-alert',
+                method: 'POST',
                 headers: {
                     authorization: 'GenieKey genieKey',
                     'content-type': 'application/json',
@@ -154,16 +153,13 @@ describe('opsgenie', () => {
                         Application: 'store-service',
                         Version: '1.0.128',
                         Instance: 'ea6a7a',
-                        Platform: 'partner',
                         Domain: 'firmlyai.myshopify.com',
                         RayID: 'ray',
                         Partner: 'partner',
                         'Device ID': 'device_id',
                         'Route Name': 'get-cart',
                         'Request URL': 'https://api.firmly.tools/api/v1/carts',
-                        'Request Params': {
-                            domain: 'firmlyai.myshopify.com',
-                        },
+                        'Request Params': 'domain=firmlyai.myshopify.com',
                         Trace: 'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev/trace?trace_id=trace_id&trace_start_ts=0&trace_end_ts=7200',
                         'Traces from same device':
                             'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev?query=%7B%22start_time%22%3A-7200%2C%22end_time%22%3A7200%2C%22granularity%22%3Anull%2C%22breakdowns%22%3A%5B%5D%2C%22calculations%22%3A%5B%5D%2C%22filters%22%3A%5B%7B%22column%22%3A%22device_id%22%2C%22op%22%3A%22%3D%22%2C%22value%22%3A%22device_id%22%7D%5D%2C%22filter_combination%22%3A%22AND%22%2C%22orders%22%3A%5B%5D%2C%22havings%22%3A%5B%5D%2C%22limit%22%3A100%7D',
@@ -200,6 +196,7 @@ describe('opsgenie', () => {
             // Result
             expect(context.fetch).toBeCalledWith('https://api.opsgenie.com/v2/alerts', {
                 name: 'opsgenie-create-alert',
+                method: 'POST',
                 headers: {
                     authorization: 'GenieKey genieKey',
                     'content-type': 'application/json',
@@ -212,16 +209,13 @@ describe('opsgenie', () => {
                         Application: 'store-service',
                         Version: '1.0.128',
                         Instance: 'ea6a7a',
-                        Platform: 'partner',
                         Domain: 'firmlyai.myshopify.com',
                         RayID: 'ray',
                         Partner: 'partner',
                         'Device ID': 'device_id',
                         'Route Name': 'get-cart',
                         'Request URL': 'https://api.firmly.tools/api/v1/carts',
-                        'Request Params': {
-                            domain: 'firmlyai.myshopify.com',
-                        },
+                        'Request Params': 'domain=firmlyai.myshopify.com',
                         Trace: 'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev/trace?trace_id=trace_id&trace_start_ts=0&trace_end_ts=7200',
                         'Traces from same device':
                             'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev?query=%7B%22start_time%22%3A-7200%2C%22end_time%22%3A7200%2C%22granularity%22%3Anull%2C%22breakdowns%22%3A%5B%5D%2C%22calculations%22%3A%5B%5D%2C%22filters%22%3A%5B%7B%22column%22%3A%22device_id%22%2C%22op%22%3A%22%3D%22%2C%22value%22%3A%22device_id%22%7D%5D%2C%22filter_combination%22%3A%22AND%22%2C%22orders%22%3A%5B%5D%2C%22havings%22%3A%5B%5D%2C%22limit%22%3A100%7D',
@@ -258,6 +252,7 @@ describe('opsgenie', () => {
             // Result
             expect(context.fetch).toBeCalledWith('https://api.opsgenie.com/v2/alerts', {
                 name: 'opsgenie-create-alert',
+                method: 'POST',
                 headers: {
                     authorization: 'GenieKey genieKey',
                     'content-type': 'application/json',
@@ -270,16 +265,13 @@ describe('opsgenie', () => {
                         Application: 'store-service',
                         Version: '1.0.128',
                         Instance: 'ea6a7a',
-                        Platform: 'partner',
                         Domain: 'firmlyai.myshopify.com',
                         RayID: 'ray',
                         Partner: 'partner',
                         'Device ID': 'device_id',
                         'Route Name': 'get-cart',
                         'Request URL': 'https://api.firmly.tools/api/v1/carts',
-                        'Request Params': {
-                            domain: 'firmlyai.myshopify.com',
-                        },
+                        'Request Params': 'domain=firmlyai.myshopify.com',
                         Trace: 'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev/trace?trace_id=trace_id&trace_start_ts=0&trace_end_ts=7200',
                         'Traces from same device':
                             'https://ui.honeycomb.io/firmly/environments/dev/datasets/requests-dev?query=%7B%22start_time%22%3A-7200%2C%22end_time%22%3A7200%2C%22granularity%22%3Anull%2C%22breakdowns%22%3A%5B%5D%2C%22calculations%22%3A%5B%5D%2C%22filters%22%3A%5B%7B%22column%22%3A%22device_id%22%2C%22op%22%3A%22%3D%22%2C%22value%22%3A%22device_id%22%7D%5D%2C%22filter_combination%22%3A%22AND%22%2C%22orders%22%3A%5B%5D%2C%22havings%22%3A%5B%5D%2C%22limit%22%3A100%7D',
