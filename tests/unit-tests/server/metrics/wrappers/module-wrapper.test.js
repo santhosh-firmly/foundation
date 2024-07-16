@@ -4,9 +4,8 @@ vi.mock('../../../../../server/metrics/honeycomb/request-tracer', async (importO
 vi.mock('../../../../../server/metrics/honeycomb/cron-tracer', async (importOriginal) => ({ ...(await importOriginal()) }));
 vi.mock('../../../../../server/metrics/honeycomb/wrappers/kv-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
 vi.mock('../../../../../server/metrics/honeycomb/wrappers/fetcher-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
-vi.mock('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper', async (importOriginal) => ({
-    ...(await importOriginal()),
-}));
+vi.mock('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
+vi.mock('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 beforeEach(() => {
     vi.resetModules();
@@ -341,5 +340,24 @@ describe('Env Wrapper', () => {
             'Service/Certificate Binding',
         );
         expect(wrappedEnv['SERVICE_BINDING_NAMESPACE']).toBe('mocked');
+    });
+
+    it('Should detect an R2 env var', async () => {
+        class R2Namespace {}
+
+        const R2_NAMESPACE = new R2Namespace();
+
+        const tracer = {};
+        const r2WrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper');
+        r2WrapperMock.wrapR2 = vi.fn().mockReturnValue('mocked');
+
+        const { wrapEnv } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        const wrappedEnv = wrapEnv(tracer, {
+            R2_NAMESPACE,
+        });
+
+        expect(r2WrapperMock.wrapR2).toHaveBeenCalledTimes(1);
+        expect(r2WrapperMock.wrapR2).toHaveBeenCalledWith(tracer, 'R2_NAMESPACE', R2_NAMESPACE);
+        expect(wrappedEnv['R2_NAMESPACE']).toBe('mocked');
     });
 });
