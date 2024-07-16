@@ -289,7 +289,7 @@ export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyAlertableErr
 export const ErrorSessionTokenExpired = /* @__PURE__ */ new FirmlyAlertableError({
     code: 401,
     error: 'SessionTokenExpired',
-    description: 'The token for the current session has expired.',
+    description: 'Your session expired. Please, refresh your cart and try again',
 });
 
 export const ErrorMissingRequiredCookie = /* @__PURE__ */ new FirmlyAlertableError({

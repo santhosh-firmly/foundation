@@ -60,6 +60,8 @@ export async function request(
         finalHeaders['x-firmly-host'] = urlObj.host;
         finalHeaders['x-firmly-key'] = context.env.PROXY_KEY;
         urlObj.host = context.env[`PROXY_${proxyThrough}`];
+        // HTTP is not allowed by firmly policies.
+        urlObj.protocol = 'https:';
         url = urlObj.toString();
         fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
