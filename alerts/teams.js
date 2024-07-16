@@ -5,7 +5,7 @@ import { getHoneyCombTrace, getHoneyCombWithFilter } from './common.js';
 const logger = getLogger('teams');
 
 function buildMessageHeader({ request }) {
-    const type = request && request.cron ? 'Cron' : 'Request';
+    const type = request?.cron ? 'Cron' : 'Request';
     return [
         {
             type: 'TextBlock',
