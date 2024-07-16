@@ -64,7 +64,7 @@ function buildRequestDetails(context, request) {
 }
 
 function buildSpecificErrorDetails(context) {
-    if (context.request && context.request.scheduleTime && context.request.cron) {
+    if (context.request && context?.request?.scheduleTime && context.request.cron) {
         return buildCronDetails(context.request);
     }
     return buildRequestDetails(context);
