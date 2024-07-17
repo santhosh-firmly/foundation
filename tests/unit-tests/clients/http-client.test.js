@@ -271,6 +271,29 @@ describe('http-client', () => {
                 },
             });
         });
+        it('Should not fail if cookies are undefined', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+                cookieJar: {
+                    'awesome.site': {
+                        hello: undefined,
+                    },
+                },
+            });
+
+            createFetchMock('https://api.awesome.site', { reqheaders: { cookie: 'hello=' } })
+                .post('/')
+                .reply(200, htmlResponse);
+
+            const options = {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+            };
+            await request(context, options);
+        });
     });
 
     describe('Redirect following behavior', () => {

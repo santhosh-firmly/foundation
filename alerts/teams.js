@@ -151,7 +151,7 @@ function buildClientInformation(context) {
         },
         {
             title: 'CF-Ray',
-            value: context.req?.headers?.['cf-ray'],  // Added CF-Ray header
+            value: context.req?.headers?.['cf-ray'], // Added CF-Ray header
         },
     ].filter((entry) => entry.value);
 
