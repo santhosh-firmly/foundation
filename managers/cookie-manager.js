@@ -5,7 +5,7 @@ const logger = getLogger('CookieManager');
 
 export function getCookiesStringFromObject(obj = {}) {
     return Object.entries(obj)
-        .map(([key, value]) => `${key}=${value.split(';')[0]}`)
+        .map(([key, value]) => `${key}=${value?.split(';')[0] || ''}`)
         .join('; ');
 }
 

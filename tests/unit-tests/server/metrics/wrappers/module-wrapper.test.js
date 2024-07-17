@@ -4,7 +4,9 @@ vi.mock('../../../../../server/metrics/honeycomb/request-tracer', async (importO
 vi.mock('../../../../../server/metrics/honeycomb/cron-tracer', async (importOriginal) => ({ ...(await importOriginal()) }));
 vi.mock('../../../../../server/metrics/honeycomb/wrappers/kv-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
 vi.mock('../../../../../server/metrics/honeycomb/wrappers/fetcher-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
-vi.mock('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
+vi.mock('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper', async (importOriginal) => ({
+    ...(await importOriginal()),
+}));
 vi.mock('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 beforeEach(() => {

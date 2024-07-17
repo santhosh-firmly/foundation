@@ -18,7 +18,11 @@ describe('R2 Wrapper', () => {
         expect(originalR2.getObject).toHaveBeenCalledWith('bucketName', 'keyName');
         expect(spans[0].addData).toHaveBeenCalledWith({ event: 'R2 access started', bucket: 'bucketName', key: 'keyName' });
         expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', exists: true, size: Buffer.from('some data').length });
-        expect(spans[0].addData).toHaveBeenCalledWith({ event: 'R2 access finished', key: 'keyName', result: { Body: Buffer.from('some data') } });
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            event: 'R2 access finished',
+            key: 'keyName',
+            result: { Body: Buffer.from('some data') },
+        });
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(spans).toHaveLength(1);
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
