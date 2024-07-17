@@ -85,7 +85,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse);
             const options = {
@@ -133,7 +133,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi=world; Path=/; domain=awesome.site',
@@ -158,7 +158,7 @@ describe('http-client', () => {
                     },
                 },
             });
-            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world;' } })
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'anycookie=anyvalue; Path=/; domain=google.com',
@@ -221,7 +221,7 @@ describe('http-client', () => {
                 },
             });
 
-            createFetchMock('https://api.awesome.site', { reqheaders: { cookie: 'hello_api=world_api;hello=world;' } })
+            createFetchMock('https://api.awesome.site', { reqheaders: { cookie: 'hello_api=world_api; hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse, {
                     'set-cookie': 'hi_api=world_api; domain=api.awesome.site',

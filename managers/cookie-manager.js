@@ -51,7 +51,10 @@ export async function buildCookieHeader(context, url) {
         const subdomainCookies = jar[cookieSubdomain];
 
         if (subdomainCookies) {
-            cookies += `${getCookiesStringFromObject(subdomainCookies)};`;
+            if (cookies) {
+                cookies += '; ';
+            }
+            cookies += getCookiesStringFromObject(subdomainCookies);
         }
     }
 
