@@ -150,6 +150,7 @@ function processRequest(route, handler, appVersion, appName) {
                 params: context.req?.params,
             });
         }
+        console.log(route)
         return contextStore.run(context, async () => {
             try {
                 // Process CORS strategy if there is one
