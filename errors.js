@@ -391,7 +391,7 @@ export const ErrorMissingEmail = /* @__PURE__ */ new FirmlyAlertableError({
 export const ErrorCreditCardInsufficientFunds = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInsufficientFunds',
-    description: 'Insufficent funds',
+    description: 'Insufficient funds',
 });
 
 export const ErrorCreditCardDeclined = /* @__PURE__ */ new FirmlyAlertableError({
