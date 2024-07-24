@@ -2,6 +2,8 @@ import { RequestTracer } from '../request-tracer.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { contextStore } from '../../../stores.js';
 import { createContext } from '../../../../platforms/cloudflare/router.js';
+import {TraceContext} from '../trace-context.js'
+import { Tracer } from '../tracer.js';
 export function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
@@ -20,28 +22,81 @@ export function wrapDurableObject(tracer, bindingName, binding) {
         },
     });
 }
-function wrapStateStorage(context) {
+
+function getData(prop,argumentsList,resp){
+    let data={}
+    console.log(prop)
+    //TODO add transaction and sync
+    switch(prop){
+        case "get" || "delete" || "deleteAll" || "list":
+            data.arguments = {...argumentsList}
+            break
+        case "put":
+            //if first arg is not an obj 
+            if(argumentsList[0] instanceof Object){
+                
+                const { obj , ...rest } = argumentsList
+                keys= Object.keys(obj)
+                data.arguments={keys,...rest}
+            }else{
+                const [key,value, ...rest] = argumentsList
+                data.arguments = {key,...rest}
+            }
+            //TODO ADD THE AM I A NEW OBJ 
+            break;
+        default: 
+            data.arguments = {...argumentsList}
+            break;
+    }
+    console.log(data)
+    return data;
+}
+
+function wrapStateStorage(context,ttlMs) {
+    const CreatedDate = "created_date";
+    const LastAccessedDate = "last_accessed_date";
+    
     const { storage } = context;
+    const unwrappedPut = storage.put.bind(storage)
+    const updateLastAccessDate = (childspan, storage, unwrappedPut) => {
+        const currentTimestamp = new Date().toISOString();
+        if(storage.get(this.CreatedDate)){
+            childspan.log("accessing Old Durable Object")
+        }else{
+            childspan.log("accessing New Durable Object")
+            unwrappedPut(this.CreatedDate,currentTimestamp)
+        }
+        unwrappedPut(this.LastAccessedDate,currentTimestamp)            
+    }
     return new Proxy({}, {
         get: (target, prop) => {
             const method = storage[prop]?.bind(storage);
             if (!storage[prop]) {
+                //TODO: This looks wrong
                 return method;
             }
             return new Proxy(method, {
                 apply: async (target2, thisArg, argumentsList) => {
                     //TODO confirm correct order
-                    const childspan = context.tracer.startChildSpan(`DO_${prop}`, "DO")
-
-                    childspan.addData({
-                        arguments: { ...argumentsList }
-                    });
+                    const childspan = context.tracer.startChildSpan(`${prop}`, "durable-objects-storage")
+                    //TODO: do I need to do it for delete or delete all as well?
+                    //updateAlarm according to last update
+                    if(prop=="put"){
+                        if (ttlMs) {
+                            const alarmTime = Date.now() + ttlMs;
+                            logger.info('Durable Object TTL enabled', this.state.id.toString(), alarmTime);
+                            context.storage.setAlarm(alarmTime);
+                        }
+                        updateLastAccessDate(childspan,storage,unwrappedPut)
+                    }
                     try {
                         const resp = await Reflect.apply(target2, thisArg, argumentsList);
                         //TODO: Check if we ever need to check the returnvalues and add to the trace
+                        childspan.addData(getData(prop,argumentsList,resp));
                         return resp
                     } catch (e) {
                         childspan.log("Unsuccessful Request")
+                        childspan.addData(getData(prop,argumentsList,undefined));
                         context.tracer.setError(e);
                     } finally {
                         childspan.finish()
@@ -54,8 +109,10 @@ function wrapStateStorage(context) {
 
 export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
+        //this is prty much never called atm related to task of adding serviceName and Version to the thing
         constructor(state, env, serviceName, serviceVersion) {
             super(state, env);
+            console.log("in proxy constructor")
             this.name = serviceName;
             this.version = serviceVersion;
 
@@ -71,16 +128,24 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
 
             this.skipTrace = !this.tracerConfig.apiKey || !this.tracerConfig.dataset;
         }
-
+        
         async fetch(request) {
+            console.log("in proxy fetch")
+
+            console.log(this.name, this.verstion)
             const context = await createContext(request, this.env, this.state, this.name, this.version);
             if (this.skipTrace) {
                 return super.fetch(context, request);
             }
 
-            // Tracer setup
+            // Tracer setup->TODO find out how to get the parent tracer info
             context.tracer = new RequestTracer(request, this.tracerConfig, name);
-            context.storage = wrapStateStorage(context);
+            context.storage = wrapStateStorage(context,this.ttlMs);
+            //TODO remove this line 
+            if(!await context.storage.getAlarm()){
+                context.storage.setAlarm(this.ttlMs)
+            }
+
 
             request.tracer = context.tracer;
             // TODO/FIXME: caches cannot be wrapped for every request.
@@ -100,7 +165,25 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
             }
         }
-        uniqueMethod() {
+        alarmHandler(context){
+            let config = {
+                serviceName:'durable-object-alarm',
+                data:{},
+                apiKey: this.env.HONEYCOMB_API_KEY,
+                dataset: this.env.HONEYCOMB_DATASET,
+            }
+            context.tracer = new Tracer({
+                name: `${this.state.id} alarm`,
+                trace_context: TraceContext.newTraceContext(),
+                service: {
+                    name: 'durable-object-alarm',
+                },
+            },
+            config,);
+            if(super.alarmHandler){
+                super.alarmHandler(context)
+            }
+            this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
         }
     };
 }
