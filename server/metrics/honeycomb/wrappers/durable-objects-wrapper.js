@@ -60,13 +60,13 @@ function wrapStateStorage(context,ttlMs) {
     const unwrappedPut = storage.put.bind(storage)
     const updateLastAccessDate = (childspan, storage, unwrappedPut) => {
         const currentTimestamp = new Date().toISOString();
-        if(storage.get(this.CreatedDate)){
+        if(storage.get(CreatedDate)){
             childspan.log("accessing Old Durable Object")
         }else{
             childspan.log("accessing New Durable Object")
-            unwrappedPut(this.CreatedDate,currentTimestamp)
+            unwrappedPut(CreatedDate,currentTimestamp)
         }
-        unwrappedPut(this.LastAccessedDate,currentTimestamp)            
+        unwrappedPut(LastAccessedDate,currentTimestamp)            
     }
     return new Proxy({}, {
         get: (target, prop) => {
@@ -87,7 +87,6 @@ function wrapStateStorage(context,ttlMs) {
                             logger.info('Durable Object TTL enabled', this.state.id.toString(), alarmTime);
                             context.storage.setAlarm(alarmTime);
                         }
-                        updateLastAccessDate(childspan,storage,unwrappedPut)
                     }
                     try {
                         const resp = await Reflect.apply(target2, thisArg, argumentsList);
@@ -109,12 +108,11 @@ function wrapStateStorage(context,ttlMs) {
 
 export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
-        //this is prty much never called atm related to task of adding serviceName and Version to the thing
-        constructor(state, env, serviceName, serviceVersion) {
+        constructor(state, env) {
             super(state, env);
             console.log("in proxy constructor")
-            this.name = serviceName;
-            this.version = serviceVersion;
+            this.serviceName = config.serviceName;
+            this.version = config.data.version;
 
 
             //state.storage is the durable obj
@@ -132,8 +130,13 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         async fetch(request) {
             console.log("in proxy fetch")
 
-            console.log(this.name, this.verstion)
-            const context = await createContext(request, this.env, this.state, this.name, this.version);
+            console.log(this.serviceName, this.version)
+            //A little but worried about how this tracer has no connection to the initial request
+            //i.e
+            //carts-service sends a fetch request to a session Durable Object
+            //How is this tracer connected to that inital request
+            //It should show under that request no?
+            const context = await createContext(request, this.env, this.state, this.version);
             if (this.skipTrace) {
                 return super.fetch(context, request);
             }
@@ -141,10 +144,12 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
             // Tracer setup->TODO find out how to get the parent tracer info
             context.tracer = new RequestTracer(request, this.tracerConfig, name);
             context.storage = wrapStateStorage(context,this.ttlMs);
+
+
             //TODO remove this line 
-            if(!await context.storage.getAlarm()){
-                context.storage.setAlarm(this.ttlMs)
-            }
+            //if(!await context.storage.getAlarm()){
+            //    context.storage.setAlarm(this.ttlMs)
+            //}
 
 
             request.tracer = context.tracer;
@@ -168,12 +173,12 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         alarmHandler(context){
             let config = {
                 serviceName:'durable-object-alarm',
-                data:{},
+                data:{state_id: this.state.id},
                 apiKey: this.env.HONEYCOMB_API_KEY,
                 dataset: this.env.HONEYCOMB_DATASET,
             }
             context.tracer = new Tracer({
-                name: `${this.state.id} alarm`,
+                name: `alarm`,
                 trace_context: TraceContext.newTraceContext(),
                 service: {
                     name: 'durable-object-alarm',
