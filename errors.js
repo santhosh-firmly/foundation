@@ -1,4 +1,6 @@
 /* eslint-disable max-classes-per-file */
+import { filterObjectBy } from './utils/dash.js';
+
 export class FirmlyError {
     constructor(e) {
         Object.assign(this, e);
@@ -13,9 +15,10 @@ export class FirmlyError {
     }
 
     extend(e) {
+        const filteredError = filterObjectBy(e);
         return new this.constructor({
             ...this,
-            ...e,
+            ...filteredError,
         });
     }
 
