@@ -19,6 +19,8 @@ export async function request(
         processResponse = true,
         updateCookieJar = true,
         redirectCount = 0,
+        retryCount = 0,
+        maxRetryCount = 3,
         ...opts
     },
 ) {
@@ -117,12 +119,31 @@ export async function request(
     }
 
     if (!response.status || response.status >= 400) {
-        throw {
-            statusCode: response.status,
-            error: jsonResponse || (await response.text()),
-            message: JSON.stringify(jsonResponse),
-            headers: response.headers,
-        };
+        if(retryCount>=maxRetryCount){
+            throw {
+                statusCode: response.status,
+                error: jsonResponse || (await response.text()),
+                message: JSON.stringify(jsonResponse),
+                headers: response.headers,
+            };
+        }
+        return request(context,{
+            name, 
+            json, body, 
+            method, 
+            url, 
+            headers, 
+            formData, 
+            proxyThrough, 
+            noCookieJar, 
+            noUserAgent, 
+            followRedirect, 
+            processResponse, 
+            updateCookieJar, 
+            redirectCount, 
+            retryCount:retryCount+1, 
+            maxRetryCount
+        })
     }
 
     if (jsonResponse) {
