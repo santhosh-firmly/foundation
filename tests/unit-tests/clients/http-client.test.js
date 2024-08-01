@@ -423,6 +423,8 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().get('/').reply(400, errorJsonResponse);
+            createFetchMock().get('/').reply(400, errorJsonResponse);
+            createFetchMock().get('/').reply(400, errorJsonResponse);
 
             await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -445,6 +447,18 @@ describe('http-client', () => {
             expect(context.fetch.mock.calls[0][1].headers['Content-Type']).toBeUndefined();
             expect(result.statusCode).toEqual(200);
         });
+        it('should correctly retry and preform a get request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().get('/').reply(400, errorJsonResponse);
+            createFetchMock().get('/').reply(400, errorJsonResponse);
+            createFetchMock().get('/').reply(200, successJsonResponse);
+            const result = await get(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+
+        })
     });
 
     describe('POST function', () => {
@@ -462,6 +476,8 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().post('/').reply(400, errorJsonResponse);
+            createFetchMock().post('/').reply(400, errorJsonResponse);
+            createFetchMock().post('/').reply(400, errorJsonResponse);
 
             await expect(post(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -470,6 +486,18 @@ describe('http-client', () => {
                 message: JSON.stringify(errorJsonResponse),
             });
         });
+        it('should correctly retry and preform a post request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().post('/').reply(400, errorJsonResponse);
+            createFetchMock().post('/').reply(400, errorJsonResponse);
+            createFetchMock().post('/').reply(200, successJsonResponse);
+            const result = await post(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+
+        })
     });
 
     describe('PUT function', () => {
@@ -487,6 +515,8 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().put('/').reply(400, errorJsonResponse);
+            createFetchMock().put('/').reply(400, errorJsonResponse);
+            createFetchMock().put('/').reply(400, errorJsonResponse);
 
             await expect(put(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -495,6 +525,18 @@ describe('http-client', () => {
                 message: JSON.stringify(errorJsonResponse),
             });
         });
+        it('should correctly retry and preform a put request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().put('/').reply(400, errorJsonResponse);
+            createFetchMock().put('/').reply(400, errorJsonResponse);
+            createFetchMock().put('/').reply(200, successJsonResponse);
+            const result = await put(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+
+        })
     });
 
     describe('DELETE function', () => {
@@ -512,6 +554,8 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().delete('/').reply(400, errorJsonResponse);
+            createFetchMock().delete('/').reply(400, errorJsonResponse);
+            createFetchMock().delete('/').reply(400, errorJsonResponse);
 
             await expect(del(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -520,6 +564,18 @@ describe('http-client', () => {
                 message: JSON.stringify(errorJsonResponse),
             });
         });
+        it('should correctly retry and preform a del request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().delete('/').reply(400, errorJsonResponse);
+            createFetchMock().delete('/').reply(400, errorJsonResponse);
+            createFetchMock().delete('/').reply(200, successJsonResponse);
+
+            const result = await del(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        })
     });
 
     describe('PATCH function', () => {
@@ -538,6 +594,8 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().patch('/').reply(400, errorJsonResponse);
+            createFetchMock().patch('/').reply(400, errorJsonResponse);
+            createFetchMock().patch('/').reply(400, errorJsonResponse);
 
             await expect(patch(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -546,5 +604,18 @@ describe('http-client', () => {
                 message: JSON.stringify(errorJsonResponse),
             });
         });
+        it('should correctly retry and preform a patch request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().patch('/').reply(400, errorJsonResponse);
+            createFetchMock().patch('/').reply(400, errorJsonResponse);
+            createFetchMock().patch('/').reply(200, successJsonResponse);
+
+            const result = await patch(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        })
+        
     });
 });

@@ -119,7 +119,7 @@ export async function request(
     }
 
     if (!response.status || response.status >= 400) {
-        if(retryCount>=maxRetryCount){
+        if(retryCount+1>=maxRetryCount){
             throw {
                 statusCode: response.status,
                 error: jsonResponse || (await response.text()),
