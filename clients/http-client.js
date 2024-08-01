@@ -119,7 +119,7 @@ export async function request(
     }
 
     if (!response.status || response.status >= 400) {
-        if(retryCount+1>=maxRetryCount){
+        if (retryCount + 1 >= maxRetryCount) {
             throw {
                 statusCode: response.status,
                 error: jsonResponse || (await response.text()),
@@ -127,23 +127,24 @@ export async function request(
                 headers: response.headers,
             };
         }
-        return request(context,{
-            name, 
-            json, body, 
-            method, 
-            url, 
-            headers, 
-            formData, 
-            proxyThrough, 
-            noCookieJar, 
-            noUserAgent, 
-            followRedirect, 
-            processResponse, 
-            updateCookieJar, 
-            redirectCount, 
-            retryCount:retryCount+1, 
-            maxRetryCount
-        })
+        return request(context, {
+            name,
+            json,
+            body,
+            method,
+            url,
+            headers,
+            formData,
+            proxyThrough,
+            noCookieJar,
+            noUserAgent,
+            followRedirect,
+            processResponse,
+            updateCookieJar,
+            redirectCount,
+            retryCount: retryCount + 1,
+            maxRetryCount,
+        });
     }
 
     if (jsonResponse) {

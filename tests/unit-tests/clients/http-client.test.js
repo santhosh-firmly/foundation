@@ -457,8 +457,7 @@ describe('http-client', () => {
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
-
-        })
+        });
     });
 
     describe('POST function', () => {
@@ -496,8 +495,7 @@ describe('http-client', () => {
             const result = await post(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
-
-        })
+        });
     });
 
     describe('PUT function', () => {
@@ -535,8 +533,7 @@ describe('http-client', () => {
             const result = await put(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
-
-        })
+        });
     });
 
     describe('DELETE function', () => {
@@ -575,7 +572,7 @@ describe('http-client', () => {
             const result = await del(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
-        })
+        });
     });
 
     describe('PATCH function', () => {
@@ -615,7 +612,6 @@ describe('http-client', () => {
             const result = await patch(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
-        })
-        
+        });
     });
 });
