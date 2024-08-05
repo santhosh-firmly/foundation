@@ -20,7 +20,7 @@ export async function request(
         updateCookieJar = true,
         redirectCount = 0,
         retryCount = 0,
-        maxRetryCount = 3,
+        maxRetryCount = 2,
         ...opts
     },
 ) {
@@ -117,6 +117,15 @@ export async function request(
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
         jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};
     }
+
+    /*
+    *Error 500: internal server error
+    *Error 520: web server returns an unknown error
+    *Error 522: connection timed out
+    *Error 524: a timeout occurred
+    *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
+    */
+    
     retryCodes = [500, 522, 524, 520]
 
     if (!response.status || response.status >= 400) {
