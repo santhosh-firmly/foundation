@@ -133,7 +133,9 @@ export class Span {
                 proxy: init.proxyThrough,
             });
         }
-
+        if(init){
+            childSpan.addData({retryCount: init?.retryCount})
+        }
         const traceHeaders = childSpan.eventMeta.trace.getHeaders();
         request.headers.set('traceparent', traceHeaders.traceparent);
         if (traceHeaders.tracestate) {

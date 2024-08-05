@@ -75,6 +75,7 @@ export async function request(
         body: finalBody,
         headers: finalHeaders,
         redirect: 'manual',
+        retryCount,
         ...opts,
     });
 
