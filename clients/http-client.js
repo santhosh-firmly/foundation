@@ -117,9 +117,11 @@ export async function request(
     if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
         jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};
     }
+    retryCodes = [500, 522, 524, 520]
 
     if (!response.status || response.status >= 400) {
-        if (retryCount + 1 >= maxRetryCount) {
+        //if you are out of retries or it is not a retriable access code
+        if (retryCount >= maxRetryCount || !retryCodes.includes(response.status)) {
             throw {
                 statusCode: response.status,
                 error: jsonResponse || (await response.text()),
