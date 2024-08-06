@@ -54,19 +54,18 @@ export class BaseDurableObject {
         return Object.fromEntries(await context.storage.list({ reverse: true }));
     }
 
-    async import(inputData) {
+    async import(context,inputData) {
         // TODO: Make the import use a stream. It is not an issue for small durable objects.
         const entries = Object.entries(inputData);
-        logger.info(`Importing ${entries.length} records.`, this.state.id.toString());
-        const currentTimestamp = new Date().toISOString();
-
-        this.#storagePut(CREATED_DATE, currentTimestamp);
-        this.#storagePut(UPDATED_DATE, currentTimestamp);
+        //OLD TRACES TODO: REMOVE
+        //logger.info(`Importing ${entries.length} records.`, this.state.id.toString());
+        //const currentTimestamp = new Date().toISOString();
+        //this.#storagePut(CREATED_DATE, currentTimestamp);
+        //this.#storagePut(UPDATED_DATE, currentTimestamp);
 
         for (const [key, value] of entries) {
-            this.#storagePut(key, value);
+            context.storage.put(key, value)
         }
-
         return new Response();
     }
 
@@ -87,12 +86,13 @@ export class BaseDurableObject {
     async fetch(context, request) {
         const url = new URL(request.url);
         const action = url.pathname;
+        console.log(request)
         if (request.method === 'GET' && action === '/_export') {
             return new Response(JSON.stringify(await this.export(context)));
         }
 
         if (request.method === 'PUT' && action === '/_import') {
-            return this.import(await request.json());
+            return this.import(context,await request.json());
         }
 
         if (request.method === 'DELETE' && action === '/_delete') {

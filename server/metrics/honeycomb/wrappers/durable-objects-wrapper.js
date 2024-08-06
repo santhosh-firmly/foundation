@@ -1,4 +1,5 @@
 import { RequestTracer } from '../request-tracer.js';
+import { DurableObjectTracer } from '../durable-obj-tracer.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { contextStore } from '../../../stores.js';
 import { createContext } from '../../../../platforms/cloudflare/router.js';
@@ -60,6 +61,7 @@ function wrapStateStorage(context,ttlMs) {
     const unwrappedPut = storage.put.bind(storage)
     const updateLastAccessDate = (childspan, storage, unwrappedPut) => {
         const currentTimestamp = new Date().toISOString();
+        console.log("in updateDate")
         if(storage.get(CreatedDate)){
             childspan.log("accessing Old Durable Object")
         }else{
@@ -82,11 +84,13 @@ function wrapStateStorage(context,ttlMs) {
                     //TODO: do I need to do it for delete or delete all as well?
                     //updateAlarm according to last update
                     if(prop=="put"){
+                        console.log("in proxy put")
                         if (ttlMs) {
                             const alarmTime = Date.now() + ttlMs;
-                            logger.info('Durable Object TTL enabled', this.state.id.toString(), alarmTime);
+                            childspan.log('Durable Object TTL enabled');
                             context.storage.setAlarm(alarmTime);
                         }
+                        updateLastAccessDate(childspan,storage,unwrappedPut)
                     }
                     try {
                         const resp = await Reflect.apply(target2, thisArg, argumentsList);
@@ -131,28 +135,22 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
             console.log("in proxy fetch")
 
             console.log(this.serviceName, this.version)
-            //A little but worried about how this tracer has no connection to the initial request
-            //i.e
-            //carts-service sends a fetch request to a session Durable Object
-            //How is this tracer connected to that inital request
-            //It should show under that request no?
+            
             const context = await createContext(request, this.env, this.state, this.version);
             if (this.skipTrace) {
                 return super.fetch(context, request);
             }
 
-            // Tracer setup->TODO find out how to get the parent tracer info
-            context.tracer = new RequestTracer(request, this.tracerConfig, name);
+            context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id);
             context.storage = wrapStateStorage(context,this.ttlMs);
-
 
             //TODO remove this line 
             //if(!await context.storage.getAlarm()){
             //    context.storage.setAlarm(this.ttlMs)
             //}
 
-
             request.tracer = context.tracer;
+
             // TODO/FIXME: caches cannot be wrapped for every request.
             // TODO: wrap the dependencies, but support concurrent requests?
             // globalThis.caches = wrapCaches(tracer);
