@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue } from '../../../clients/cookie-manager.js';
+import { describe, expect, it, vi } from 'vitest';
+import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue, extractCookies } from '../../../clients/cookie-manager.js';
 
 describe('Cookie Management', () => {
     describe('getCookieValue', () => {
@@ -96,4 +96,36 @@ describe('Cookie Management', () => {
             expect(encodeCookie('cookieName', 'cookievalue@withspecialchar')).toEqual('cookieName=cookievalue%40withspecialchar');
         });
     });
+
+    describe('extractCookies', () => {
+        it('Should extract the required cookies and return an object', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something']
+            const requiredCookies = ['fortenToken', 'SomeOtherCookie']
+
+            const result = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie: () => { } })
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' })
+        })
+
+        it('Should return the optional cookies when it was passed', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something']
+            const requiredCookies = ['fortenToken']
+            const optionalCookie = ['SomeOtherCookie']
+
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie }, { onMissingRequiredCookie: () => {} })
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' })
+        })
+
+        it('Should call onMissingRequiredCookie when a required cookie doesnt passed.', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something']
+            const requiredCookies = ['something']
+            
+            const onMissingRequiredCookie = vi.fn()
+
+            extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie })
+
+            expect(onMissingRequiredCookie).toHaveBeenCalled()
+        })
+    })
 });
