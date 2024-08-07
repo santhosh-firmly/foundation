@@ -24,10 +24,9 @@ export function wrapDurableObject(tracer, bindingName, binding) {
     });
 }
 
-function getData(prop,argumentsList,resp){
-    console.log("amhere2")
+function getData(prop,args,resp){
     let data={}
-    console.log(prop,argumentsList)
+    let argumentsList = structuredClone(args)
     //TODO add transaction and sync
     switch(prop){
         case "get" || "delete" || "deleteAll" || "list":
@@ -43,10 +42,8 @@ function getData(prop,argumentsList,resp){
                 const [key,value, ...rest] = argumentsList
                 data.arguments = {key,...rest}
             }
-            //TODO ADD THE AM I A NEW OBJ 
             break;
         case "setAlarm":
-            console.log("setAlarm recognized")
             let argObj={};
             argObj.alarmTime = argumentsList[0]
             data.relativeAlarmTime = argumentsList[0] - Date.now()
@@ -56,7 +53,6 @@ function getData(prop,argumentsList,resp){
             data = {args:[...argumentsList]}
             break;
     }
-    console.log(data)
     return data;
 }
 
@@ -68,7 +64,6 @@ function wrapStateStorage(context,ttlMs) {
     const unwrappedPut = storage.put.bind(storage)
     const updateLastAccessDate = (childspan, storage, unwrappedPut) => {
         const currentTimestamp = new Date().toISOString();
-        console.log("in updateDate")
         if(storage.get(CreatedDate)){
             childspan.log("accessing Old Durable Object")
         }else{
@@ -81,7 +76,6 @@ function wrapStateStorage(context,ttlMs) {
         get: (target, prop) => {
             const method = storage[prop]?.bind(storage);
             if (!storage[prop]) {
-                //TODO: This looks wrong
                 return method;
             }
             return new Proxy(method, {
@@ -92,12 +86,9 @@ function wrapStateStorage(context,ttlMs) {
                         name = "set-alarm"
                     }
                     const childspan = context.tracer.startChildSpan(name, "durable-objects-storage")
-                    //TODO: do I need to do it for delete or delete all as well?
                     //updateAlarm according to last update
                     if(prop=="put"){
-                        console.log("in proxy put")
                         if (ttlMs) {
-                            console.log("in ttlms")
 
                             const alarmTime = Date.now() + ttlMs;
                             childspan.log('Durable Object TTL enabled');
@@ -106,9 +97,7 @@ function wrapStateStorage(context,ttlMs) {
                         updateLastAccessDate(childspan,storage,unwrappedPut)
                     }
                     try {
-                        const resp = await Reflect.apply(target2, thisArg, argumentsList);
-                        //TODO: Check if we ever need to check the returnvalues and add to the trace
-                        console.log("amhere1")
+                        const resp = Reflect.apply(target2, thisArg, argumentsList);
                         childspan.addData(getData(prop,argumentsList,resp));
                         return resp
                     } catch (e) {
@@ -128,12 +117,10 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
         constructor(state, env) {
             super(state, env);
-            console.log("in proxy constructor")
             this.serviceName = config.serviceName;
             this.version = config.data.version;
 
 
-            //state.storage is the durable obj
             // TODO: wrap env and instrument state
 
             this.tracerConfig = {
@@ -146,9 +133,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         }
         
         async fetch(request) {
-            console.log("in proxy fetch")
 
-            console.log(this.serviceName, this.version)
             
             const context = await createContext(request, this.env, this.state, this.version);
             if (this.skipTrace) {
@@ -157,11 +142,6 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
 
             context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id);
             context.storage = wrapStateStorage(context,this.ttlMs);
-
-            //TODO remove this line 
-            //if(!await context.storage.getAlarm()){
-            //    context.storage.setAlarm(this.ttlMs)
-            //}
 
             request.tracer = context.tracer;
 
@@ -197,6 +177,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 },
             },
             config,);
+            context.storage = wrapStateStorage(context,this.ttlMs);
             if(super.alarmHandler){
                 super.alarmHandler(context)
             }
