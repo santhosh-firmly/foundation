@@ -9,14 +9,18 @@ export class DurableObjectTracer extends Tracer {
                 trace_context: TraceContext.newTraceContext(request),
                 service: {
                     name: config.serviceName,
-                },
-                durable_object_id: id
+                }
             },
             config,
         );
         this.addRequest(request);
+        this.durable_object_id = id
     }
-
+    startChildSpan(name, serviceName){
+        let childspan= super.startChildSpan(name, serviceName)
+        childspan.addData({durable_object_id:this.durable_object_id})
+        return childspan
+    }
     finish(response, error) {
         if (response) {
             this.addResponse(response);

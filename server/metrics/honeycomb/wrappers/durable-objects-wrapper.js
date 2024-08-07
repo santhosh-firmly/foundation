@@ -25,8 +25,9 @@ export function wrapDurableObject(tracer, bindingName, binding) {
 }
 
 function getData(prop,argumentsList,resp){
+    console.log("amhere2")
     let data={}
-    console.log(prop)
+    console.log(prop,argumentsList)
     //TODO add transaction and sync
     switch(prop){
         case "get" || "delete" || "deleteAll" || "list":
@@ -35,7 +36,6 @@ function getData(prop,argumentsList,resp){
         case "put":
             //if first arg is not an obj 
             if(argumentsList[0] instanceof Object){
-                
                 const { obj , ...rest } = argumentsList
                 keys= Object.keys(obj)
                 data.arguments={keys,...rest}
@@ -45,8 +45,15 @@ function getData(prop,argumentsList,resp){
             }
             //TODO ADD THE AM I A NEW OBJ 
             break;
+        case "setAlarm":
+            console.log("setAlarm recognized")
+            let argObj={};
+            argObj.alarmTime = argumentsList[0]
+            data.relativeAlarmTime = argumentsList[0] - Date.now()
+            data.arguments= argObj
+            break;
         default: 
-            data.arguments = {...argumentsList}
+            data = {args:[...argumentsList]}
             break;
     }
     console.log(data)
@@ -80,12 +87,18 @@ function wrapStateStorage(context,ttlMs) {
             return new Proxy(method, {
                 apply: async (target2, thisArg, argumentsList) => {
                     //TODO confirm correct order
-                    const childspan = context.tracer.startChildSpan(`${prop}`, "durable-objects-storage")
+                    let name=`${prop}`
+                    if(prop=="setAlarm"){
+                        name = "set-alarm"
+                    }
+                    const childspan = context.tracer.startChildSpan(name, "durable-objects-storage")
                     //TODO: do I need to do it for delete or delete all as well?
                     //updateAlarm according to last update
                     if(prop=="put"){
                         console.log("in proxy put")
                         if (ttlMs) {
+                            console.log("in ttlms")
+
                             const alarmTime = Date.now() + ttlMs;
                             childspan.log('Durable Object TTL enabled');
                             context.storage.setAlarm(alarmTime);
@@ -95,6 +108,7 @@ function wrapStateStorage(context,ttlMs) {
                     try {
                         const resp = await Reflect.apply(target2, thisArg, argumentsList);
                         //TODO: Check if we ever need to check the returnvalues and add to the trace
+                        console.log("amhere1")
                         childspan.addData(getData(prop,argumentsList,resp));
                         return resp
                     } catch (e) {
@@ -171,7 +185,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         alarmHandler(context){
             let config = {
                 serviceName:'durable-object-alarm',
-                data:{state_id: this.state.id},
+                data:{durable_object_id: this.state.id},
                 apiKey: this.env.HONEYCOMB_API_KEY,
                 dataset: this.env.HONEYCOMB_DATASET,
             }
