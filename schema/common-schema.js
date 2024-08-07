@@ -261,6 +261,7 @@ export const ShoppingCart = object({
                     merchantId: string(),
                 }),
             ),
+            place_order_vault: optional(boolean()),
             clear_promo_code_not_allowed: optional(boolean()),
         }),
     ),
