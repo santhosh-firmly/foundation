@@ -473,7 +473,7 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().post('/').reply(400, errorJsonResponse);
-            
+
             await expect(post(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
                 error: errorJsonResponse,
@@ -509,7 +509,6 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().put('/').reply(400, errorJsonResponse);
-           
 
             await expect(put(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -546,7 +545,6 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().delete('/').reply(400, errorJsonResponse);
-            
 
             await expect(del(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},
@@ -585,7 +583,6 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
             createFetchMock().patch('/').reply(400, errorJsonResponse);
-            
 
             await expect(patch(context, 'https://awesome.site/')).rejects.toEqual({
                 headers: {},

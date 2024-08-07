@@ -120,17 +120,17 @@ export async function request(
     }
 
     /*
-    *Error 500: internal server error
-    *Error 520: web server returns an unknown error
-    *Error 522: connection timed out
-    *Error 524: a timeout occurred
-    *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
-    */
-    
-    const retryCodes = [500, 522, 524, 520]
+     *Error 500: internal server error
+     *Error 520: web server returns an unknown error
+     *Error 522: connection timed out
+     *Error 524: a timeout occurred
+     *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
+     */
+
+    const retryCodes = [500, 522, 524, 520];
 
     if (!response.status || response.status >= 400) {
-        //if you are out of retries or it is not a retriable access code
+        // if you are out of retries or it is not a retriable access code
         if (retryCount >= maxRetryCount || !retryCodes.includes(response.status)) {
             throw {
                 statusCode: response.status,
