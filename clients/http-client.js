@@ -127,7 +127,7 @@ export async function request(
     *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
     */
     
-    retryCodes = [500, 522, 524, 520]
+    const retryCodes = [500, 522, 524, 520]
 
     if (!response.status || response.status >= 400) {
         //if you are out of retries or it is not a retriable access code
