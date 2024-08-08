@@ -39,7 +39,7 @@ function getData(prop, args) {
                 const keys = Object.keys(obj);
                 data.arguments = { keys, ...rest };
             } else {
-                const [key, value, ...rest] = argumentsList;
+                const [key, , ...rest] = argumentsList;
                 data.arguments = { key, ...rest };
             }
             break;
@@ -108,6 +108,7 @@ function wrapStateStorage(context, ttlMs) {
                             childspan.log('Unsuccessful Durable Object Request');
                             childspan.addData(getData(prop, argumentsList, undefined));
                             context.tracer.setError(e);
+                            throw e;
                         } finally {
                             childspan.finish();
                         }
