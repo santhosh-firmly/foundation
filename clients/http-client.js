@@ -19,6 +19,8 @@ export async function request(
         processResponse = true,
         updateCookieJar = true,
         redirectCount = 0,
+        retryCount = 0,
+        maxRetryCount = 2,
         ...opts
     },
 ) {
@@ -73,6 +75,7 @@ export async function request(
         body: finalBody,
         headers: finalHeaders,
         redirect: 'manual',
+        retryCount,
         ...opts,
     });
 
@@ -116,13 +119,44 @@ export async function request(
         jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};
     }
 
+    /*
+     *Error 500: internal server error
+     *Error 520: web server returns an unknown error
+     *Error 522: connection timed out
+     *Error 524: a timeout occurred
+     *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
+     */
+
+    const retryCodes = [500, 522, 524, 520];
+
     if (!response.status || response.status >= 400) {
-        throw {
-            statusCode: response.status,
-            error: jsonResponse || (await response.text()),
-            message: JSON.stringify(jsonResponse),
-            headers: response.headers,
-        };
+        // if you are out of retries or it is not a retriable access code
+        if (retryCount >= maxRetryCount || !retryCodes.includes(response.status)) {
+            throw {
+                statusCode: response.status,
+                error: jsonResponse || (await response.text()),
+                message: JSON.stringify(jsonResponse),
+                headers: response.headers,
+            };
+        }
+        return request(context, {
+            name,
+            json,
+            body,
+            method,
+            url,
+            headers,
+            formData,
+            proxyThrough,
+            noCookieJar,
+            noUserAgent,
+            followRedirect,
+            processResponse,
+            updateCookieJar,
+            redirectCount,
+            retryCount: retryCount + 1,
+            maxRetryCount,
+        });
     }
 
     if (jsonResponse) {
