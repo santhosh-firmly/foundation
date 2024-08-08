@@ -38,19 +38,19 @@ describe('Durable Objects Class Wrapper', () => {
         };
         //we need a class that has the following
         /*
-        * a fetch method
-        * a this.storage that has a 
-        *   get
-        *   put
-        *   delete
-        *   deleteAll
-        *   list
-        *   getAlarm 
-        *   setAlarm
-        *   deleteAlarm
-        *  TODO: implement transaction and sync as well
-        */
-       let fakeStorage = {
+         * a fetch method
+         * a this.storage that has a
+         *   get
+         *   put
+         *   delete
+         *   deleteAll
+         *   list
+         *   getAlarm
+         *   setAlarm
+         *   deleteAlarm
+         *  TODO: implement transaction and sync as well
+         */
+        let fakeStorage = {
             get: vi.fn(),
             put: vi.fn(),
             delete: vi.fn(),
@@ -59,25 +59,25 @@ describe('Durable Objects Class Wrapper', () => {
             getAlarm: vi.fn(),
             setAlarm: vi.fn(),
             deleteAlarm: vi.fn(),
-       }
-       class fakeDO {
-            constructor(state,env){
-                this.state={}
-                this.state.storage=fakeStorage
+        };
+        class fakeDO {
+            constructor(state, env) {
+                this.state = {};
+                this.state.storage = fakeStorage;
             }
-            async fetch (request){
-                await this.state.storage.get(request)
+            async fetch(request) {
+                await this.state.storage.get(request);
             }
-       }
-       let config={
-        apiKey:"NotAPIKey",
-        dataset: "NotDataSet"
-       }
-       let wrappedFakeDO = cloudflareDurableObjectWrapper(config,fakeDO,"fakeDOTest")
-       contextStore.run(mockCtx,async ()=>{
-            let instance = new wrappedFakeDO({},{})
-            await instance.fetch({})
-       })
-       console.log(spans)
+        }
+        let config = {
+            apiKey: 'NotAPIKey',
+            dataset: 'NotDataSet',
+        };
+        let wrappedFakeDO = cloudflareDurableObjectWrapper(config, fakeDO, 'fakeDOTest');
+        contextStore.run(mockCtx, async () => {
+            let instance = new wrappedFakeDO({}, {});
+            await instance.fetch({});
+        });
+        console.log(spans);
     });
 });
