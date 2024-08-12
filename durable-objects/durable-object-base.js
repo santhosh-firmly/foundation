@@ -38,10 +38,9 @@ export class BaseDurableObject {
         return new Response();
     }
 
-    async alarm() {
+    async alarm(context) {
         // this alarm handler can be implemented by all children of this class,
         // the wrapper will add an alarmHandler
-        const context = await createContext(null, this.env, this.state);
         if (this.alarmHandler) {
             await this.alarmHandler(context);
         }

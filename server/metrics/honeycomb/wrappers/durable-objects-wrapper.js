@@ -28,31 +28,43 @@ function getData(prop, args) {
     const argumentsList = structuredClone(args);
     // TODO add transaction and sync
     switch (prop) {
-        case 'get' || 'delete' || 'deleteAll' || 'list': {
-            data.arguments = { ...argumentsList };
+        case 'delete':
+        case 'get': {
+            // First argument is key, second argument is options
+            [data.key, data.arguments] = argumentsList
+            break;
+        }
+        case 'deleteAll':
+        case 'deleteAlarm':
+        case 'list': {
+            // Only one argument in these functions
+            [data.arguments] = argumentsList;
             break;
         }
         case 'put': {
             // if first arg is not an obj
             if (argumentsList[0] instanceof Object) {
-                const { obj, ...rest } = argumentsList;
+                const [obj, opts] = argumentsList;
                 const keys = Object.keys(obj);
-                data.arguments = { keys, ...rest };
+                data.keys = keys;
+                data.arguments = opts;
             } else {
-                const [key, , ...rest] = argumentsList;
-                data.arguments = { key, ...rest };
+                const [key, , opts] = argumentsList;
+                data.key = key;
+                data.arguments = opts;
             }
             break;
         }
         case 'setAlarm': {
             const argObj = {};
-            [argObj.alarmTime] = argumentsList;
-            data.relativeAlarmTime = argObj.alarmTime - Date.now();
+            [data.alarm_time, data.arguments] = argumentsList;
+            data.relative_alarm_time = data.alarm_time - Date.now();
+            data.alarm_time_iso = new Date(data.alarm_time).toISOString();
             data.arguments = argObj;
             break;
         }
         default: {
-            data = { args: [...argumentsList] };
+            data = { arguments: [...argumentsList] };
             break;
         }
     }
@@ -85,23 +97,25 @@ function wrapStateStorage(context, ttlMs) {
                 }
                 return new Proxy(method, {
                     apply: async (target2, thisArg, argumentsList) => {
-                        // TODO confirm correct order
-                        let name = `${prop}`;
-                        if (prop === 'setAlarm') {
-                            name = 'set-alarm';
+                        const methodNames = {
+                            setAlarm: 'set-alarm',
+                            getAlarm: 'get-alarm',
+                            deleteAlarm: 'delete-alarm',
                         }
+
+                        const name = methodNames[prop] || prop;
                         const childspan = context.tracer.startChildSpan(name, 'durable-objects-storage');
                         // updateAlarm according to last update
                         if (prop === 'put') {
                             if (ttlMs) {
                                 const alarmTime = Date.now() + ttlMs;
                                 childspan.log('Durable Object TTL enabled');
-                                context.storage.setAlarm(alarmTime);
+                                await context.storage.setAlarm(alarmTime);
                             }
                             updateLastAccessDate(childspan);
                         }
                         try {
-                            const resp = Reflect.apply(target2, thisArg, argumentsList);
+                            const resp = await Reflect.apply(target2, thisArg, argumentsList);
                             childspan.addData(getData(prop, argumentsList));
                             return resp;
                         } catch (e) {
@@ -143,7 +157,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 return super.fetch(context, request);
             }
 
-            context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id);
+            context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id.toString());
             context.storage = wrapStateStorage(context, this.ttlMs);
 
             request.tracer = context.tracer;
@@ -166,10 +180,11 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
             }
         }
 
-        alarmHandler(context) {
+        async alarm() {
+            const context = await createContext(null, this.env, this.state);
             const config2 = {
                 serviceName: 'durable-object-alarm',
-                data: { durable_object_id: this.state.id },
+                data: { durable_object_id: this.state.id.toString() },
                 apiKey: this.env.HONEYCOMB_API_KEY,
                 dataset: this.env.HONEYCOMB_DATASET,
             };
@@ -184,10 +199,17 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 config2,
             );
             context.storage = wrapStateStorage(context, this.ttlMs);
-            if (super.alarmHandler) {
-                super.alarmHandler(context);
+            try {
+                const result = await super.alarm(context);
+                context.tracer.finish();
+                return result;
+            } catch (err) {
+                context.tracer.finish(undefined, err);
+                throw err;
+            } finally {
+                // NOTE: This waitUntil is not wrapped.
+                this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
             }
-            this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
         }
     };
 }
