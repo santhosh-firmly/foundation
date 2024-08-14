@@ -50,25 +50,26 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
     return cookieParts.join('; ');
 }
 
-
 export function extractCookies(cookies, { required, optional = [] }, { onMissingRequiredCookie }) {
-    const extractedCookies = {}
+    const extractedCookies = {};
 
     // Extract required cookies
-    required.forEach(requiredCookie => {
-        const cookie = cookies.find(c => extractCookieName(c) === requiredCookie);
-        if (cookie) {
-            extractedCookies[requiredCookie] = extractCookieValue(cookie);
+    required.forEach((requiredCookie) => {
+        const cookie = cookies.find((c) => extractCookieName(c) === requiredCookie || c.startsWith(requiredCookie));
+        const extractedCookie = extractCookieValue(cookie);
+        if (extractedCookie) {
+            extractedCookies[extractCookieName(cookie)] = extractedCookie;
         } else {
-            onMissingRequiredCookie()
+            onMissingRequiredCookie();
         }
     });
 
     // Extract optional cookies
-    optional.forEach(optionalCookie => {
-        const cookie = cookies.find(c => extractCookieName(c) === optionalCookie);
-        if (cookie) {
-            extractedCookies[optionalCookie] = extractCookieValue(cookie);
+    optional.forEach((optionalCookie) => {
+        const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie);
+        const extractedCookie = extractCookieValue(cookie);
+        if (extractedCookie) {
+            extractedCookies[extractCookieName(cookie)] = extractedCookie;
         }
     });
 
