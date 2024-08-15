@@ -52,16 +52,17 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
     return cookieParts.join('; ');
 }
 
-export function extractCookies(
-    cookies,
-    { required, optional = [] },
-    {
-        onMissingRequiredCookie = () => {
-            throw ErrorMissingRequiredCookie;
-        },
-    },
-) {
+const onMissingRequiredCookieDefault = () => {
+    throw ErrorMissingRequiredCookie;
+};
+
+export function extractCookies(cookies, { required, optional = [] }, { onMissingRequiredCookie = onMissingRequiredCookieDefault }) {
     const extractedCookies = {};
+
+    if (!cookies) {
+        onMissingRequiredCookie();
+        return extractedCookies;
+    }
 
     // Extract required cookies
     required?.forEach((requiredCookie) => {

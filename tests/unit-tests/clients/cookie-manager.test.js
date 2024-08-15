@@ -149,6 +149,17 @@ describe('Cookie Management', () => {
             expect(onMissingRequiredCookie).toHaveBeenCalled();
         });
 
+        it('Should call onMissingRequiredCookie when the cookies param is not valid', () => {
+            const cookiesString = undefined;
+            const requiredCookies = ['something'];
+
+            const onMissingRequiredCookie = vi.fn();
+
+            extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
+
+            expect(onMissingRequiredCookie).toHaveBeenCalled();
+        });
+
         it('Should not throw an error when required cookies param is not provided', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = undefined;
@@ -162,7 +173,7 @@ describe('Cookie Management', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['something'];
 
-            expect(() => extractCookies(cookiesString, { required: requiredCookies })).toThrowError();
+            expect(() => extractCookies(cookiesString, { required: requiredCookies }, {})).toThrowError();
 
             // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
         });
