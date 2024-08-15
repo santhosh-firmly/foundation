@@ -1,3 +1,5 @@
+import { ErrorMissingRequiredCookie } from '../errors.js';
+
 export const BROWSER_WINDOW_COOKIE_NAME = 'fbwindow';
 
 export function getCookieValue(context, cookieName) {
@@ -50,11 +52,19 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
     return cookieParts.join('; ');
 }
 
-export function extractCookies(cookies, { required, optional = [] }, { onMissingRequiredCookie }) {
+export function extractCookies(
+    cookies,
+    { required, optional = [] },
+    {
+        onMissingRequiredCookie = () => {
+            throw ErrorMissingRequiredCookie;
+        },
+    },
+) {
     const extractedCookies = {};
 
     // Extract required cookies
-    required.forEach((requiredCookie) => {
+    required?.forEach((requiredCookie) => {
         const cookie = cookies.find((c) => extractCookieName(c) === requiredCookie || c.startsWith(requiredCookie));
         const extractedCookie = extractCookieValue(cookie);
         if (extractedCookie) {

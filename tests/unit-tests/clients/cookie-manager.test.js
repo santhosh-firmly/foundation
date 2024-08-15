@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue, extractCookies } from '../../../clients/cookie-manager.js';
+import { ErrorMissingRequiredCookie } from '../../../errors.js';
 
 describe('Cookie Management', () => {
     describe('getCookieValue', () => {
@@ -146,6 +147,24 @@ describe('Cookie Management', () => {
             extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
 
             expect(onMissingRequiredCookie).toHaveBeenCalled();
+        });
+
+        it('Should not throw an error when required cookies param is not provided', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = undefined;
+
+            const onMissingRequiredCookie = vi.fn();
+
+            expect(() => extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie })).not.toThrowError();
+        });
+
+        it('Should throw error as default behavior when a required cookie is not passed', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['something'];
+
+            expect(() => extractCookies(cookiesString, { required: requiredCookies })).toThrowError();
+
+            // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
         });
     });
 });
