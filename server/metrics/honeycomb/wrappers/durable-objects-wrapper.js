@@ -154,7 +154,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         async fetch(request) {
             const context = await createContext(request, this.env, this.state, this.version);
             if (this.skipTrace) {
-                return super.fetch(context, request);
+                return super.fetch(request, context);
             }
 
             context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id.toString());
@@ -168,7 +168,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
             // const wrappedEnv = wrapEnv(tracer, this.env);
 
             try {
-                const result = await super.fetch(context, request);
+                const result = await super.fetch(request, context);
                 context.tracer.finish(result);
                 return result;
             } catch (err) {

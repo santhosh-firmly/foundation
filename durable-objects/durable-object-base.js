@@ -39,19 +39,47 @@ export class BaseDurableObject {
     }
 
     async alarm(context) {
-        // this alarm handler can be implemented by all children of this class,
-        // the wrapper will add an alarmHandler
-        if (this.alarmHandler) {
-            await this.alarmHandler(context);
-        }
         // Alarm triggered on the base class. All data must be delete, since the alarm is used for TTL behavior.
         logger.info(`Alarm triggered. Deleting data from storage.`, this.state.id.toString());
         return this.delete(context);
     }
 
-    async fetch(context, request) {
+    async fetch(request,context) {
         const url = new URL(request.url);
         const action = url.pathname;
+        //TODO: REMOVE THIS IF block
+        if (request.method === 'GET' && action === '/_test') {
+            let { storage }= context;
+            //should be a new Durable Object
+            await storage.get("getTest")
+            //no longer a new Durable Object
+            await storage.get(["getTest"],{allowConcurrency: true})
+            
+            await storage.put("putKey","putValue",{noCache:true})
+
+            await storage.put({"putKey2":"putValue2"},{noCache:true})
+            
+            await storage.delete("putKey",{noCache:true})
+            
+            await storage.delete(["putKey2"],{noCache:true})
+            
+            await storage.deleteAll({noCache:true})
+
+            await storage.list({noCache:true})
+
+            //time could be a date Object
+            await storage.setAlarm(Date.now()+25)
+
+            await storage.setAlarm(new Date(Date.now()+100))
+            
+
+            await storage.getAlarm()
+
+            await storage.deleteAlarm()
+
+
+        }
+
         if (request.method === 'GET' && action === '/_export') {
             return new Response(JSON.stringify(await this.export(context)));
         }
