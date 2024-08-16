@@ -31,7 +31,7 @@ function getData(prop, args) {
         case 'delete':
         case 'get': {
             // First argument is key, second argument is options
-            [data.key, data.arguments] = argumentsList
+            [data.key, data.arguments] = argumentsList;
             break;
         }
         case 'deleteAll':
@@ -101,7 +101,7 @@ function wrapStateStorage(context, ttlMs) {
                             setAlarm: 'set-alarm',
                             getAlarm: 'get-alarm',
                             deleteAlarm: 'delete-alarm',
-                        }
+                        };
 
                         const name = methodNames[prop] || prop;
                         const childspan = context.tracer.startChildSpan(name, 'durable-objects-storage');
