@@ -1,4 +1,7 @@
 import { ErrorMissingRequiredCookie } from '../errors.js';
+import { getLogger } from '../utils/log.js';
+
+const logger = getLogger('CookieManager');
 
 export const BROWSER_WINDOW_COOKIE_NAME = 'fbwindow';
 
@@ -53,6 +56,7 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
 }
 
 const onMissingRequiredCookieDefault = () => {
+    logger.warn('Missing a required cookie');
     throw ErrorMissingRequiredCookie;
 };
 
@@ -60,16 +64,15 @@ export function extractCookies(cookies, { required, optional = [] }, { onMissing
     const extractedCookies = {};
 
     if (!cookies) {
-        onMissingRequiredCookie();
+        logger.warn('The cookies param should be provided');
         return extractedCookies;
     }
 
     // Extract required cookies
     required?.forEach((requiredCookie) => {
         const cookie = cookies.find((c) => extractCookieName(c) === requiredCookie || c.startsWith(requiredCookie));
-        const extractedCookie = extractCookieValue(cookie);
-        if (extractedCookie) {
-            extractedCookies[extractCookieName(cookie)] = extractedCookie;
+        if (cookie) {
+            extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
         } else {
             onMissingRequiredCookie();
         }
@@ -78,9 +81,8 @@ export function extractCookies(cookies, { required, optional = [] }, { onMissing
     // Extract optional cookies
     optional.forEach((optionalCookie) => {
         const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie);
-        const extractedCookie = extractCookieValue(cookie);
-        if (extractedCookie) {
-            extractedCookies[extractCookieName(cookie)] = extractedCookie;
+        if (cookie) {
+            extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
         }
     });
 

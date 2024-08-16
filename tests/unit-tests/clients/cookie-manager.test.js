@@ -149,15 +149,19 @@ describe('Cookie Management', () => {
             expect(onMissingRequiredCookie).toHaveBeenCalled();
         });
 
-        it('Should call onMissingRequiredCookie when the cookies param is not valid', () => {
+        it('Should not throw an error when the cookies param is not provided', () => {
             const cookiesString = undefined;
             const requiredCookies = ['something'];
 
             const onMissingRequiredCookie = vi.fn();
 
-            extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
+            let extractedCookies = undefined;
+            expect(() => {
+                extractedCookies = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
+            }).not.toThrow();
 
-            expect(onMissingRequiredCookie).toHaveBeenCalled();
+            expect(extractedCookies).toBeDefined();
+            expect(onMissingRequiredCookie).not.toHaveBeenCalled();
         });
 
         it('Should not throw an error when required cookies param is not provided', () => {
@@ -176,6 +180,27 @@ describe('Cookie Management', () => {
             expect(() => extractCookies(cookiesString, { required: requiredCookies }, {})).toThrowError();
 
             // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
+        });
+
+        it('Should extract cookies when value is empty', () => {
+            const requiredCookieKey = 'required';
+            const optionalCookieKey = 'optional';
+
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something', `${requiredCookieKey}=`, `${optionalCookieKey}=`];
+            const requiredCookies = [requiredCookieKey];
+            const optionalCookies = [optionalCookieKey];
+
+            const onMissingRequiredCookie = vi.fn();
+
+            const extractedCookies = extractCookies(
+                cookiesString,
+                { required: requiredCookies, optional: optionalCookies },
+                { onMissingRequiredCookie },
+            );
+
+            expect(onMissingRequiredCookie).not.toHaveBeenCalled();
+            expect(extractedCookies[requiredCookieKey]).toBeDefined();
+            expect(extractedCookies[optionalCookieKey]).toBeDefined();
         });
     });
 });
