@@ -1,3 +1,4 @@
+import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
@@ -76,7 +77,7 @@ export async function createContext(request, env, ctx, appVersion) {
         }, {});
     }
 
-    return {
+    const context = {
         request,
         tracer: request?.tracer,
         fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
@@ -99,9 +100,9 @@ export async function createContext(request, env, ctx, appVersion) {
                 set(target, prop, value) {
                     if (prop?.toLowerCase?.() === 'set-cookie') {
                         target.append('set-cookie', value);
-                        return true;
+                    } else {
+                        target.set(prop, value);
                     }
-                    target.set(prop, value);
                     return true;
                 },
                 deleteProperty(target, prop) {
@@ -115,6 +116,11 @@ export async function createContext(request, env, ctx, appVersion) {
         appVersion,
         storage: ctx?.storage,
     };
+
+    // Add "alert" mixin
+    attachAlertFunction(context);
+
+    return context;
 }
 
 export async function formatResponse(context) {

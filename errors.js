@@ -1,4 +1,6 @@
 /* eslint-disable max-classes-per-file */
+import { filterObjectBy } from './utils/dash.js';
+
 export class FirmlyError {
     constructor(e) {
         Object.assign(this, e);
@@ -13,9 +15,10 @@ export class FirmlyError {
     }
 
     extend(e) {
+        const filteredError = filterObjectBy(e);
         return new this.constructor({
             ...this,
-            ...e,
+            ...filteredError,
         });
     }
 
@@ -289,7 +292,7 @@ export const ErrorCannotTransferSession = /* @__PURE__ */ new FirmlyAlertableErr
 export const ErrorSessionTokenExpired = /* @__PURE__ */ new FirmlyAlertableError({
     code: 401,
     error: 'SessionTokenExpired',
-    description: 'The token for the current session has expired.',
+    description: 'Your session expired. Please, refresh your cart and try again',
 });
 
 export const ErrorMissingRequiredCookie = /* @__PURE__ */ new FirmlyAlertableError({
@@ -391,7 +394,7 @@ export const ErrorMissingEmail = /* @__PURE__ */ new FirmlyAlertableError({
 export const ErrorCreditCardInsufficientFunds = /* @__PURE__ */ new FirmlyAlertableError({
     code: 422,
     error: 'CreditCardInsufficientFunds',
-    description: 'Insufficent funds',
+    description: 'Insufficient funds',
 });
 
 export const ErrorCreditCardDeclined = /* @__PURE__ */ new FirmlyAlertableError({

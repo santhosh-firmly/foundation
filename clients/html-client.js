@@ -55,6 +55,7 @@ export function htmlExtractForm(rewriter, formSelector, callback) {
                 form = {};
                 element.onEndTag(() => {
                     callback(form);
+                    form = null;
                 });
             },
         })

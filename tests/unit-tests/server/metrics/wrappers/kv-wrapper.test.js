@@ -16,7 +16,7 @@ describe('KV Wrapper', () => {
         expect(result).toEqual({ savedobj: true });
         expect(originalKV.get).toHaveBeenCalledTimes(1);
         expect(originalKV.get).toHaveBeenCalledWith('keyName', { type: 'json' });
-        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', exists: true });
+        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', exists: true, size: JSON.stringify({ savedobj: true }).length });
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(spans).toHaveLength(1);
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
@@ -43,7 +43,7 @@ describe('KV Wrapper', () => {
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
     });
 
-    it('Should wrap the put function and report success', async () => {
+    it('Should wrap the put function and report success without options', async () => {
         const spans = [];
         const tracer = createTracerMock(spans);
 
@@ -55,7 +55,83 @@ describe('KV Wrapper', () => {
 
         expect(originalKV.put).toHaveBeenCalledTimes(1);
         expect(originalKV.put).toHaveBeenCalledWith('keyName', 'value');
-        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName' });
+        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', size: 'value'.length });
+        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
+        expect(spans).toHaveLength(1);
+        expect(spans[0].finish).toHaveBeenCalledTimes(1);
+    });
+
+    it('Should wrap the put function and report success with expiration', async () => {
+        const spans = [];
+        const tracer = createTracerMock(spans);
+
+        const originalKV = {
+            put: vi.fn(),
+        };
+        const wrappedAccessor = wrapKV(tracer, 'kvName', originalKV);
+        const expiration = new Date(Date.now() + 3600 * 1000); // 1 hour later
+        await wrappedAccessor.put('keyName', 'value', { expiration });
+
+        expect(originalKV.put).toHaveBeenCalledTimes(1);
+        expect(originalKV.put).toHaveBeenCalledWith('keyName', 'value', { expiration });
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            key: 'keyName',
+            size: 'value'.length,
+            expiration_absolute: expiration.toISOString(),
+            expiration_relative: expect.any(Number),
+        });
+        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
+        expect(spans).toHaveLength(1);
+        expect(spans[0].finish).toHaveBeenCalledTimes(1);
+    });
+
+    it('Should wrap the put function and report success with expirationTTL', async () => {
+        const spans = [];
+        const tracer = createTracerMock(spans);
+
+        const originalKV = {
+            put: vi.fn(),
+        };
+        const wrappedAccessor = wrapKV(tracer, 'kvName', originalKV);
+        await wrappedAccessor.put('keyName', 'value', { expirationTTL: 3600 }); // 1 hour TTL
+
+        expect(originalKV.put).toHaveBeenCalledTimes(1);
+        expect(originalKV.put).toHaveBeenCalledWith('keyName', 'value', { expirationTTL: 3600 });
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            key: 'keyName',
+            size: 'value'.length,
+            expirationTTL_absolute: expect.any(String),
+            expirationTTL_relative: 3600,
+        });
+        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
+        expect(spans).toHaveLength(1);
+        expect(spans[0].finish).toHaveBeenCalledTimes(1);
+    });
+
+    // New test case: Should wrap the put function and report success with both expiration and expirationTTL
+    it('Should wrap the put function and report success with both expiration and expirationTTL', async () => {
+        const spans = [];
+        const tracer = createTracerMock(spans);
+
+        const originalKV = {
+            put: vi.fn(),
+        };
+        const wrappedAccessor = wrapKV(tracer, 'kvName', originalKV);
+        const expiration = new Date(Date.now() + 3600 * 1000); // 1 hour later
+        const options = { expiration, expirationTTL: 3600 }; // Both expiration and TTL
+
+        await wrappedAccessor.put('keyName', 'value', options);
+
+        expect(originalKV.put).toHaveBeenCalledTimes(1);
+        expect(originalKV.put).toHaveBeenCalledWith('keyName', 'value', options);
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            key: 'keyName',
+            size: 'value'.length,
+            expiration_absolute: expiration.toISOString(),
+            expiration_relative: expect.any(Number),
+            expirationTTL_absolute: expect.any(String),
+            expirationTTL_relative: 3600,
+        });
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(spans).toHaveLength(1);
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
@@ -121,7 +197,7 @@ describe('KV Wrapper', () => {
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
     });
 
-    it('Should return undefined for non existing keys', async () => {
+    it('Should return undefined for non-existing keys', async () => {
         const spans = [];
         const tracer = createTracerMock(spans);
 

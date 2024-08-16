@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue } from '../../../clients/cookie-manager.js';
+import { describe, expect, it, vi } from 'vitest';
+import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue, extractCookies } from '../../../clients/cookie-manager.js';
+import { ErrorMissingRequiredCookie } from '../../../errors.js';
 
 describe('Cookie Management', () => {
     describe('getCookieValue', () => {
@@ -94,6 +95,112 @@ describe('Cookie Management', () => {
 
         it('Should properly encode the cookie value when needed', async () => {
             expect(encodeCookie('cookieName', 'cookievalue@withspecialchar')).toEqual('cookieName=cookievalue%40withspecialchar');
+        });
+    });
+
+    describe('extractCookies', () => {
+        it('Should extract the required cookies and return an object', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
+
+            const result = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie: () => {} });
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
+        });
+
+        it('Should extract the required and optional cookies and never returns null or undefined values', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
+            const optionalCookie = ['fr'];
+
+            const result = extractCookies(
+                cookiesString,
+                { required: requiredCookies, optional: optionalCookie },
+                { onMissingRequiredCookie: () => {} },
+            );
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
+            expect(result).not.contain({ fr: null });
+            expect(result).not.contain({ fr: undefined });
+        });
+
+        it('Should return the optional cookies when it was passed', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['fortenToken'];
+            const optionalCookie = ['SomeOtherCookie'];
+
+            const result = extractCookies(
+                cookiesString,
+                { required: requiredCookies, optional: optionalCookie },
+                { onMissingRequiredCookie: () => {} },
+            );
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
+        });
+
+        it('Should call onMissingRequiredCookie when a required cookie doesnt passed.', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['something'];
+
+            const onMissingRequiredCookie = vi.fn();
+
+            extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
+
+            expect(onMissingRequiredCookie).toHaveBeenCalled();
+        });
+
+        it('Should not throw an error when the cookies param is not provided', () => {
+            const cookiesString = undefined;
+            const requiredCookies = ['something'];
+
+            const onMissingRequiredCookie = vi.fn();
+
+            let extractedCookies = undefined;
+            expect(() => {
+                extractedCookies = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie });
+            }).not.toThrow();
+
+            expect(extractedCookies).toBeDefined();
+            expect(onMissingRequiredCookie).not.toHaveBeenCalled();
+        });
+
+        it('Should not throw an error when required cookies param is not provided', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = undefined;
+
+            const onMissingRequiredCookie = vi.fn();
+
+            expect(() => extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie })).not.toThrowError();
+        });
+
+        it('Should throw error as default behavior when a required cookie is not passed', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
+            const requiredCookies = ['something'];
+
+            expect(() => extractCookies(cookiesString, { required: requiredCookies }, {})).toThrowError();
+
+            // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
+        });
+
+        it('Should extract cookies when value is empty', () => {
+            const requiredCookieKey = 'required';
+            const optionalCookieKey = 'optional';
+
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something', `${requiredCookieKey}=`, `${optionalCookieKey}=`];
+            const requiredCookies = [requiredCookieKey];
+            const optionalCookies = [optionalCookieKey];
+
+            const onMissingRequiredCookie = vi.fn();
+
+            const extractedCookies = extractCookies(
+                cookiesString,
+                { required: requiredCookies, optional: optionalCookies },
+                { onMissingRequiredCookie },
+            );
+
+            expect(onMissingRequiredCookie).not.toHaveBeenCalled();
+            expect(extractedCookies[requiredCookieKey]).toBeDefined();
+            expect(extractedCookies[optionalCookieKey]).toBeDefined();
         });
     });
 });

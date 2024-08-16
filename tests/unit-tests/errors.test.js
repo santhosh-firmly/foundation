@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FirmlyAlertableError, FirmlyError } from '../../errors.js';
+import { ErrorCheckout, FirmlyAlertableError, FirmlyError } from '../../errors.js';
 
 describe('Errors', () => {
     it('Should keep object as instance of AlertError when using extend method', async () => {
@@ -44,5 +44,18 @@ describe('Errors', () => {
                 description: 'This is an extended version of the previous error.',
             }),
         ).toEqual(true);
+    });
+
+    it('Should not extend an null or undefined attribute', async () => {
+        const error = ErrorCheckout.extend({
+            description: undefined,
+            error: null,
+        });
+
+        expect(error).toEqual({
+            code: 412,
+            error: 'CheckoutError',
+            description: 'Payment info or billing address invalid.',
+        });
     });
 });
