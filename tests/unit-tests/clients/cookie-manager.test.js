@@ -103,7 +103,7 @@ describe('Cookie Management', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
 
-            const result = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie: () => {} });
+            const result = extractCookies(cookiesString, { required: requiredCookies });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
         });
@@ -113,11 +113,7 @@ describe('Cookie Management', () => {
             const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
             const optionalCookie = ['fr'];
 
-            const result = extractCookies(
-                cookiesString,
-                { required: requiredCookies, optional: optionalCookie },
-                { onMissingRequiredCookie: () => {} },
-            );
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
             expect(result).not.contain({ fr: null });
@@ -129,11 +125,7 @@ describe('Cookie Management', () => {
             const requiredCookies = ['fortenToken'];
             const optionalCookie = ['SomeOtherCookie'];
 
-            const result = extractCookies(
-                cookiesString,
-                { required: requiredCookies, optional: optionalCookie },
-                { onMissingRequiredCookie: () => {} },
-            );
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
         });
@@ -177,7 +169,7 @@ describe('Cookie Management', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['something'];
 
-            expect(() => extractCookies(cookiesString, { required: requiredCookies }, {})).toThrowError();
+            expect(() => extractCookies(cookiesString, { required: requiredCookies })).toThrowError();
 
             // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
         });
