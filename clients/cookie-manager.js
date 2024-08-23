@@ -60,7 +60,11 @@ const onMissingRequiredCookieDefault = () => {
     throw ErrorMissingRequiredCookie;
 };
 
-export function extractCookies(cookies, { required, optional = [] }, { onMissingRequiredCookie = onMissingRequiredCookieDefault }) {
+export function extractCookies(
+    cookies,
+    { required, optional = [] },
+    { onMissingRequiredCookie } = { onMissingRequiredCookie: onMissingRequiredCookieDefault },
+) {
     const extractedCookies = {};
 
     if (!cookies) {
