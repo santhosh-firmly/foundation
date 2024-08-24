@@ -68,6 +68,10 @@ export function extractCookies(
     const extractedCookies = {};
 
     if (!cookies) {
+        if (required?.length) {
+            onMissingRequiredCookie();
+        }
+
         logger.warn('The cookies param should be provided');
         return extractedCookies;
     }
