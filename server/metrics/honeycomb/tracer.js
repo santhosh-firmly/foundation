@@ -1,6 +1,6 @@
 import { Span } from './span.js';
 import sleep from '../../../utils/sleep.js';
-import { contextStore } from '../../stores.js';
+import { parentSpanStore } from '../../stores.js';
 
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
@@ -54,38 +54,28 @@ export class Tracer extends Span {
         if (!this.waitUntilSpan) {
             this.waitUntilSpan = this.startChildSpan('wait-until', this.serviceName);
         }
-        console.log(contextStore.getStore()? "in contextStore in addTask": "not in contextStore in addTask")
-
-        this.waitUntilTasks.push(task);
+        parentSpanStore.run(this.waitUntilSpan, async () => {
+            this.waitUntilTasks.push(task());
+        });
     }
 
     async executeWaitUntil(env) {
-        console.log(contextStore.getStore()? "in contextStore in executeWaitUntil": "not in contextStore in executeWaitUntil")
         if (this.waitUntilSpan) {
             try {
-                await contextStore.run({tracer:this.waitUntilSpan},async () => {
-                    for(let task of this.waitUntilTasks){
-                        console.log("awaiting sleep")
-                        let returnVal =await task()
-                        console.log(returnVal)
-                        console.log("done awaiting sleep")
+                const promiseStatus = await Promise.allSettled(this.waitUntilTasks);
+                this.waitUntilSpan.addData({ promiseStatus });
+                const error = promiseStatus.find((p) => p.status === 'rejected');
+                if (error) {
+                    this.waitUntilSpan.addData({ exception: true, wait_until_exception: `${error.reason}` });
+                    if (error.reason?.stack) {
+                        this.waitUntilSpan.addData({ stacktrace: error.reason.stack });
                     }
-                })
-            } catch(e){
-                throw e
-            }
-            finally {
-                console.log("finishing waitUntilSpan")
+                }
+            } finally {
                 this.waitUntilSpan.finish();
             }
-            
-        
         }
         return this.sendEvents(null, env);
-    }
-
-    setError(error) {
-        this.error = error;
     }
 
     finish(error = this.error) {

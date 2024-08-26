@@ -26,6 +26,6 @@ export async function saveToCache(context, cacheTtl, response) {
         const responseToCache = response.clone();
         // Cache this response with HIT in the header for when it is served from cache
         responseToCache.headers.set('x-firmly-cache', 'HIT');
-        context.ctx.waitUntil(cache.put(context.request, responseToCache));
+        context.ctx.waitUntil(() => cache.put(context.request, responseToCache));
     }
 }

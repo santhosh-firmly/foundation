@@ -205,7 +205,7 @@ function processRequest(route, handler, appVersion, appName) {
                             type: AlertTypes.UnexpectedErrorForRoute,
                             description,
                         });
-                        context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
+                        context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
                     }
                 }
 
@@ -214,7 +214,7 @@ function processRequest(route, handler, appVersion, appName) {
                     context.alert?.({
                         responseError: e,
                     });
-                    context.ctx.waitUntil(postAlertToTeams(context, context.env?.TEAMS_URL, e));
+                    context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
                 }
 
                 context.tracer?.addData?.({

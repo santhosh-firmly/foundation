@@ -6,7 +6,6 @@ import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
 import { wrapD1 } from './d1-wrapper.js';
 import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
-import { contextStore } from '../../../stores.js';
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
@@ -44,7 +43,6 @@ function wrapCtx(tracer, ctx) {
     return {
         ...ctx,
         waitUntil: async (promise) => {
-            console.log(contextStore.getStore()? "in contextStore in waitUntil": "not in contextStore in waitUntil")
             tracer.addTask(promise);
         },
     };
@@ -71,7 +69,6 @@ function createProxy(proxyTarget, TracerClass, config) {
             wrapCaches(tracer);
             const wrappedEnv = wrapEnv(tracer, env);
             const wrappedCtx = wrapCtx(tracer, ctx);
-            console.log(contextStore.getStore()? "in contextStore in Proxy fetch": "not in contextStore in Proxy fetch")
 
             try {
                 const result = await Reflect.apply(target, thisArg, [requestOrEvent, wrappedEnv, wrappedCtx]);
