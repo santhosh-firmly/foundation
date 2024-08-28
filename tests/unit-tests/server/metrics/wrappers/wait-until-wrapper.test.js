@@ -7,7 +7,7 @@ describe("waitUntilWrapper",()=>{
         const response = new Response();
         const originalModule = {
             fetch: vi.fn(async (request,env,ctx) =>{
-                ctx.waitUntil(()=>{return setTimeout(()=>{},100)})
+                ctx.waitUntil(()=>{return setTimeout(()=>{},0)})
                 return response
             }),
         };
@@ -33,7 +33,6 @@ describe("waitUntilWrapper",()=>{
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({serviceName: "test"}, originalModule);
         const result = await wrappedAccessor.fetch(new Request('http://someUrl'), env, ctx);
-        console.log(tracers[0])
 
         expect(result).toEqual(response);
         expect(originalModule.fetch).toHaveBeenCalledTimes(1);
@@ -73,7 +72,6 @@ describe("waitUntilWrapper",()=>{
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({serviceName: "test"}, originalModule);
         const result = await wrappedAccessor.fetch(new Request('http://someUrl'), env, ctx);
-        //console.log(tracer[0])
 
         expect(result).toEqual(response);
         expect(originalModule.fetch).toHaveBeenCalledTimes(1);
@@ -115,7 +113,6 @@ describe("waitUntilWrapper",()=>{
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({serviceName: "test"}, originalModule);
         const result = await wrappedAccessor.fetch(new Request('http://someUrl'), env, ctx);
-        //console.log(tracer[0])
 
         expect(result).toEqual(response);
         expect(originalModule.fetch).toHaveBeenCalledTimes(1);
