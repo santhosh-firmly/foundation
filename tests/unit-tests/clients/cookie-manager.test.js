@@ -103,7 +103,7 @@ describe('Cookie Management', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
 
-            const result = extractCookies(cookiesString, { required: requiredCookies }, { onMissingRequiredCookie: () => {} });
+            const result = extractCookies(cookiesString, { required: requiredCookies });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
         });
@@ -113,11 +113,7 @@ describe('Cookie Management', () => {
             const requiredCookies = ['fortenToken', 'SomeOtherCookie'];
             const optionalCookie = ['fr'];
 
-            const result = extractCookies(
-                cookiesString,
-                { required: requiredCookies, optional: optionalCookie },
-                { onMissingRequiredCookie: () => {} },
-            );
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
             expect(result).not.contain({ fr: null });
@@ -129,11 +125,7 @@ describe('Cookie Management', () => {
             const requiredCookies = ['fortenToken'];
             const optionalCookie = ['SomeOtherCookie'];
 
-            const result = extractCookies(
-                cookiesString,
-                { required: requiredCookies, optional: optionalCookie },
-                { onMissingRequiredCookie: () => {} },
-            );
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie });
 
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
         });
@@ -151,7 +143,7 @@ describe('Cookie Management', () => {
 
         it('Should not throw an error when the cookies param is not provided', () => {
             const cookiesString = undefined;
-            const requiredCookies = ['something'];
+            const requiredCookies = [];
 
             const onMissingRequiredCookie = vi.fn();
 
@@ -177,9 +169,25 @@ describe('Cookie Management', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['something'];
 
-            expect(() => extractCookies(cookiesString, { required: requiredCookies }, {})).toThrowError();
+            expect(() => extractCookies(cookiesString, { required: requiredCookies }))
+                .throws()
+                .toEqual({
+                    code: 400,
+                    error: 'MissingRequiredCookie',
+                    description: 'Required cookie is missing to perform session transfer.',
+                });
+        });
 
-            // TODO: check if the default thrown error is the expected: ErrorMissingRequiredCookie
+        it('Should throw error if there are no cookies passed, but some cookies are required', () => {
+            const requiredCookies = ['something'];
+
+            expect(() => extractCookies(null, { required: requiredCookies }))
+                .throws()
+                .toEqual({
+                    code: 400,
+                    error: 'MissingRequiredCookie',
+                    description: 'Required cookie is missing to perform session transfer.',
+                });
         });
 
         it('Should extract cookies when value is empty', () => {

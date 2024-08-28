@@ -60,10 +60,18 @@ const onMissingRequiredCookieDefault = () => {
     throw ErrorMissingRequiredCookie;
 };
 
-export function extractCookies(cookies, { required, optional = [] }, { onMissingRequiredCookie = onMissingRequiredCookieDefault }) {
+export function extractCookies(
+    cookies,
+    { required, optional = [] },
+    { onMissingRequiredCookie } = { onMissingRequiredCookie: onMissingRequiredCookieDefault },
+) {
     const extractedCookies = {};
 
     if (!cookies) {
+        if (required?.length) {
+            onMissingRequiredCookie();
+        }
+
         logger.warn('The cookies param should be provided');
         return extractedCookies;
     }
