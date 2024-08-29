@@ -63,7 +63,7 @@ export class Tracer extends Span {
         if (this.waitUntilSpan) {
             try {
                 const promiseStatus = await Promise.allSettled(this.waitUntilTasks);
-                this.waitUntilSpan.addData({ promiseStatus });
+                this.waitUntilSpan.addData({ promise_status: promiseStatus });
                 const error = promiseStatus.find((p) => p.status === 'rejected');
                 if (error) {
                     this.waitUntilSpan.addData({ exception: true, wait_until_exception: `${error.reason}` });
