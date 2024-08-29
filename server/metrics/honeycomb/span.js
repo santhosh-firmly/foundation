@@ -1,3 +1,4 @@
+import { parentSpanStore } from '../../stores.js';
 import { postAnalyticsEvent } from '../analytics.js';
 
 const redactHeaders = (from, toRedact = []) => {
@@ -125,6 +126,10 @@ export class Span {
         postAnalyticsEvent('trace-span', event);
     }
 
+    setError(error) {
+        this.error = error;
+    }
+
     async fetch(input, init) {
         const request = new Request(input, init);
         const childSpan = this.startChildSpan(init?.name || request.url, 'fetch');
@@ -154,6 +159,11 @@ export class Span {
     }
 
     startChildSpan(name, serviceName) {
+        const parentSpan = parentSpanStore.getStore();
+        // if there is a deesignated parent span then use it (currently used for waitUntil)
+        if (parentSpan && parentSpan !== this) {
+            return parentSpan.startChildSpan(name, serviceName);
+        }
         const { trace } = this.eventMeta;
         const service = serviceName ? { name: serviceName } : this.eventMeta.service;
         const span = new Span({ name, trace_context: trace.getChildContext(), service }, this.config);

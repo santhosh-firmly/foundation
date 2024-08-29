@@ -20,7 +20,7 @@ function getAlertTypeByResponseError(responseError) {
 export function attachAlertFunction(context) {
     context.alert = ({ type, responseError, scope, methodName, message, errorThrown, description }) => {
         const alertType = type || getAlertTypeByResponseError(responseError) || AlertTypes.Unknown;
-        context.ctx.waitUntil(
+        context.ctx.waitUntil(() =>
             postAlertToOpsgenie(context, { alertType, scope, methodName, message, errorThrown, description, responseError }),
         );
     };

@@ -68,7 +68,7 @@ describe('opsgenie', () => {
             let httpPromise;
             context.ctx = {
                 waitUntil: vi.fn().mockImplementation(async (promise) => {
-                    httpPromise = promise;
+                    httpPromise = promise();
                 }),
             };
             const error = {
@@ -127,7 +127,7 @@ describe('opsgenie', () => {
             let httpPromise;
             context.ctx = {
                 waitUntil: vi.fn().mockImplementation(async (promise) => {
-                    httpPromise = promise;
+                    httpPromise = promise();
                 }),
             };
 
@@ -183,7 +183,7 @@ describe('opsgenie', () => {
             let httpPromise;
             context.ctx = {
                 waitUntil: vi.fn().mockImplementation(async (promise) => {
-                    httpPromise = promise;
+                    httpPromise = promise();
                 }),
             };
 
@@ -239,7 +239,7 @@ describe('opsgenie', () => {
             let httpPromise;
             context.ctx = {
                 waitUntil: vi.fn().mockImplementation(async (promise) => {
-                    httpPromise = promise;
+                    httpPromise = promise();
                 }),
             };
 

@@ -1,5 +1,6 @@
 import { Span } from './span.js';
 import sleep from '../../../utils/sleep.js';
+import { parentSpanStore } from '../../stores.js';
 
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
@@ -53,22 +54,28 @@ export class Tracer extends Span {
         if (!this.waitUntilSpan) {
             this.waitUntilSpan = this.startChildSpan('wait-until', this.serviceName);
         }
-        this.waitUntilTasks.push(task);
+        parentSpanStore.run(this.waitUntilSpan, async () => {
+            this.waitUntilTasks.push(task());
+        });
     }
 
     async executeWaitUntil(env) {
         if (this.waitUntilSpan) {
             try {
-                await Promise.allSettled(this.waitUntilTasks);
+                const promiseStatus = await Promise.allSettled(this.waitUntilTasks);
+                this.waitUntilSpan.addData({ promiseStatus });
+                const error = promiseStatus.find((p) => p.status === 'rejected');
+                if (error) {
+                    this.waitUntilSpan.addData({ exception: true, wait_until_exception: `${error.reason}` });
+                    if (error.reason?.stack) {
+                        this.waitUntilSpan.addData({ stacktrace: error.reason.stack });
+                    }
+                }
             } finally {
                 this.waitUntilSpan.finish();
             }
         }
         return this.sendEvents(null, env);
-    }
-
-    setError(error) {
-        this.error = error;
     }
 
     finish(error = this.error) {
