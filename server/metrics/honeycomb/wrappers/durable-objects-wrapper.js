@@ -18,7 +18,7 @@ export function wrapDurableObject(tracer, bindingName, binding) {
                     },
                 });
             }
-            return target[propName];
+            return Reflect.get(target, propName)?.bind?.(target);
         },
     });
 }
