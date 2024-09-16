@@ -99,3 +99,29 @@ export function htmlExtractForm(rewriter, formSelector, callback) {
 
     return rewriter;
 }
+
+export function htmlExtractOptionsFromElement(rewriter, selectElement, callback) {
+    let selectObj;
+    rewriter
+        .on(selectElement, {
+            element(element) {
+                selectObj = [];
+                element.onEndTag(() => {
+                    callback(selectObj);
+                    selectObj = null;
+                });
+            },
+        })
+        .on('option', {
+            element(element) {
+                const attrObj = {};
+                if (!selectObj) return;
+                for (const attr of element.attributes) {
+                    const [key, value] = attr;
+                    attrObj[key] = value;
+                }
+                selectObj.push(attrObj);
+            },
+        });
+    return rewriter;
+}
