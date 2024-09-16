@@ -29,7 +29,7 @@
     "dependencies": {
         "html-entities": "^2.4.0",
         "itty-router": "^5.0.4",
-        "jose": "^5.0.1",
+        "jose": "^5.9.2",
         "superstruct": "^1.0.3"
     },
     "devDependencies": {
@@ -44,8 +44,8 @@
         "eslint-plugin-jsx-a11y": "^6.6.1",
         "eslint-plugin-mocha": "^10.1.0",
         "eslint-plugin-prettier": "^5.0.0",
-        "eslint-plugin-react": "^7.31.10",
-        "husky": "^9.0.7",
+        "eslint-plugin-react": "^7.36.1",
+        "husky": "^9.1.6",
         "lcov-result-merger": "^5.0.0",
         "lint-staged": "^15.0.2",
         "prettier": "^3.0.0",
