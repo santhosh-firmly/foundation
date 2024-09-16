@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 import { tryConsume } from '../../../utils/stream.js';
-import { htmlGetContent, htmlGetAttribute, htmlGetComment } from '../../../clients/html-client.js';
+import { htmlGetContent, htmlGetAttribute, htmlGetComment, htmlExtractOptionsFromElement } from '../../../clients/html-client.js';
 
 const htmlResponse = "<html><head><script>I'm inside of a script tag</script></head></html>";
 const htmlWithCommentResponse = "<html><body><p><!-- I'm a comment --></p></body></html>";
+const htmlWithOptionResponse = `<html><body><select><option class="Some Class" id ="some_id"  value="some_value"></option></select></body></html>`;
 const htmlEncodedResponse =
     "<html><head><script>I'm inside of a script tag and I have encoded things like &amp; and &#36;</script></head></html>";
 const htmlResponseWithAttribute = '<html><body><div data-test="I\'m an attribute"></div></body></html>';
@@ -71,6 +72,27 @@ describe('html-client', () => {
 
             expect(callbackFunction).toHaveBeenCalled();
             expect(callbackFunction).toHaveBeenCalledWith("I'm a comment");
+        });
+    });
+
+    describe('htmlExtractOptions', async () => {
+        it('Should extract a list of element attributes of each option within an element', async () => {
+            let result;
+            const callbackFunction = vi.fn().mockImplementationOnce((rest) => {
+                result = rest;
+            });
+            const rewriter = new HTMLRewriter();
+            htmlExtractOptionsFromElement(rewriter, '#some_id', callbackFunction);
+
+            await tryConsume(rewriter.transform(new Response(htmlWithOptionResponse)).body);
+            expect(callbackFunction).toHaveBeenCalledOnce();
+            expect(result).toEqual([
+                {
+                    class: 'Some Class',
+                    id: 'some_id',
+                    value: 'some_value',
+                },
+            ]);
         });
     });
 });
