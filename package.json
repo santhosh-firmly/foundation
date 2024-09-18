@@ -65,6 +65,7 @@
         "/clients",
         "/notices.js",
         "/data-management",
-        "/managers"
+        "/managers",
+        "/durable-objects"
     ]
 }
