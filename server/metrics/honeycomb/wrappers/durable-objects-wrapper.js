@@ -182,6 +182,10 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
 
         async alarm() {
             const context = await createContext(null, this.env, this.state);
+            if (this.skipTrace) {
+                return super.alarm(context);
+            }
+
             const config2 = {
                 serviceName: 'durable-object-alarm',
                 data: { durable_object_id: this.state.id.toString() },
