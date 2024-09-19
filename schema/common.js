@@ -22,9 +22,22 @@ export function isoDate() {
 }
 
 export function uri() {
-    const uriRegex = /^https?:\/\/(?:www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b(?:[-a-zA-Z0-9(,)@:%_+.~#$?&/=|]*)$/;
+    return define('URI', (input) => {
+        if (!input || input.includes('null') || input.includes('undefined')) {
+            return false;
+        }
+        if (!input.startsWith('https')) {
+            return false;
+        }
 
-    return define('URI', (input) => uriRegex.test(input));
+        try {
+            // eslint-disable-next-line no-new
+            new URL(input);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    });
 }
 
 export function integerOrString() {
