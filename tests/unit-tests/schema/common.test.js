@@ -76,11 +76,17 @@ describe('Common schema constructs', () => {
     });
 
     describe('uri', () => {
-        it('Should correctly accept url format', async () => {
+        it('Should correctly accept url format - https', async () => {
             const [error, value] = validate('https://url.com/testing', uri());
             expect(error).toBeFalsy();
             expect(value).not.toBeFalsy();
             expect(value).toBe('https://url.com/testing');
+        });
+        it('Should correctly accept url format - http', async () => {
+            const [error, value] = validate('http://url.com/testing', uri());
+            expect(error).toBeFalsy();
+            expect(value).not.toBeFalsy();
+            expect(value).toBe('http://url.com/testing');
         });
 
         it('Should reject malformed uri - not url', async () => {
@@ -92,12 +98,6 @@ describe('Common schema constructs', () => {
             const [error] = validate(undefined, uri());
             expect(error).not.toBeFalsy();
             expect(error.message).toBe('Expected a value of type `URI`, but received: `undefined`');
-        });
-        it('Should reject malformed uri - doesnt start with https', async () => {
-            const [error, value] = validate('http://url.com/testing', uri());
-            expect(error).toBeFalsy();
-            expect(value).not.toBeFalsy();
-            expect(value).toBe('http://url.com/testing');
         });
         it('Should reject malformed uri - has null', async () => {
             const [error] = validate('https://null.com', uri());
