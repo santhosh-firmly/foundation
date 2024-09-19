@@ -23,7 +23,8 @@ export function isoDate() {
 
 export function uri() {
     return define('URI', (input) => {
-        if (!input || input.includes('null') || input.includes('undefined') || !input.startsWith('https')) {
+        const urlStartRegex = /^https?:\/\//;
+        if (!input || input.includes('null') || input.includes('undefined') || !urlStartRegex.test(input)) {
             return false;
         }
         try {
