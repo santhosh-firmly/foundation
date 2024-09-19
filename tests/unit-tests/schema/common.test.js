@@ -89,6 +89,11 @@ describe('Common schema constructs', () => {
             expect(value).toBe('http://url.com/testing');
         });
 
+        it('Should reject malformed uri - doesnt start with http or https', async () => {
+            const [error] = validate('url.com/testing', uri());
+            expect(error).not.toBeFalsy();
+            expect(error.message).toBe('Expected a value of type `URI`, but received: `"url.com/testing"`');
+        });
         it('Should reject malformed uri - not url', async () => {
             const [error] = validate('notaurl', uri());
             expect(error).not.toBeFalsy();
