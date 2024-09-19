@@ -23,13 +23,9 @@ export function isoDate() {
 
 export function uri() {
     return define('URI', (input) => {
-        if (!input || input.includes('null') || input.includes('undefined')) {
+        if (!input || input.includes('null') || input.includes('undefined') || !input.startsWith('https')) {
             return false;
         }
-        if (!input.startsWith('https')) {
-            return false;
-        }
-
         try {
             // eslint-disable-next-line no-new
             new URL(input);
