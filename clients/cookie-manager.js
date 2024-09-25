@@ -79,7 +79,9 @@ export function extractCookies(
     // Extract required cookies
     required?.forEach((requiredCookie) => {
         const selectedCookies = cookies.filter((c) => extractCookieName(c) === requiredCookie || c.startsWith(requiredCookie));
-        if (!selectedCookies.length) onMissingRequiredCookie();
+        if (!selectedCookies.length) {
+            onMissingRequiredCookie();
+        }
         selectedCookies.forEach((cookie) => {
             extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
         });
