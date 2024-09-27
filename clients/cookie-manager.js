@@ -83,7 +83,7 @@ export function extractCookies(
             onMissingRequiredCookie();
         }
         selectedCookies.forEach((cookie) => {
-            if (extractedCookies[extractCookieName(cookie)]) {
+            if (!extractedCookies[extractCookieName(cookie)]) {
                 extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
             }
         });
