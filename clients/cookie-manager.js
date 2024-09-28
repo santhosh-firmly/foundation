@@ -78,15 +78,11 @@ export function extractCookies(
 
     // Extract required cookies
     required?.forEach((requiredCookie) => {
-        const selectedCookies = cookies.filter((c) => extractCookieName(c) === requiredCookie || c.startsWith(requiredCookie));
-        if (!selectedCookies.length) {
+        const selectedCookie = cookies.find((c) => extractCookieName(c) === requiredCookie);
+        if (!selectedCookie) {
             onMissingRequiredCookie();
         }
-        selectedCookies.forEach((cookie) => {
-            if (!extractedCookies[extractCookieName(cookie)]) {
-                extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
-            }
-        });
+        extractedCookies[extractCookieName(selectedCookie)] = extractCookieValue(selectedCookie) ?? '';
     });
 
     // Extract optional cookies
