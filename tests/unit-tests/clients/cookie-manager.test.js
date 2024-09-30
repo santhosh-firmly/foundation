@@ -210,5 +210,23 @@ describe('Cookie Management', () => {
             expect(extractedCookies[requiredCookieKey]).toBeDefined();
             expect(extractedCookies[optionalCookieKey]).toBeDefined();
         });
+
+        it('Should extract the first cookie when there are repeated cookies', () => {
+            const cookiesString = ['cookie=firstvalue', 'cookie=secondvalue'];
+            const requiredCookies = ['cookie'];
+
+            const result = extractCookies(cookiesString, { required: requiredCookies });
+
+            expect(result).toEqual({ cookie: 'firstvalue' });
+        });
+
+        it('Should extract the cookie ignoring mismatching prefixes ', async () => {
+            const cookiesString = ['cookie23=wrong', 'cookieprefixes=wrong', 'cookie=right', 'cookieend=wrong'];
+            const requiredCookies = ['cookie'];
+
+            const result = extractCookies(cookiesString, { required: requiredCookies });
+
+            expect(result).toEqual({ cookie: 'right' });
+        });
     });
 });
