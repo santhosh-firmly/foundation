@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { tryConsume } from '../../../utils/stream.js';
-import { htmlGetContent, htmlGetAttribute, htmlGetComment, htmlExtractOptionsFromElement } from '../../../clients/html-client.js';
+import {
+    htmlGetContent,
+    htmlGetAttribute,
+    htmlGetComment,
+    htmlExtractOptionsFromElement,
+    htmlGetMultipleAttribute,
+} from '../../../clients/html-client.js';
 
 const htmlResponse = "<html><head><script>I'm inside of a script tag</script></head></html>";
 const htmlWithCommentResponse = "<html><body><p><!-- I'm a comment --></p></body></html>";
@@ -8,10 +14,28 @@ const htmlWithOptionResponse = `<html><body><select><option class="Some Class" i
 const htmlEncodedResponse =
     "<html><head><script>I'm inside of a script tag and I have encoded things like &amp; and &#36;</script></head></html>";
 const htmlResponseWithAttribute = '<html><body><div data-test="I\'m an attribute"></div></body></html>';
+const htmlResponseWithMultipleAttribute = '<html><body><div data-test="I\'m an attribute" test="test"></div></body></html>';
 const htmlResponseWithEncodedAttribute =
     '<html><body><div data-test="I\'m an attribute with special chars like &lt; and &#39;"></div></body></html>';
 
 describe('html-client', () => {
+    describe('htmlGetMultipleAttribute', () => {
+        it('should extract multiple attributes from an HTML tag', async () => {
+            const callbackFunction = vi.fn();
+
+            await tryConsume(
+                new HTMLRewriter()
+                    .on('div[data-test]', htmlGetMultipleAttribute(['data-test', 'test'], callbackFunction))
+                    .transform(new Response(htmlResponseWithMultipleAttribute)).body,
+            );
+
+            expect(callbackFunction).toHaveBeenCalled();
+            expect(callbackFunction).toHaveBeenCalledWith({
+                'data-test': "I'm an attribute",
+                test: 'test',
+            });
+        });
+    });
     describe('htmlGetAttribute', () => {
         it('should extract the content of an HTML tag', async () => {
             const callbackFunction = vi.fn();

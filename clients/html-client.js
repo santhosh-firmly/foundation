@@ -8,6 +8,18 @@ export function htmlGetAttribute(attrName, callback) {
     };
 }
 
+export function htmlGetMultipleAttribute(attrNameList, callback) {
+    return {
+        element(element) {
+            const obj = {};
+            for (const attrName of attrNameList) {
+                obj[attrName] = decode(element.getAttribute(attrName));
+            }
+            callback(obj);
+        },
+    };
+}
+
 export function htmlGetContent(callback) {
     return {
         parts: [],
