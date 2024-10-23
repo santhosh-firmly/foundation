@@ -105,6 +105,6 @@ export function extractCookies(
  */
 export function getValueFromEncodedCookie(encodedCookies, cookieName) {
     const pattern = new RegExp(`${cookieName}=([^;]*)`);
-    const match = encodedCookies.match(pattern);
+    const match = pattern.exec(encodedCookies);
     return match ? match[1] : null;
 }
