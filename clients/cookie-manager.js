@@ -97,7 +97,7 @@ export function extractCookies(
 }
 
 /**
- * Return the value of a cookie in am encoded cookie string with one or more cookies.
+ * Return the value of a cookie in an encoded cookie string with one or more cookies.
  *
  * @param {String} encodedCookies An encoded cookie string with one or more cookies.
  * @param {String} cookieName The name of cookie that you need the value.
