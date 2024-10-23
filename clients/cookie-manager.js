@@ -95,3 +95,16 @@ export function extractCookies(
 
     return extractedCookies;
 }
+
+/**
+ * Return the value of a cookie in am encoded cookie string with one or more cookies.
+ *
+ * @param {String} encodedCookies An encoded cookie string with one or more cookies.
+ * @param {String} cookieName The name of cookie that you need the value.
+ * @returns String
+ */
+export function getValueFromEncodedCookie(encodedCookies, cookieName) {
+    const pattern = new RegExp(`${cookieName}=([^;]*)`);
+    const match = encodedCookies.match(pattern);
+    return match ? match[1] : null;
+}
