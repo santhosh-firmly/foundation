@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue, extractCookies } from '../../../clients/cookie-manager.js';
+import {
+    encodeCookie,
+    extractCookieValue,
+    getCookieSLDomain,
+    getCookieValue,
+    extractCookies,
+    getValueFromEncodedCookie,
+} from '../../../clients/cookie-manager.js';
 import { ErrorMissingRequiredCookie } from '../../../errors.js';
 
 describe('Cookie Management', () => {
@@ -227,6 +234,24 @@ describe('Cookie Management', () => {
             const result = extractCookies(cookiesString, { required: requiredCookies });
 
             expect(result).toEqual({ cookie: 'right' });
+        });
+    });
+
+    describe('getValueFromEncodedCookie', () => {
+        it.each([
+            ['one cookie', 'hart=hart-cookie-value; Domain=.merchant.com', 'hart', 'hart-cookie-value'],
+            [
+                'many cookies',
+                'hart=hart-cookie-value; Domain=.merchant.com cart=c1-f6a3433ed72d976f011684b25d266baf; Domain=www.youngrebelz.com; Path=/',
+                'cart',
+                'c1-f6a3433ed72d976f011684b25d266baf',
+            ],
+        ])('Should get the cookie value with %i in string', (_title, cookies, cookieName, cookieValue) => {
+            // When
+            const result = getValueFromEncodedCookie(cookies, cookieName);
+
+            // Then
+            expect(result).toEqual(cookieValue);
         });
     });
 });
