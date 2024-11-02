@@ -14,6 +14,7 @@ import {
     trimmed,
     nonempty,
     size,
+    union,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
@@ -206,13 +207,26 @@ export const ShippingMethodLineItem = assign(
     }),
 );
 
-export const PaymentSummary = object({
-    payment_type: defaulted(enums(['AurusPay', 'CreditCard', 'PayPal']), () => 'CreditCard'),
+const CreditCardSummary = object({
+    payment_type: string('CreditCard'),
     last_four: string(),
     month: max(min(integerOrString(), 1), 12),
     year: min(integerOrString(), 2022),
     card_type: optional(string()),
 });
+
+const PayPalSummary = object({
+    payment_type: string('PayPal'),
+    attributes: object({
+        paypal_token: string(),
+        url: optional(uri()),
+        sandbox: defaulted(boolean(), () => false),
+        requires_review: optional(boolean()),
+        payer_id: optional(string()),
+    }),
+});
+
+export const PaymentSummary = union([CreditCardSummary, PayPalSummary]);
 
 export const ClientInfo = object({
     client_ip: string(),
@@ -257,8 +271,9 @@ export const ShoppingCart = object({
         object({
             paypal: optional(
                 object({
-                    clientId: string(),
-                    merchantId: string(),
+                    clientId: optional(string()),
+                    merchantId: optional(string()),
+                    express_enabled: optional(boolean()),
                 }),
             ),
             place_order_vault: optional(boolean()),
