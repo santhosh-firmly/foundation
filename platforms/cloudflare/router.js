@@ -2,6 +2,7 @@ import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
+import { wrappedClientFetch } from '../../server/metrics/otlp/wrappers.js';
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -80,7 +81,7 @@ export async function createContext(request, env, ctx, appVersion) {
     const context = {
         request,
         tracer: request?.tracer,
-        fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
+        fetch: wrappedClientFetch,
         caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
         req: request ?
             {
@@ -115,6 +116,7 @@ export async function createContext(request, env, ctx, appVersion) {
         ctx,
         appVersion,
         storage: ctx?.storage,
+        logs: []
     };
 
     // Add "alert" mixin
