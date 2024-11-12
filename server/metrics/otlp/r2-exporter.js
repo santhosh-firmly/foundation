@@ -1,8 +1,10 @@
 const encoder = new TextEncoder();
 
 export class R2Exporter {
-  constructor(env) {
+  constructor(env, serviceName, logger) {
     this.env = env;
+    this.serviceName = serviceName || 'backend';
+    this.logger = logger;
   }
 
   async export(items, resultCallback) {
@@ -23,7 +25,7 @@ export class R2Exporter {
 
       // Generate a unique filename using timestamp and trace ID of first span
       const timestamp = new Date().toISOString();
-      const filename = `${this.env.SERVICE_NAME}/traces/${timestamp}-${spans[0]?.traceId || 'unknown'}.log.gz`;
+      const filename = `${this.serviceName}/traces/${timestamp}-${spans[0]?.traceId || 'unknown'}.log.gz`;
 
       let drained = false;
 
@@ -70,7 +72,7 @@ export class R2Exporter {
 
       resultCallback({ code: 0 }); // ExportResultCode.SUCCESS = 0
     } catch (e) {
-      console.error('Error exporting spans to R2:', e);
+      this.logger.error('Error exporting spans to R2:', e);
       resultCallback({ code: 1 }); // ExportResultCode.FAILED = 1
     }
   }

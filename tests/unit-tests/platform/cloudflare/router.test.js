@@ -132,7 +132,7 @@ describe('createContext', () => {
         const context = await createContext(request, {}, {});
 
         expect(context.fetch).toEqual(expect.any(Function));
-        expect(util.format(context.fetch)).toEqual('[Function: bound tracerFetch]');
+        expect(util.format(context.fetch)).toEqual('[AsyncFunction: wrappedClientFetch]');
     });
 
     it('Should decode parameters in the URL', async () => {

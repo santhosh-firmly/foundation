@@ -1,7 +1,9 @@
 import { MultiSpanExporterAsync, BatchTraceSpanProcessor, OTLPExporter } from '@firmly/otel-cf-workers';
 import { ConsoleExporter } from './console-exporter.js';
 import { R2Exporter } from './r2-exporter.js';
+import { getLogger } from '../../../utils/log.js';
 
+let logger = getLogger(`otel`)
 /**
  * Adding exporters for Honeycomb, Baselime and R2
  * Adding a console exporter for non-prod environments.
@@ -28,16 +30,13 @@ export const otelConfig = (env, _trigger) => {
         )
     }
     if (env.events_bucket) {
-        exporters.push(new R2Exporter(env, env.SERVICE_NAME));
+        exporters.push(new R2Exporter(env, env.SERVICE_NAME, logger));
     }
-    if (env.FIRMLY_ENV !== 'prod') {
-        exporters.push(new ConsoleExporter());
-    }
+    exporters.push(new ConsoleExporter({prettyPrint: false, logger}));
 	return {
         spanProcessors: new BatchTraceSpanProcessor(
             new MultiSpanExporterAsync(exporters)
         ),
-		service: { name: env.SERVICE_NAME },
+		service: { name: env.SERVICE_NAME ?? env.HONEYCOMB_DATASET ?? env.BASELIME_DATASET },
 	}
 }
-

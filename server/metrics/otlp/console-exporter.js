@@ -1,6 +1,7 @@
 export class ConsoleExporter {
     constructor(config = {}) {
-      this.prettyPrint = config.prettyPrint ?? true;
+      this.prettyPrint = config.prettyPrint ?? false;
+      this.logger = config.logger ?? console;
     }
   
     export(items, resultCallback) {
@@ -20,9 +21,9 @@ export class ConsoleExporter {
         }));
   
         if (this.prettyPrint) {
-          console.log('Exported spans:', JSON.stringify(spans, null, 2));
+          this.logger.info(JSON.stringify(spans, null, 2));
         } else {
-          console.log('Exported spans:', spans);
+          this.logger.info({spans});
         }
   
         resultCallback({ code: 0 }); // ExportResultCode.SUCCESS = 0

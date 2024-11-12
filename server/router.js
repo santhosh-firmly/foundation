@@ -12,8 +12,8 @@ import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-ma
 import { decodeJwt } from '../auth/jwt.js';
 import { AlertTypes } from '../alerts/common.js';
 import { wrapServiceBindings } from './metrics/otlp/wrappers.js';
-import * as api from '@opentelemetry/api';
-import { instrument } from '@firmly/otel-cf-workers';
+import { trace, SpanStatusCode} from '@opentelemetry/api';
+import { instrument } from './metrics/otlp/index.js';
 import { otelConfig } from './metrics/otlp/otel-config.js';
 
 const logger = getLogger('Router');
@@ -65,7 +65,7 @@ function wrapConsole(context, env, logFunc) {
     globalThis.originalConsole = globalThis.originalConsole || {};
     globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
     return (...args) => {
-        original(...args, {traceId: api.trace?.getActiveSpan()?.spanContext().traceId })
+        original(...args, {traceId: trace?.getActiveSpan()?.spanContext().traceId })
         context.logs.push(args);
     };
 }
@@ -138,11 +138,13 @@ function processRequest(route, handler, appVersion, appName) {
         context.appVersion = appVersion;
         context.postAlertToTeams = postAlertToTeams;
 
-        api.trace?.getActiveSpan()?.updateName(route.name);
-        api.trace?.getActiveSpan()?.setAttribute('path', route.path);
-        api.trace?.getActiveSpan()?.setAttribute('instance_id', getInstanceId());
-        api.trace?.getActiveSpan()?.setAttribute('method', context.req?.method);
-        api.trace?.getActiveSpan()?.setAttribute('params', context.req?.params);
+        context.tracer.addData({
+            path: route.path,
+            instance_id: getInstanceId(),
+            method: context.req?.method,
+            params: context.req?.params,
+        });
+        context.tracer.updateName(route.name);
         try {
             // Process CORS strategy if there is one
             await route.corsStrategy?.process?.(context, route);
@@ -151,8 +153,10 @@ function processRequest(route, handler, appVersion, appName) {
             await route?.auth?.(context);
             generateTransactionalAnalytics(context);
             // Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
-            api.trace?.getActiveSpan()?.setAttribute('device_id', context.authInfo?.deviceid);
-            api.trace?.getActiveSpan()?.setAttribute('partner', context.authInfo?.sub);
+            context.tracer.addData({
+                device_id: context.authInfo?.deviceid,
+                partner: context.authInfo?.sub,
+            });
 
             // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
             const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
@@ -167,8 +171,8 @@ function processRequest(route, handler, appVersion, appName) {
         } catch (e) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our wrapped exceptions, replace with the generic 500.
-            // api.trace?.getActiveSpan()?.recordException(e);
-            api.trace?.getActiveSpan()?.setStatus({code: api.SpanStatusCode.ERROR});
+            // trace?.getActiveSpan()?.recordException(e);
+            context.tracer.setStatus({code: SpanStatusCode.ERROR});
             if (!e.isFirmlyError?.()) {
                 // Better debugging
                 if (context.env?.FIRMLY_ENV === 'local') {
@@ -180,8 +184,8 @@ function processRequest(route, handler, appVersion, appName) {
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
-                // api.trace?.getActiveSpan()?.recordException(e);
-                api.trace?.getActiveSpan()?.setStatus({code: api.SpanStatusCode.ERROR});
+                // trace?.getActiveSpan()?.recordException(e);
+                context.tracer.setStatus({code: SpanStatusCode.ERROR});
                 // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
                 if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
                     const description =
@@ -207,8 +211,8 @@ function processRequest(route, handler, appVersion, appName) {
                 });
                 context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
-            api.trace?.getActiveSpan()?.setStatus({code: api.SpanStatusCode.ERROR});
-            api.trace?.getActiveSpan()?.setAttributes({
+            context.tracer.setStatus({code: SpanStatusCode.ERROR});
+            context.tracer.addData({
                 'error.code': context.res.body.code,
                 'error.error': context.res.body.error,
                 'error.description': context.res.body.description,
@@ -223,8 +227,7 @@ function processRequest(route, handler, appVersion, appName) {
 
 async function flushLogsToSpan(context) {
     if (context?.logs?.length > 0) {
-        const tracer = api.trace.getTracer('logger')
-        return tracer.startActiveSpan('Log Push', (span) => {
+        return context.tracer.startActiveSpan('Log Push', {}, (span) => {
             span.setAttribute('logs', JSON.stringify(context?.logs));
             context.logs = [];
             span.end();

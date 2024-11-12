@@ -1,5 +1,5 @@
 
-import * as api from '@opentelemetry/api';
+import { trace, SpanStatusCode } from '@opentelemetry/api';
 
 const config = {
     redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
@@ -80,8 +80,7 @@ function wrapFetcher(binding, bindingName, bindingType) {
                 } else if (input?.name) {
                     name += `_${input.name}`;
                 }
-                console.log(bindingType, target, bindingName);
-                const tracer = api.trace.getTracer(bindingType)
+                const tracer = trace.getTracer(bindingType)
                 const {span, result, error} = await tracer.startActiveSpan(name, async (span) => {
                     span.setAttributes(constructRequestAttributes(request));
                     try {
@@ -89,14 +88,13 @@ function wrapFetcher(binding, bindingName, bindingType) {
                         span.setAttributes(constructResponseAttributes(result));
                         return {span, result, error: null};
                     } catch (reason) {
-                        span.setStatus({code: api.SpanStatusCode.ERROR});
+                        span.setStatus({code: SpanStatusCode.ERROR});
                         return {span, result: null, error: reason};
                     } finally {
                         span?.end();
                     }
                 });
                 if (error) {
-                    console.error('Error in fetch', error);
                     throw error;
                 }
                 return result;
@@ -124,7 +122,7 @@ export function wrapServiceBindings(env) {
 
 export async function wrappedClientFetch(input, init) {
     const request = new Request(input, init);
-    const tracer = api.trace.getTracer('fetch')
+    const tracer = trace.getTracer('fetch')
     return tracer.startActiveSpan(init?.name || request.url, async (span) => {
         if (init?.proxyThrough) {
             span.setAttribute('proxy', init.proxyThrough);
@@ -132,15 +130,45 @@ export async function wrappedClientFetch(input, init) {
         span.setAttribute('retryCount', init?.retryCount);
         span.setAttributes(constructRequestAttributes(request));
         try {
-            console.log('fetch===', request);
             const result = await fetch(request);
             span.setAttributes(constructResponseAttributes(result));
             return result;
         } catch (reason) {
-            span.setStatus({code: api.SpanStatusCode.ERROR, message: reason.message});
+            span.setStatus({code: SpanStatusCode.ERROR, message: reason.message});
             throw reason;
         } finally {
             span.end();
         }
     });
+}
+
+
+export function getTracer(request) {
+    if (request?.tracer) {
+        return request.tracer;
+    }
+    return {
+        addData: (obj) => {
+            let flattenObject = function (obj) {
+                return Object.entries(obj).reduce((acc, [key, value]) => {
+                    if (typeof value === 'object' && value !== null) {
+                        Object.entries(flattenObject(value)).forEach(([subKey, subValue]) => {
+                            acc[`${key}.${subKey}`] = subValue;
+                        });
+                    } else {
+                        acc[key] = value;
+                    }
+                    return acc;
+                }, {});
+            }
+            let flattened = flattenObject(obj);
+            trace?.getActiveSpan()?.setAttributes(flattened);
+        },
+        updateName: (name) => trace?.getActiveSpan()?.updateName(name),
+        setStatus: (status) => trace?.getActiveSpan()?.setStatus(status),
+        startActiveSpan: (...args) => {
+            const tracer = trace.getTracer(args[0]);
+            return tracer.startActiveSpan(...args)
+        }
+    }
 }
