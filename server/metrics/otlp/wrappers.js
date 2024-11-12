@@ -1,4 +1,3 @@
-
 import { trace, SpanStatusCode } from '@opentelemetry/api';
 
 const config = {
@@ -34,7 +33,7 @@ function constructRequestAttributes(request) {
         'request.tls_version': request.cf?.tlsVersion,
         'request.edge_request_keep_alive_status': request.cf?.edgeRequestKeepAliveStatus,
         'request.http_protocol': request.cf?.httpProtocol,
-        'ray': request.headers.get('cf-ray'),
+        ray: request.headers.get('cf-ray'),
         'client.ip': request.headers.get('cf-connecting-ip'),
         'client.continent': request.cf?.continent,
         'client.longitude': request.cf?.longitude,
@@ -47,8 +46,8 @@ function constructRequestAttributes(request) {
         'client.as_organization': request.cf?.asOrganization,
         'client.metro_code': request.cf?.metroCode,
         'client.postal_code': request.cf?.postalCode,
-        'server.colo': request.cf?.colo
-    }
+        'server.colo': request.cf?.colo,
+    };
 }
 function constructResponseAttributes(response) {
     return {
@@ -57,16 +56,16 @@ function constructResponseAttributes(response) {
         'response.redirected': response.redirected,
         'response.status': response.status,
         'response.statusText': response.statusText,
-        'response.url': response.url
-    }
+        'response.url': response.url,
+    };
 }
 
 /**
  * Wrapping in order to add additional attributes to the span.
- * @param {*} binding 
- * @param {*} bindingName 
- * @param {*} bindingType 
- * @returns 
+ * @param {*} binding
+ * @param {*} bindingName
+ * @param {*} bindingType
+ * @returns
  */
 function wrapFetcher(binding, bindingName, bindingType) {
     return {
@@ -80,16 +79,17 @@ function wrapFetcher(binding, bindingName, bindingType) {
                 } else if (input?.name) {
                     name += `_${input.name}`;
                 }
-                const tracer = trace.getTracer(bindingType)
-                const {span, result, error} = await tracer.startActiveSpan(name, async (span) => {
+                const tracer = trace.getTracer(bindingType);
+                // eslint-disable-next-line prefer-const
+                let { result, error } = await tracer.startActiveSpan(name, async (span) => {
                     span.setAttributes(constructRequestAttributes(request));
                     try {
-                        const result = await Reflect.apply(target, binding, [request]);
+                        result = await Reflect.apply(target, binding, [request]);
                         span.setAttributes(constructResponseAttributes(result));
-                        return {span, result, error: null};
+                        return { span, result, error: null };
                     } catch (reason) {
-                        span.setStatus({code: SpanStatusCode.ERROR});
-                        return {span, result: null, error: reason};
+                        span.setStatus({ code: SpanStatusCode.ERROR });
+                        return { span, result: null, error: reason };
                     } finally {
                         span?.end();
                     }
@@ -98,15 +98,15 @@ function wrapFetcher(binding, bindingName, bindingType) {
                     throw error;
                 }
                 return result;
-            }
+            },
         }),
     };
 }
 
 /**
  * We are wrapping the bindings of the service, so that we can add tracing to all the fetch calls made by the binding.
- * @param {*} env 
- * @returns 
+ * @param {*} env
+ * @returns
  */
 export function wrapServiceBindings(env) {
     const wrappedEnv = {};
@@ -122,7 +122,7 @@ export function wrapServiceBindings(env) {
 
 export async function wrappedClientFetch(input, init) {
     const request = new Request(input, init);
-    const tracer = trace.getTracer('fetch')
+    const tracer = trace.getTracer('fetch');
     return tracer.startActiveSpan(init?.name || request.url, async (span) => {
         if (init?.proxyThrough) {
             span.setAttribute('proxy', init.proxyThrough);
@@ -134,7 +134,7 @@ export async function wrappedClientFetch(input, init) {
             span.setAttributes(constructResponseAttributes(result));
             return result;
         } catch (reason) {
-            span.setStatus({code: SpanStatusCode.ERROR, message: reason.message});
+            span.setStatus({ code: SpanStatusCode.ERROR, message: reason.message });
             throw reason;
         } finally {
             span.end();
@@ -142,14 +142,13 @@ export async function wrappedClientFetch(input, init) {
     });
 }
 
-
 export function getTracer(request) {
     if (request?.tracer) {
         return request.tracer;
     }
     return {
-        addData: (obj) => {
-            let flattenObject = function (obj) {
+        addData: (data) => {
+            const flattenObject = function flattten(obj) {
                 return Object.entries(obj).reduce((acc, [key, value]) => {
                     if (typeof value === 'object' && value !== null) {
                         Object.entries(flattenObject(value)).forEach(([subKey, subValue]) => {
@@ -160,15 +159,15 @@ export function getTracer(request) {
                     }
                     return acc;
                 }, {});
-            }
-            let flattened = flattenObject(obj);
+            };
+            const flattened = flattenObject(data);
             trace?.getActiveSpan()?.setAttributes(flattened);
         },
         updateName: (name) => trace?.getActiveSpan()?.updateName(name),
         setStatus: (status) => trace?.getActiveSpan()?.setStatus(status),
         startActiveSpan: (...args) => {
             const tracer = trace.getTracer(args[0]);
-            return tracer.startActiveSpan(...args)
-        }
-    }
+            return tracer.startActiveSpan(...args);
+        },
+    };
 }

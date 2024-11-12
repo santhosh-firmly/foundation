@@ -3,7 +3,6 @@ import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 import { wrappedClientFetch, getTracer } from '../../server/metrics/otlp/wrappers.js';
-import { trace } from '@opentelemetry/api';
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -68,7 +67,6 @@ function createRequestHeadersProxy(request) {
 }
 
 export async function createContext(request, env, ctx, appVersion) {
-    const globalFetch = (...args) => fetch(...args);
     const rawHeaders = new Headers();
 
     // The params may be URLEncoded
@@ -117,7 +115,7 @@ export async function createContext(request, env, ctx, appVersion) {
         ctx,
         appVersion,
         storage: ctx?.storage,
-        logs: []
+        logs: [],
     };
 
     // Add "alert" mixin

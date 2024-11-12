@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
+import { trace, SpanStatusCode } from '@opentelemetry/api';
 import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
@@ -12,7 +13,6 @@ import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-ma
 import { decodeJwt } from '../auth/jwt.js';
 import { AlertTypes } from '../alerts/common.js';
 import { wrapServiceBindings } from './metrics/otlp/wrappers.js';
-import { trace, SpanStatusCode} from '@opentelemetry/api';
 import { instrument } from './metrics/otlp/index.js';
 import { otelConfig } from './metrics/otlp/otel-config.js';
 
@@ -65,7 +65,7 @@ function wrapConsole(context, env, logFunc) {
     globalThis.originalConsole = globalThis.originalConsole || {};
     globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
     return (...args) => {
-        original(...args, {traceId: trace?.getActiveSpan()?.spanContext().traceId })
+        original(...args, { traceId: trace.getActiveSpan()?.spanContext().traceId });
         context.logs.push(args);
     };
 }
@@ -127,6 +127,17 @@ function generateTransactionalAnalytics(context) {
     }
 }
 
+async function flushLogsToSpan(context) {
+    if (context?.logs?.length > 0) {
+        return context.tracer.startActiveSpan('Log Push', {}, (span) => {
+            span.setAttribute('logs', JSON.stringify(context?.logs));
+            context.logs = [];
+            span.end();
+        });
+    }
+    return Promise.resolve();
+}
+
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         const context = await createContext(request, env, ctx, appVersion);
@@ -172,7 +183,7 @@ function processRequest(route, handler, appVersion, appName) {
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our wrapped exceptions, replace with the generic 500.
             // trace?.getActiveSpan()?.recordException(e);
-            context.tracer.setStatus({code: SpanStatusCode.ERROR});
+            context.tracer.setStatus({ code: SpanStatusCode.ERROR });
             if (!e.isFirmlyError?.()) {
                 // Better debugging
                 if (context.env?.FIRMLY_ENV === 'local') {
@@ -185,7 +196,7 @@ function processRequest(route, handler, appVersion, appName) {
                 context.res.body = e;
                 context.res.status = e.code;
                 // trace?.getActiveSpan()?.recordException(e);
-                context.tracer.setStatus({code: SpanStatusCode.ERROR});
+                context.tracer.setStatus({ code: SpanStatusCode.ERROR });
                 // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
                 if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
                     const description =
@@ -211,28 +222,18 @@ function processRequest(route, handler, appVersion, appName) {
                 });
                 context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
-            context.tracer.setStatus({code: SpanStatusCode.ERROR});
+            context.tracer.setStatus({ code: SpanStatusCode.ERROR });
             context.tracer.addData({
                 'error.code': context.res.body.code,
                 'error.error': context.res.body.error,
                 'error.description': context.res.body.description,
-            })
+            });
             ctx.waitUntil(flushLogsToSpan(context));
             return formatResponse(context);
         } finally {
             ctx.waitUntil(flushLogsToSpan(context));
         }
-    }
-}
-
-async function flushLogsToSpan(context) {
-    if (context?.logs?.length > 0) {
-        return context.tracer.startActiveSpan('Log Push', {}, (span) => {
-            span.setAttribute('logs', JSON.stringify(context?.logs));
-            context.logs = [];
-            span.end();
-        });
-    }
+    };
 }
 
 export default class Router {
@@ -241,11 +242,12 @@ export default class Router {
         this.appName = appName;
         this.appVersion = appVersion;
 
-        this.handler = instrument({
-            fetch: async (request, env, ctx) => {
-                return this.router.fetch(request, wrapServiceBindings(env), ctx)
-            }
-        }, otelConfig);
+        this.handler = instrument(
+            {
+                fetch: async (request, env, ctx) => this.router.fetch(request, wrapServiceBindings(env), ctx),
+            },
+            otelConfig,
+        );
     }
 
     registerRoutes(routes) {
