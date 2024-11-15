@@ -13,7 +13,7 @@ const logger = getLogger(`otel`);
  */
 export const otelConfig = (env) => {
     const exporters = [];
-    if (env.HONEYCOMB_API_KEY) {
+    if (env?.HONEYCOMB_API_KEY) {
         exporters.push(
             new OTLPExporter({
                 url: 'https://api.honeycomb.io/v1/traces',
@@ -21,7 +21,7 @@ export const otelConfig = (env) => {
             }),
         );
     }
-    if (env.BASELIME_API_KEY) {
+    if (env?.BASELIME_API_KEY) {
         exporters.push(
             new OTLPExporter({
                 url: 'https://otel.baselime.io/v1',
@@ -29,12 +29,12 @@ export const otelConfig = (env) => {
             }),
         );
     }
-    if (env.events_bucket) {
+    if (env?.events_bucket) {
         exporters.push(new R2Exporter(env, env.SERVICE_NAME, logger));
     }
     exporters.push(new ConsoleExporter({ prettyPrint: false, logger }));
     return {
         spanProcessors: new BatchTraceSpanProcessor(new MultiSpanExporterAsync(exporters)),
-        service: { name: env.SERVICE_NAME ?? env.HONEYCOMB_DATASET ?? env.BASELIME_DATASET },
+        service: { name: env?.SERVICE_NAME ?? env?.HONEYCOMB_DATASET ?? env?.BASELIME_DATASET },
     };
 };

@@ -1,6 +1,6 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
-import { trace, SpanStatusCode } from '@opentelemetry/api';
+import { SpanStatusCode } from '@firmly/otel-cf-workers';
 import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
@@ -65,7 +65,7 @@ function wrapConsole(context, env, logFunc) {
     globalThis.originalConsole = globalThis.originalConsole || {};
     globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
     return (...args) => {
-        original(...args, { traceId: trace.getActiveSpan()?.spanContext().traceId });
+        original(...args);
         context.logs.push(args);
     };
 }
@@ -180,9 +180,10 @@ function processRequest(route, handler, appVersion, appName) {
                 return formatResponse(context);
             });
         } catch (e) {
+            console.log('processRequest', JSON.stringify(context, Object.getOwnPropertyNames(context)));
             logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
             // If it is not one of our wrapped exceptions, replace with the generic 500.
-            // trace?.getActiveSpan()?.recordException(e);
+            context.tracer.recordException(e);
             context.tracer.setStatus({ code: SpanStatusCode.ERROR });
             if (!e.isFirmlyError?.()) {
                 // Better debugging
@@ -195,7 +196,7 @@ function processRequest(route, handler, appVersion, appName) {
             } else {
                 context.res.body = e;
                 context.res.status = e.code;
-                // trace?.getActiveSpan()?.recordException(e);
+                context.tracer.recordException(e);
                 context.tracer.setStatus({ code: SpanStatusCode.ERROR });
                 // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
                 if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
@@ -222,7 +223,6 @@ function processRequest(route, handler, appVersion, appName) {
                 });
                 context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
             }
-            context.tracer.setStatus({ code: SpanStatusCode.ERROR });
             context.tracer.addData({
                 'error.code': context.res.body.code,
                 'error.error': context.res.body.error,
@@ -241,13 +241,10 @@ export default class Router {
         this.router = IttyRouter();
         this.appName = appName;
         this.appVersion = appVersion;
-
-        this.handler = instrument(
-            {
-                fetch: async (request, env, ctx) => this.router.fetch(request, wrapServiceBindings(env), ctx),
-            },
-            otelConfig,
-        );
+        this.handler = {
+            fetch: async (request, env, ctx) => this.router.fetch(request, wrapServiceBindings(env), ctx),
+        };
+        instrument(this.handler, otelConfig);
     }
 
     registerRoutes(routes) {

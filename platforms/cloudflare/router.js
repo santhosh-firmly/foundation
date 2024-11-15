@@ -116,6 +116,7 @@ export async function createContext(request, env, ctx, appVersion) {
         appVersion,
         storage: ctx?.storage,
         logs: [],
+        waitUntil: (promise) => ctx.waitUntil(promise).bind(ctx),
     };
 
     // Add "alert" mixin

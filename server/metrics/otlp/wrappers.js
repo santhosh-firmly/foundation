@@ -1,4 +1,4 @@
-import { trace, SpanStatusCode } from '@opentelemetry/api';
+import { trace, SpanStatusCode } from '@firmly/otel-cf-workers';
 
 const config = {
     redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
@@ -163,11 +163,13 @@ export function getTracer(request) {
             const flattened = flattenObject(data);
             trace?.getActiveSpan()?.setAttributes(flattened);
         },
+        setName: (name) => trace?.getActiveSpan()?.updateName(name),
         updateName: (name) => trace?.getActiveSpan()?.updateName(name),
         setStatus: (status) => trace?.getActiveSpan()?.setStatus(status),
         startActiveSpan: (...args) => {
             const tracer = trace.getTracer(args[0]);
             return tracer.startActiveSpan(...args);
         },
+        recordException: (exception) => trace?.getActiveSpan()?.recordException(exception),
     };
 }
