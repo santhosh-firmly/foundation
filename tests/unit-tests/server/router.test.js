@@ -1,10 +1,8 @@
-
 import { sleep } from '../../../utils/sleep.js';
-import { env, createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { env, createExecutionContext, waitOnExecutionContext } from 'cloudflare:test';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { integer, string, object, min, max, trimmed, coerce, optional, record } from '../../../schema/definitions.js';
 import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError } from '../../../errors.js';
-
 
 beforeEach(() => {
     vi.resetModules();
@@ -22,7 +20,7 @@ function compareObjectsOmitKeys(obj1, obj2, omitKeys = []) {
     }
 
     function shouldSkipPath(path) {
-        return omitKeys.some(omitPath => {
+        return omitKeys.some((omitPath) => {
             // Handle exact matches
             if (omitPath === path) return true;
             // Handle wildcard matches (e.g., 'headers.*')
@@ -62,21 +60,21 @@ function compareObjectsOmitKeys(obj1, obj2, omitKeys = []) {
         if (typeof value1 === 'object' && value1.constructor === Object) {
             const keys1 = Object.keys(value1);
             const keys2 = Object.keys(value2);
-            
+
             // Filter out omitted keys before comparing
-            const relevantKeys1 = keys1.filter(k => !shouldSkipPath(currentPath ? `${currentPath}.${k}` : k));
-            const relevantKeys2 = keys2.filter(k => !shouldSkipPath(currentPath ? `${currentPath}.${k}` : k));
-            
+            const relevantKeys1 = keys1.filter((k) => !shouldSkipPath(currentPath ? `${currentPath}.${k}` : k));
+            const relevantKeys2 = keys2.filter((k) => !shouldSkipPath(currentPath ? `${currentPath}.${k}` : k));
+
             // Check for extra/missing keys (excluding omitted ones)
-            const extraKeys = relevantKeys1.filter(k => !relevantKeys2.includes(k));
-            const missingKeys = relevantKeys2.filter(k => !relevantKeys1.includes(k));
-            
+            const extraKeys = relevantKeys1.filter((k) => !relevantKeys2.includes(k));
+            const missingKeys = relevantKeys2.filter((k) => !relevantKeys1.includes(k));
+
             if (extraKeys.length || missingKeys.length) {
                 expect({ extraKeys, missingKeys }).toEqual({ extraKeys: [], missingKeys: [] });
             }
 
             // Compare each property recursively
-            relevantKeys1.forEach(key => {
+            relevantKeys1.forEach((key) => {
                 const newPath = currentPath ? `${currentPath}.${key}` : key;
                 compareRecursively(value1[key], value2[key], newPath);
             });
@@ -93,12 +91,11 @@ function compareObjectsOmitKeys(obj1, obj2, omitKeys = []) {
 describe('Router', () => {
     let Router;
     let cloudflareRouterMock;
-    
+
     beforeEach(async () => {
         vi.clearAllMocks();
         Router = (await import('../../../server/router.js')).default;
-        cloudflareRouterMock = (await import('../../../platforms/cloudflare/router.js'));
-
+        cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
     });
 
     it('Should successfuly register routes and return 204 if there is no body', async () => {
@@ -137,9 +134,9 @@ describe('Router', () => {
         });
         expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].appName).toEqual('name');
         expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].appVersion).toEqual('version');
-        console.log("Test completed");
+        console.log('Test completed');
     });
-    
+
     it('Should return 200 when there is a body', async () => {
         vi.spyOn(cloudflareRouterMock, 'createContext');
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
@@ -192,7 +189,6 @@ describe('Router', () => {
         vi.spyOn(cloudflareRouterMock, 'createContext');
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
 
-
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
         const handler = vi.fn().mockReturnValue();
@@ -205,7 +201,6 @@ describe('Router', () => {
             },
         ]);
 
-
         const request = new Request('https://api.firmly.ai/unknown/route');
         const ctx = createExecutionContext();
         const response = await router.handler.fetch(request, env, ctx);
@@ -213,20 +208,31 @@ describe('Router', () => {
         expect(response.status).toBe(404);
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-        compareObjectsOmitKeys(cloudflareRouterMock.formatResponse.mock.calls[0][0].res, {
-                    body: new FirmlyError({
-                        code: 404,
-                        description: 'This route was not found in this server.',
-                        error: 'RouteNotFound',
-                    }),
-                    status: 404,
-                    headers: {
-                        'Access-Control-Allow-Headers': '*',
-                        'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-                        'Access-Control-Allow-Origin': '*',
-                    },
-                }, ['headers.x-firmly-instance', 'headers.x-firmly-count', 'headers.x-firmly-version', 'headers.x-firmly-cache', 'headers.Vary', 'headers.content-type']);
-            });
+        compareObjectsOmitKeys(
+            cloudflareRouterMock.formatResponse.mock.calls[0][0].res,
+            {
+                body: new FirmlyError({
+                    code: 404,
+                    description: 'This route was not found in this server.',
+                    error: 'RouteNotFound',
+                }),
+                status: 404,
+                headers: {
+                    'Access-Control-Allow-Headers': '*',
+                    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+                    'Access-Control-Allow-Origin': '*',
+                },
+            },
+            [
+                'headers.x-firmly-instance',
+                'headers.x-firmly-count',
+                'headers.x-firmly-version',
+                'headers.x-firmly-cache',
+                'headers.Vary',
+                'headers.content-type',
+            ],
+        );
+    });
 
     it('Should return 404 for unknown methods', async () => {
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
@@ -249,19 +255,30 @@ describe('Router', () => {
         expect(response.status).toBe(404);
         expect(handler).toHaveBeenCalledTimes(0);
         expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-        compareObjectsOmitKeys(cloudflareRouterMock.formatResponse.mock.calls[0][0].res, {
-            body: new FirmlyError({
-                code: 404,
-                description: 'This route was not found in this server.',
-                error: 'RouteNotFound',
-            }),
-            status: 404,
-            headers: {
-                'Access-Control-Allow-Headers': '*',
-                'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
-                'Access-Control-Allow-Origin': '*',
+        compareObjectsOmitKeys(
+            cloudflareRouterMock.formatResponse.mock.calls[0][0].res,
+            {
+                body: new FirmlyError({
+                    code: 404,
+                    description: 'This route was not found in this server.',
+                    error: 'RouteNotFound',
+                }),
+                status: 404,
+                headers: {
+                    'Access-Control-Allow-Headers': '*',
+                    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, OPTIONS',
+                    'Access-Control-Allow-Origin': '*',
+                },
             },
-        }, ['headers.x-firmly-instance', 'headers.x-firmly-count', 'headers.x-firmly-version', 'headers.x-firmly-cache', 'headers.Vary', 'headers.content-type']);
+            [
+                'headers.x-firmly-instance',
+                'headers.x-firmly-count',
+                'headers.x-firmly-version',
+                'headers.x-firmly-cache',
+                'headers.Vary',
+                'headers.content-type',
+            ],
+        );
     });
 
     it('Should validate input schema (URL)', async () => {
@@ -467,9 +484,13 @@ describe('Router', () => {
 
         const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
         const ctx = createExecutionContext();
-        const response = await router.handler.fetch(request, {
-            VALIDATE_OUTPUT_SCHEMA: true,
-        }, ctx);
+        const response = await router.handler.fetch(
+            request,
+            {
+                VALIDATE_OUTPUT_SCHEMA: true,
+            },
+            ctx,
+        );
         await waitOnExecutionContext(ctx);
 
         expect(response).toBeInstanceOf(Response);
@@ -534,7 +555,7 @@ describe('Router', () => {
     });
 
     it('Should force formats in output schema', async () => {
-        vi.spyOn(cloudflareRouterMock, 'createContext');    
+        vi.spyOn(cloudflareRouterMock, 'createContext');
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
         const router = new Router('name', 'version');
         const handler = vi.fn().mockReturnValue({
@@ -565,9 +586,13 @@ describe('Router', () => {
 
         const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
         const ctx = createExecutionContext();
-        const response = await router.handler.fetch(request, {
-            VALIDATE_OUTPUT_SCHEMA: true,
-        }, ctx);
+        const response = await router.handler.fetch(
+            request,
+            {
+                VALIDATE_OUTPUT_SCHEMA: true,
+            },
+            ctx,
+        );
         await waitOnExecutionContext(ctx);
 
         expect(response).toBeInstanceOf(Response);
@@ -690,7 +715,7 @@ describe('Router', () => {
     it('Should gracefuly handle unknown errors', async () => {
         vi.spyOn(cloudflareRouterMock, 'createContext');
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
-        
+
         const router = new Router('name', 'version');
         const handler = vi.fn().mockRejectedValue(new Error('Oops...'));
         const routeDefinition = {
@@ -745,7 +770,7 @@ describe('Router', () => {
             ctx: {
                 waitUntil: vi.fn(),
             },
-            logs: []
+            logs: [],
         });
 
         vi.spyOn(cloudflareRouterMock, 'formatResponse');
@@ -790,7 +815,6 @@ describe('Router', () => {
         expect(addDataCalls[2][0]['error.code']).toEqual(500);
         expect(addDataCalls[2][0]['error.description']).toEqual('Unexpected server error.');
         expect(addDataCalls[2][0]['error.error']).toEqual('Unexpected');
-
     });
 
     it('Should correctly add console statements to the tracer when available', async () => {
@@ -895,21 +919,17 @@ describe('Router', () => {
 
         const ctx = createExecutionContext();
         const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
-        await router.handler.fetch(
-            request,
-            env,
-            {
-                ...ctx,
-                waitUntil: vi.fn(),
-            },
-        );
+        await router.handler.fetch(request, env, {
+            ...ctx,
+            waitUntil: vi.fn(),
+        });
 
         expect(mockedContext.tracer.setStatus).toHaveBeenCalledTimes(1);
         expect(mockedContext.tracer.setStatus.mock.calls[0][0].code).toEqual(2);
         expect(mockedContext.tracer.addData).toHaveBeenCalledTimes(3);
         expect(mockedContext.tracer.addData.mock.calls[2][0]['error.code']).toEqual(500);
         expect(mockedContext.tracer.addData.mock.calls[2][0]['error.description']).toEqual('Unexpected server error.');
-        expect(mockedContext.tracer.addData.mock.calls[2][0]['error.error']).toEqual('Unexpected'); 
+        expect(mockedContext.tracer.addData.mock.calls[2][0]['error.error']).toEqual('Unexpected');
     });
 
     it('Should throw error when the environment is local', async () => {
@@ -927,10 +947,16 @@ describe('Router', () => {
 
         const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
         const ctx = createExecutionContext();
-        await expect(router.handler.fetch(request, {
-            ...env,
-            FIRMLY_ENV: 'local'
-        }, ctx)).rejects.toBe(error);
+        await expect(
+            router.handler.fetch(
+                request,
+                {
+                    ...env,
+                    FIRMLY_ENV: 'local',
+                },
+                ctx,
+            ),
+        ).rejects.toBe(error);
     });
 
     it('Should not crash if a optional body is not provided', async () => {
@@ -1004,7 +1030,9 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://origin.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual('GET');
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
 
@@ -1037,9 +1065,10 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://allowed.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual('GET');
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
-
         });
 
         it('Should block if the domain is not in the list', async () => {
@@ -1070,7 +1099,7 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual(null);
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
         });
-        
+
         it('Should add headers to non OPTIONS request when allowed', async () => {
             vi.spyOn(cloudflareRouterMock, 'createContext');
             vi.spyOn(cloudflareRouterMock, 'formatResponse');
@@ -1100,7 +1129,9 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://allowed.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual('GET');
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
 
@@ -1166,7 +1197,9 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://allowed.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual('GET');
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
 
@@ -1213,7 +1246,9 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://origin.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual(['POST', 'PUT', 'GET'].join(', '));
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
 
@@ -1253,9 +1288,10 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://origin.com');
             expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
             expect(response.headers.get('Access-Control-Allow-Methods')).toEqual(['PUT', 'GET'].join(', '));
-            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual(
+                'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count',
+            );
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
-
     });
 });
