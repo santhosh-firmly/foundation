@@ -11,7 +11,6 @@ export default defineWorkersConfig({
         clearMocks: true,
         poolOptions: {
             workers: {
-                singleWorker: false,
                 miniflare: {
                     compatibilityFlags: ['nodejs_compat'],
                     compatibilityDate: '2024-04-03',
