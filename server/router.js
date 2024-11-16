@@ -1,10 +1,10 @@
 /* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
+import { SpanStatusCode } from '@firmly/otel-cf-workers';
 import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { getLogger } from '../utils/log.js';
-import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { postAlertToTeams } from '../alerts/teams.js';
 import { isEmpty } from '../utils/dash.js';
@@ -12,7 +12,9 @@ import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
 import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
 import { decodeJwt } from '../auth/jwt.js';
 import { AlertTypes } from '../alerts/common.js';
-import { contextStore } from './stores.js';
+import { wrapServiceBindings } from './metrics/otlp/wrappers.js';
+import { instrument } from './metrics/otlp/index.js';
+import { otelConfig } from './metrics/otlp/otel-config.js';
 
 const logger = getLogger('Router');
 
@@ -57,25 +59,23 @@ function replySuccess(context, result, statusCode) {
     };
 }
 
-function wrapConsole(context, logFunc) {
+function wrapConsole(context, env, logFunc) {
     const original = console[logFunc].bind(console);
     // save the original log function for logging without generating span logs
     globalThis.originalConsole = globalThis.originalConsole || {};
     globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
     return (...args) => {
         original(...args);
-        context.tracer.log(args);
+        context.logs.push(args);
     };
 }
 
-function addLogTracer(context) {
-    if (context.tracer?.log) {
-        console.log = wrapConsole(context, 'log');
-        console.info = wrapConsole(context, 'info');
-        console.debug = wrapConsole(context, 'debug');
-        console.warn = wrapConsole(context, 'warn');
-        console.error = wrapConsole(context, 'error');
-    }
+function addLogTracer(context, env) {
+    console.log = wrapConsole(context, env, 'log');
+    console.info = wrapConsole(context, env, 'info');
+    console.debug = wrapConsole(context, env, 'debug');
+    console.warn = wrapConsole(context, env, 'warn');
+    console.error = wrapConsole(context, env, 'error');
 }
 
 function _isErrorExpectedForRoute(err, errorsList) {
@@ -127,109 +127,112 @@ function generateTransactionalAnalytics(context) {
     }
 }
 
+async function flushLogsToSpan(context) {
+    if (context?.logs?.length > 0) {
+        return context.tracer.startActiveSpan('Log Push', {}, (span) => {
+            span.setAttribute('logs', JSON.stringify(context?.logs));
+            context.logs = [];
+            span.end();
+        });
+    }
+    return Promise.resolve();
+}
+
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
-        logger.info('Started route', route.name);
-
         const context = await createContext(request, env, ctx, appVersion);
+        addLogTracer(context, env);
+        logger.info('Started route', { route: route.name });
+
         context.route = route;
         context.appName = appName;
         context.appVersion = appVersion;
         context.postAlertToTeams = postAlertToTeams;
 
-        if (context.tracer) {
-            context.tracer.setName(route.name);
-
-            // Replace log functions and send them using the tracer.
-            addLogTracer(context);
-
-            context.tracer?.addData?.({
-                route: route.path,
-                instance: getInstanceId(),
-                method: context.req?.method,
-                params: context.req?.params,
-            });
-        }
-        return contextStore.run(context, async () => {
-            try {
-                // Process CORS strategy if there is one
-                await route.corsStrategy?.process?.(context, route);
-
-                // If there is an auth strategy, execute it before all other steps.
-                await route?.auth?.(context);
-                generateTransactionalAnalytics(context);
-                // Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
-                context.tracer?.addData?.({
-                    device_id: context.authInfo?.deviceid,
-                    partner: context.authInfo?.sub,
-                });
-
-                // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
-                const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
-                return await cacheWrapper(context, async () => {
-                    await validateInput(context, route.schema?.input);
-
-                    const returnValue = await handler(context);
-                    replySuccess(context, returnValue);
-                    validateOutput(context, route.schema?.output, returnValue);
-                    return formatResponse(context);
-                });
-            } catch (e) {
-                logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
-                // If it is not one of our wrapped exceptions, replace with the generic 500.
-                if (!e.isFirmlyError?.()) {
-                    context.tracer?.setError?.(e);
-
-                    // Better debugging
-                    if (context.env?.FIRMLY_ENV === 'local') {
-                        throw e;
-                    }
-
-                    context.res.body = ErrorUnexpected;
-                    context.res.status = ErrorUnexpected.code;
-                } else {
-                    context.res.body = e;
-                    context.res.status = e.code;
-
-                    // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
-                    if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
-                        const description =
-                            `The error ${e.error} was not expected for this path: ${route.name}.` +
-                            `Please add it to expectedErrors and also to firmly documentation.`;
-
-                        const errToTeams = ErrorNotExpectedForRoute.extend({
-                            description,
-                        });
-
-                        context.alert?.({
-                            type: AlertTypes.UnexpectedErrorForRoute,
-                            description,
-                        });
-                        context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
-                    }
-                }
-
-                // context.res.body is always Firmly error at this point
-                if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
-                    context.alert?.({
-                        responseError: e,
-                    });
-                    context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
-                }
-
-                context.tracer?.addData?.({
-                    error: {
-                        code: context.res.body.code,
-                        error: context.res.body.error,
-                        description: context.res.body.description,
-                    },
-                });
-
-                return formatResponse(context);
-            } finally {
-                contextStore.exit(() => {});
-            }
+        context.tracer.addData({
+            path: route.path,
+            instance_id: getInstanceId(),
+            method: context.req?.method,
+            params: context.req?.params,
         });
+        context.tracer.updateName(route.name);
+        try {
+            // Process CORS strategy if there is one
+            await route.corsStrategy?.process?.(context, route);
+
+            // If there is an auth strategy, execute it before all other steps.
+            await route?.auth?.(context);
+            generateTransactionalAnalytics(context);
+            // Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
+            context.tracer.addData({
+                device_id: context.authInfo?.deviceid,
+                partner: context.authInfo?.sub,
+            });
+
+            // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
+            const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
+            return await cacheWrapper(context, async () => {
+                await validateInput(context, route.schema?.input);
+
+                const returnValue = await handler(context);
+                replySuccess(context, returnValue);
+                validateOutput(context, route.schema?.output, returnValue);
+                return formatResponse(context);
+            });
+        } catch (e) {
+            console.log('processRequest', JSON.stringify(context, Object.getOwnPropertyNames(context)));
+            logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
+            // If it is not one of our wrapped exceptions, replace with the generic 500.
+            context.tracer.recordException(e);
+            context.tracer.setStatus({ code: SpanStatusCode.ERROR });
+            if (!e.isFirmlyError?.()) {
+                // Better debugging
+                if (context.env?.FIRMLY_ENV === 'local') {
+                    throw e;
+                }
+
+                context.res.body = ErrorUnexpected;
+                context.res.status = ErrorUnexpected.code;
+            } else {
+                context.res.body = e;
+                context.res.status = e.code;
+                context.tracer.recordException(e);
+                context.tracer.setStatus({ code: SpanStatusCode.ERROR });
+                // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
+                if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
+                    const description =
+                        `The error ${e.error} was not expected for this path: ${route.name}.` +
+                        `Please add it to expectedErrors and also to firmly documentation.`;
+
+                    const errToTeams = ErrorNotExpectedForRoute.extend({
+                        description,
+                    });
+
+                    context.alert?.({
+                        type: AlertTypes.UnexpectedErrorForRoute,
+                        description,
+                    });
+                    context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
+                }
+            }
+
+            // context.res.body is always Firmly error at this point
+            if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+                context.alert?.({
+                    responseError: e,
+                });
+                context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
+            }
+            context.tracer.addData({
+                'error.code': context.res.body.code,
+                'error.error': context.res.body.error,
+                'error.description': context.res.body.description,
+            });
+            ctx.waitUntil(flushLogsToSpan(context));
+            return formatResponse(context);
+        } finally {
+            ctx.waitUntil(flushLogsToSpan(context));
+        }
     };
 }
 
@@ -238,10 +241,10 @@ export default class Router {
         this.router = IttyRouter();
         this.appName = appName;
         this.appVersion = appVersion;
-
-        this.handler = wrapRequest(this.appName, this.appVersion, {
-            fetch: async (request, env, ctx) => this.router.fetch(request, env, ctx),
-        });
+        this.handler = {
+            fetch: async (request, env, ctx) => this.router.fetch(request, wrapServiceBindings(env), ctx),
+        };
+        instrument(this.handler, otelConfig);
     }
 
     registerRoutes(routes) {
