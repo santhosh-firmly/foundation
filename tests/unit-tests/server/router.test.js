@@ -880,7 +880,7 @@ describe('Router', () => {
         expect(warnSpy.mock.calls[0][0]).toEqual('warn');
         expect(debugSpy).toHaveBeenCalledTimes(1);
         expect(debugSpy.mock.calls[0][0]).toEqual('debug');
-        expect(errorSpy).toHaveBeenCalledTimes(2);
+        expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(errorSpy.mock.calls[0][0]).toEqual('error');
 
         expect(infoSpy).toHaveBeenCalledTimes(3);
