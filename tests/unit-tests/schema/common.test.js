@@ -1,8 +1,108 @@
 import { describe, expect, it } from 'vitest';
 import { uuid, email, isoDate, uri } from '../../../schema/common.js';
-import { validate } from '../../../schema/definitions.js';
+import { optional, validate } from '../../../schema/definitions.js';
+import { PaymentSummary } from '../../../schema/common-schema.js';
 
 describe('Common schema constructs', () => {
+    describe('payment_summary', () => {
+        const paymentSummaryValidator = optional(PaymentSummary);
+        it('Should correctly accept credit card', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'CreditCard',
+                    month: 6,
+                    last_four: '1234',
+                    year: 2028,
+                    card_type: 'visa',
+                });
+            } catch (err) {
+                error = err;
+            }
+            expect(error).toBeFalsy();
+        });
+        it('Should correctly accept PayPal', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'PayPal',
+                    attributes: {
+                        paypal_token: 'string',
+                        url: 'http://www.www.com',
+                        sandbox: false,
+                        requires_review: false,
+                        payer_id: 'Tester',
+                    },
+                });
+            } catch (err) {
+                error = err;
+            }
+            expect(error).toBeFalsy();
+        });
+        it('Should correctly fail if PayPal attribute is missing', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'PayPal',
+                    attributes: {
+                        url: 'http://www.www.com',
+                        sandbox: false,
+                        requires_review: false,
+                        payer_id: 'Tester',
+                    },
+                });
+            } catch (err) {
+                error = err;
+            }
+            expect(error.key).toBe('paypal_token');
+        });
+        it('Should correctly fail with PayPal format using CreditCardOne', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'PayPal',
+                    month: 6,
+                    last_four: '1234',
+                    year: 2028,
+                    card_type: 'visa',
+                });
+            } catch (err) {
+                error = err;
+            }
+            expect(error.key).toBe('attributes');
+        });
+        it('Should correctly not accept credit card with invalid format', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'CreditCard',
+                    month: {},
+                    last_four: '1234',
+                    year: 2028,
+                    card_type: 'visa',
+                });
+            } catch (err) {
+                error = err;
+            }
+            expect(error.key).toBe('month');
+        });
+        it('Should correctly not accept credit card with missing values', async () => {
+            let error;
+            try {
+                paymentSummaryValidator.assert({
+                    payment_type: 'CreditCard',
+                    month: 6,
+                    year: 2028,
+                    card_type: 'visa',
+                });
+            } catch (err) {
+                console.log(err);
+                error = err;
+            }
+            expect(error.key).toBe('last_four');
+        });
+    });
+
     describe('uuid', () => {
         it('Should correctly accept lowercase UUID', async () => {
             const [error, value] = validate('8d847d15-87b8-4598-bd5a-36c9535702de', uuid());
