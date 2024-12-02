@@ -2,7 +2,6 @@ import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
-import { wrappedClientFetch, getTracer } from '../../server/metrics/otlp/wrappers.js';
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -67,6 +66,7 @@ function createRequestHeadersProxy(request) {
 }
 
 export async function createContext(request, env, ctx, appVersion) {
+    const globalFetch = (...args) => fetch(...args);
     const rawHeaders = new Headers();
 
     // The params may be URLEncoded
@@ -79,8 +79,8 @@ export async function createContext(request, env, ctx, appVersion) {
 
     const context = {
         request,
-        tracer: getTracer(request),
-        fetch: wrappedClientFetch,
+        tracer: request?.tracer,
+        fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
         caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
         req: request ?
             {
@@ -115,8 +115,6 @@ export async function createContext(request, env, ctx, appVersion) {
         ctx,
         appVersion,
         storage: ctx?.storage,
-        logs: [],
-        waitUntil: (promise) => ctx.waitUntil(promise).bind(ctx),
     };
 
     // Add "alert" mixin
