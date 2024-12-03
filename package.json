@@ -30,7 +30,7 @@
         "html-entities": "^2.4.0",
         "itty-router": "^5.0.4",
         "jose": "^5.9.2",
-        "superstruct": "^1.0.3"
+        "superstruct": "^2.0.2"
     },
     "devDependencies": {
         "@cloudflare/vitest-pool-workers": "^0.2.12",
