@@ -15,8 +15,6 @@ import {
     nonempty,
     size,
     refine,
-    union,
-    any,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
