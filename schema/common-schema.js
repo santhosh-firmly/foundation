@@ -17,6 +17,7 @@ import {
     refine,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
+import { union } from 'superstruct/dist/index.js';
 
 export const optionalPhone = object({
     phone: optional(nonempty(phoneNumber())),
@@ -225,6 +226,8 @@ const PayPalSummaryBase = object({
         payer_id: optional(string()),
     }),
 });
+
+export const PaymentSummaryInput = union([CreditCardSummaryBase, PayPalSummaryBase])
 
 export const PaymentSummary = refine(object(), 'PaymentSummary', (value) => {
     if (value.payment_type === 'CreditCard') {
