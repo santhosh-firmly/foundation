@@ -207,7 +207,7 @@ export const ShippingMethodLineItem = assign(
     }),
 );
 
-const CreditCardSummaryBase = object( {
+const CreditCardSummaryBase = object({
     payment_type: string('CreditCard'),
     last_four: string(),
     month: max(min(integerOrString(), 1), 12),
@@ -215,7 +215,7 @@ const CreditCardSummaryBase = object( {
     card_type: optional(string()),
 });
 
-const PayPalSummaryBase = object( {
+const PayPalSummaryBase = object({
     payment_type: string('PayPal'),
     attributes: object({
         paypal_token: string(),
@@ -226,21 +226,18 @@ const PayPalSummaryBase = object( {
     }),
 });
 
-export const PaymentSummary = refine(
-    object(),
-    "PaymentSummary",
-    (value) => {
-        if (value.payment_type === "CreditCard") {
-            const [error] = CreditCardSummaryBase.validate(value);
-            return error ?? true;
-        } if (value.payment_type === "PayPal") {
-            const [error] = PayPalSummaryBase.validate(value);
-            return error ?? true;
-        }
+export const PaymentSummary = refine(object(), 'PaymentSummary', (value) => {
+    if (value.payment_type === 'CreditCard') {
+        const [error] = CreditCardSummaryBase.validate(value);
+        return error ?? true;
+    }
+    if (value.payment_type === 'PayPal') {
+        const [error] = PayPalSummaryBase.validate(value);
+        return error ?? true;
+    }
 
-        return false;
-    },
-);
+    return false;
+});
 
 export const ClientInfo = object({
     client_ip: string(),
