@@ -15,9 +15,9 @@ import {
     nonempty,
     size,
     refine,
+    union,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { union } from 'superstruct/dist/index.js';
 
 export const optionalPhone = object({
     phone: optional(nonempty(phoneNumber())),
