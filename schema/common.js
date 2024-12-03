@@ -43,6 +43,7 @@ export function integerOrString() {
         return Number.isNaN(result) ? value : result;
     });
 }
+
 export function phoneNumber() {
     return size(
         coerce(string(), string(), (value) => {
