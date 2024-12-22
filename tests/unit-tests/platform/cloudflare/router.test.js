@@ -1,7 +1,7 @@
-import { ErrorInvalidInputBody } from '../../../../errors.js';
 import util from 'node:util';
-import { createContext, parseRequestBody } from '../../../../platforms/cloudflare/router.js';
 import { describe, expect, it } from 'vitest';
+import { ErrorInvalidInputBody } from '../../../../errors.js';
+import { createContext, parseRequestBody } from '../../../../platforms/cloudflare/router.js';
 
 class RequestBuilder {
     withMethod(method) {
@@ -132,7 +132,7 @@ describe('createContext', () => {
         const context = await createContext(request, {}, {});
 
         expect(context.fetch).toEqual(expect.any(Function));
-        expect(util.format(context.fetch)).toEqual('[AsyncFunction: wrappedClientFetch]');
+        expect(util.format(context.fetch)).toEqual('[Function: bound tracerFetch]');
     });
 
     it('Should decode parameters in the URL', async () => {

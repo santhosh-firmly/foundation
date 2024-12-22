@@ -45,7 +45,6 @@ function registerOptionsRequest(isAllowedFunc) {
                     context.res.headers.Vary = 'Origin, Accept-Encoding';
                 } else {
                     context.res = {
-                        headers: new Headers(),
                         status: 403,
                     };
                 }
@@ -65,13 +64,7 @@ export function allowAllDomains() {
 }
 
 export function allowDomains(urlListPatterns) {
-    const isAllowedFunc = function isAllowed(request) {
-        /**
-         * request.headers is a Proxy object, so we need to access it using request.headers.get
-         * But sometimes it is not a Proxy object, so we need to access it using request.headers.origin (why?)
-         */
-        return urlListPatterns.some((u) => u.test(request.headers?.get?.('origin') || request.headers?.origin));
-    };
+    const isAllowedFunc = (request) => urlListPatterns.some((u) => u.test(request.headers.get('origin')));
     return {
         register: registerOptionsRequest(isAllowedFunc),
         process: processRequest(isAllowedFunc),
