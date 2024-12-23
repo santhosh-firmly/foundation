@@ -77,13 +77,15 @@ export async function request(
     const isDebugging = isDebugMode(context, debugSessionId);
 
     // Capture request data for debugging
-    const requestData = isDebugging ? {
-        timestamp: new Date().toISOString(),
-        method,
-        url,
-        headers: finalHeaders,
-        body: finalBody,
-    } : null;
+    const requestData = isDebugging ?
+        {
+            timestamp: new Date().toISOString(),
+            method,
+            url,
+            headers: finalHeaders,
+            body: finalBody,
+        } :
+        null;
 
     const response = await fetcher(url, {
         name,
@@ -103,7 +105,9 @@ export async function request(
                 timestamp: new Date().toISOString(),
                 status: response.status,
                 headers: Object.fromEntries(response.headers.entries()),
-                body: response.headers.get('Content-Type')?.includes('application/json') ? await response.clone().json() : await response.clone().text(),
+                body: response.headers.get('Content-Type')?.includes('application/json') ?
+                    await response.clone().json() :
+                    await response.clone().text(),
             };
 
             // Store request/response pair in Durable Object
