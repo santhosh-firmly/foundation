@@ -1,6 +1,10 @@
 /* eslint-disable no-param-reassign */
 import { userAgent } from '../constants.js';
 import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
+import { isDebugMode } from '../utils/debug-utils.js';
+import { getLogger } from '../utils/log.js';
+
+const logger = getLogger('HttpClient');
 
 export async function request(
     context,
@@ -68,6 +72,21 @@ export async function request(
         fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
 
+    // Get debug session ID from incoming request headers or fallback to trace ID
+    const debugSessionId = context.req.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
+    const isDebugging = isDebugMode(context, debugSessionId);
+
+    // Capture request data for debugging
+    const requestData = isDebugging ?
+        {
+            timestamp: new Date().toISOString(),
+            method,
+            url,
+            headers: finalHeaders,
+            body: finalBody,
+        } :
+        null;
+
     const response = await fetcher(url, {
         name,
         method,
@@ -78,6 +97,32 @@ export async function request(
         retryCount,
         ...opts,
     });
+
+    // Capture response data for debugging
+    if (isDebugging) {
+        try {
+            const responseData = {
+                timestamp: new Date().toISOString(),
+                status: response.status,
+                headers: Object.fromEntries(response.headers.entries()),
+                body: response.headers.get('Content-Type')?.includes('application/json') ?
+                    await response.clone().json() :
+                    await response.clone().text(),
+            };
+
+            // Store request/response pair in Durable Object
+            const debuggerDO = context.env.DEBUG_STORE.get(context.env.DEBUG_STORE.idFromString(debugSessionId));
+            await debuggerDO.fetch('http://internal/request', {
+                method: 'POST',
+                body: JSON.stringify({
+                    request: requestData,
+                    response: responseData,
+                }),
+            });
+        } catch (e) {
+            logger.error('request', 'Error storing request/response pair in Durable Object', e);
+        }
+    }
 
     if (!noCookieJar && updateCookieJar) {
         await updateJar(context, response, cookieUrl);
