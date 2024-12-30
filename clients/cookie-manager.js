@@ -55,8 +55,8 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
     return cookieParts.join('; ');
 }
 
-const onMissingRequiredCookieDefault = () => {
-    logger.warn('Missing a required cookie');
+const onMissingRequiredCookieDefault = (missingRequiredCookie) => {
+    logger.error(`Missing a required cookie: ${missingRequiredCookie}`);
     throw ErrorMissingRequiredCookie;
 };
 
@@ -80,7 +80,7 @@ export function extractCookies(
     required?.forEach((requiredCookie) => {
         const selectedCookie = cookies.find((c) => extractCookieName(c) === requiredCookie);
         if (!selectedCookie) {
-            onMissingRequiredCookie();
+            onMissingRequiredCookie(requiredCookie);
         }
         extractedCookies[extractCookieName(selectedCookie)] = extractCookieValue(selectedCookie) ?? '';
     });
