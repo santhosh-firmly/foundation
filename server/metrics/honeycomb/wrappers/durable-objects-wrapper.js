@@ -10,10 +10,61 @@ export function wrapDurableObject(tracer, bindingName, binding) {
             if (propName === 'get') {
                 return new Proxy(target[propName], {
                     apply: async (innerTarget, thisArg, argArray) => {
-                        const result = await Reflect.apply(innerTarget, binding, argArray);
+                        const doInstance = await Reflect.apply(innerTarget, binding, argArray);
                         const [id] = argArray;
-                        return wrapFetcher(tracer, bindingName, result, 'Durable Objects Client', {
-                            durable_object: { id: id.toString(), name: id.name },
+
+                        // Create a proxy for the DO instance that traces all methods
+                        return new Proxy(doInstance, {
+                            get: (doTarget, doPropName) => {
+                                const prop = Reflect.get(doTarget, doPropName);
+
+                                // Handle fetch method with existing wrapFetcher
+                                if (doPropName === 'fetch') {
+                                    return wrapFetcher(tracer, bindingName, doTarget, 'Durable Objects Client', {
+                                        durable_object: { id: id.toString(), name: id.name },
+                                    }).fetch;
+                                }
+
+                                // Wrap other methods with tracing (RPC support)
+                                if (typeof prop === 'function') {
+                                    return async (...args) => {
+                                        const span = tracer.startChildSpan(`DO RPC ${doPropName}`, bindingName);
+                                        span.addData({
+                                            'durable_object.id': id.toString(),
+                                            'durable_object.name': id.name,
+                                            binding_name: bindingName,
+                                            method_name: doPropName,
+                                            args_length: args.length,
+                                        });
+                                        /**
+                                         * Add trace context to the last argument if it is an object
+                                         */
+                                        if (typeof args?.[args.length - 1] === 'object') {
+                                            const traceHeaders = span.eventMeta.trace.getHeaders();
+                                            // eslint-disable-next-line no-param-reassign
+                                            args[args.length - 1].__tracer = {
+                                                headers: {
+                                                    traceparent: traceHeaders.traceparent,
+                                                    tracestate: traceHeaders.tracestate,
+                                                },
+                                            };
+                                        }
+                                        try {
+                                            const result = await Reflect.apply(prop, doTarget, args);
+                                            return result;
+                                        } catch (error) {
+                                            span.addData({
+                                                error: true,
+                                                'error.message': error.message,
+                                            });
+                                            throw error;
+                                        } finally {
+                                            span.finish();
+                                        }
+                                    };
+                                }
+                                return prop;
+                            },
                         });
                     },
                 });

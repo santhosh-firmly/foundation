@@ -1,7 +1,7 @@
 /* eslint-disable no-param-reassign */
 import { userAgent } from '../constants.js';
 import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
-import { isDebugMode } from '../utils/debug-utils.js';
+import { isDebugModeEnabled } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('HttpClient');
@@ -72,21 +72,6 @@ export async function request(
         fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
 
-    // Get debug session ID from incoming request headers or fallback to trace ID
-    const debugSessionId = context.req.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
-    const isDebugging = isDebugMode(context, debugSessionId);
-
-    // Capture request data for debugging
-    const requestData = isDebugging ?
-        {
-            timestamp: new Date().toISOString(),
-            method,
-            url,
-            headers: finalHeaders,
-            body: finalBody,
-        } :
-        null;
-
     const response = await fetcher(url, {
         name,
         method,
@@ -99,25 +84,41 @@ export async function request(
     });
 
     // Capture response data for debugging
-    if (isDebugging) {
+    if (isDebugModeEnabled(context)) {
         try {
+            const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
+            const requestData = {
+                timestamp: new Date().toISOString(),
+                method,
+                url,
+                headers: finalHeaders,
+                body: finalBody,
+            };
+            let responseBody = response.clone();
+            if (response?.headers?.['Content-Type']?.includes('application/json')) {
+                responseBody = await responseBody.json();
+            } else {
+                responseBody = await responseBody.text();
+            }
             const responseData = {
                 timestamp: new Date().toISOString(),
                 status: response.status,
                 headers: Object.fromEntries(response.headers.entries()),
-                body: response.headers.get('Content-Type')?.includes('application/json') ?
-                    await response.clone().json() :
-                    await response.clone().text(),
+                body: responseBody,
             };
 
             // Store request/response pair in Durable Object
-            const debuggerDO = context.env.DEBUG_STORE.get(context.env.DEBUG_STORE.idFromString(debugSessionId));
-            await debuggerDO.fetch('http://internal/request', {
-                method: 'POST',
-                body: JSON.stringify({
+            const id = await context.env.DEBUG_STORE.idFromName('firmly');
+            const stub = await context.env.DEBUG_STORE.get(id);
+            await stub.addRequest({
+                data: {
+                    request_context: {
+                        debug_session_id: debugSessionId,
+                        headers: Object.fromEntries(context.request.headers.entries()),
+                    },
                     request: requestData,
                     response: responseData,
-                }),
+                },
             });
         } catch (e) {
             logger.error('request', 'Error storing request/response pair in Durable Object', e);
