@@ -85,44 +85,46 @@ export async function request(
 
     // Capture response data for debugging
     if (isDebugModeEnabled(context)) {
-        try {
-            const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
-            const requestData = {
-                timestamp: new Date().toISOString(),
-                method,
-                url,
-                headers: finalHeaders,
-                body: finalBody,
-            };
-            let responseBody = response.clone();
-            if (response?.headers?.['Content-Type']?.includes('application/json')) {
-                responseBody = await responseBody.json();
-            } else {
-                responseBody = await responseBody.text();
-            }
-            const responseData = {
-                timestamp: new Date().toISOString(),
-                status: response.status,
-                headers: Object.fromEntries(response.headers.entries()),
-                body: responseBody,
-            };
+        context.ctx.waitUntil(async () => {
+            try {
+                const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
+                const requestData = {
+                    timestamp: Date.now(),
+                    method,
+                    url,
+                    headers: { ...finalHeaders, 'x-trace-id': context.tracer?.getTraceId(), 'x-parent-id': context.tracer?.getTraceId() }, // Intentional. Do not want to use multi-level tracing here.
+                    body: finalBody,
+                };
+                let responseBody = response.clone();
+                if (response?.headers?.['Content-Type']?.includes('application/json')) {
+                    responseBody = await responseBody.json();
+                } else {
+                    responseBody = await responseBody.text();
+                }
+                const responseData = {
+                    timestamp: Date.now(),
+                    status: response.status,
+                    headers: Object.fromEntries(response.headers.entries()),
+                    body: responseBody,
+                };
 
-            // Store request/response pair in Durable Object
-            const id = await context.env.DEBUG_STORE.idFromName('firmly');
-            const stub = await context.env.DEBUG_STORE.get(id);
-            await stub.addRequest({
-                data: {
-                    request_context: {
-                        debug_session_id: debugSessionId,
-                        headers: Object.fromEntries(context.request.headers.entries()),
+                // Store request/response pair in Durable Object
+                const id = await context.env.DEBUG_STORE.idFromName('firmly');
+                const stub = await context.env.DEBUG_STORE.get(id);
+                await stub.addRequest({
+                    data: {
+                        request_context: {
+                            debug_session_id: debugSessionId,
+                            headers: Object.fromEntries(context.request.headers.entries()),
+                        },
+                        request: requestData,
+                        response: responseData,
                     },
-                    request: requestData,
-                    response: responseData,
-                },
-            });
-        } catch (e) {
-            logger.error('request', 'Error storing request/response pair in Durable Object', e);
-        }
+                });
+            } catch (e) {
+                logger.error('request', 'Error storing request/response pair in Durable Object', e);
+            }
+        });
     }
 
     if (!noCookieJar && updateCookieJar) {

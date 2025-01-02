@@ -4,6 +4,44 @@ import { createContext } from '../../../../platforms/cloudflare/router.js';
 import { TraceContext } from '../trace-context.js';
 import { Tracer } from '../tracer.js';
 
+function addTraceContext(tracer, span, args) {
+    if (typeof args?.[args.length - 1] === 'object') {
+        const traceHeaders = span.eventMeta.trace.getHeaders();
+        // eslint-disable-next-line no-param-reassign
+        args[args.length - 1].__traceContext = {
+            headers: {
+                traceparent: traceHeaders.traceparent,
+                tracestate: traceHeaders.tracestate,
+            },
+        };
+    }
+}
+
+function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget) {
+    return async (...args) => {
+        const span = tracer.startChildSpan(`DO RPC ${doPropName}`, bindingName);
+        span.addData({
+            'durable_object.id': id.toString(),
+            'durable_object.name': id.name,
+            binding_name: bindingName,
+            method_name: doPropName,
+            args_length: args.length,
+        });
+        addTraceContext(tracer, span, args);
+        try {
+            const result = await Reflect.apply(prop, doTarget, args);
+            return result;
+        } catch (error) {
+            span.addData({
+                exception: error,
+            });
+            throw error;
+        } finally {
+            span.finish();
+        }
+    };
+}
+
 export function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
@@ -27,42 +65,9 @@ export function wrapDurableObject(tracer, bindingName, binding) {
 
                                 // Wrap other methods with tracing (RPC support)
                                 if (typeof prop === 'function') {
-                                    return async (...args) => {
-                                        const span = tracer.startChildSpan(`DO RPC ${doPropName}`, bindingName);
-                                        span.addData({
-                                            'durable_object.id': id.toString(),
-                                            'durable_object.name': id.name,
-                                            binding_name: bindingName,
-                                            method_name: doPropName,
-                                            args_length: args.length,
-                                        });
-                                        /**
-                                         * Add trace context to the last argument if it is an object
-                                         */
-                                        if (typeof args?.[args.length - 1] === 'object') {
-                                            const traceHeaders = span.eventMeta.trace.getHeaders();
-                                            // eslint-disable-next-line no-param-reassign
-                                            args[args.length - 1].__tracer = {
-                                                headers: {
-                                                    traceparent: traceHeaders.traceparent,
-                                                    tracestate: traceHeaders.tracestate,
-                                                },
-                                            };
-                                        }
-                                        try {
-                                            const result = await Reflect.apply(prop, doTarget, args);
-                                            return result;
-                                        } catch (error) {
-                                            span.addData({
-                                                error: true,
-                                                'error.message': error.message,
-                                            });
-                                            throw error;
-                                        } finally {
-                                            span.finish();
-                                        }
-                                    };
+                                    return wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget);
                                 }
+
                                 return prop;
                             },
                         });
