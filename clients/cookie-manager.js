@@ -55,8 +55,8 @@ export function encodeCookie(cookieName, cookieValue, { maxAge, domain, path, sa
     return cookieParts.join('; ');
 }
 
-const onMissingRequiredCookieDefault = () => {
-    logger.warn('Missing a required cookie');
+const onMissingRequiredCookieDefault = (missingRequiredCookies) => {
+    logger.error(`Missing a required cookie(s): ${missingRequiredCookies}`);
     throw ErrorMissingRequiredCookie;
 };
 
@@ -76,14 +76,20 @@ export function extractCookies(
         return extractedCookies;
     }
 
+    const missingCookies = [];
     // Extract required cookies
     required?.forEach((requiredCookie) => {
         const selectedCookie = cookies.find((c) => extractCookieName(c) === requiredCookie);
         if (!selectedCookie) {
-            onMissingRequiredCookie();
+            missingCookies.push(requiredCookie);
+        } else {
+            extractedCookies[extractCookieName(selectedCookie)] = extractCookieValue(selectedCookie) ?? '';
         }
-        extractedCookies[extractCookieName(selectedCookie)] = extractCookieValue(selectedCookie) ?? '';
     });
+
+    if (missingCookies?.length) {
+        onMissingRequiredCookie(missingCookies);
+    }
 
     // Extract optional cookies
     optional.forEach((optionalCookie) => {
