@@ -81,7 +81,11 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
             keyVersion,
         };
     } catch (e) {
-        logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data', e });
+        logger.error(
+            'aesGcmDecryptEncapsulatedObject',
+            { message: 'Unable to decrypt data' },
+            JSON.stringify(e, Object.getOwnPropertyNames(e)),
+        );
         throw ErrorUnprocessableEntity;
     }
 }
