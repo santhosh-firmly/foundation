@@ -14,7 +14,7 @@ import {
     trimmed,
     nonempty,
     size,
-    refine,
+    union,
 } from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 
@@ -207,7 +207,7 @@ export const ShippingMethodLineItem = assign(
     }),
 );
 
-const CreditCardSummaryBase = object({
+const CreditCardSummary = object({
     payment_type: string('CreditCard'),
     last_four: string(),
     month: max(min(integerOrString(), 1), 12),
@@ -215,7 +215,7 @@ const CreditCardSummaryBase = object({
     card_type: optional(string()),
 });
 
-const PayPalSummaryBase = object({
+const PayPalSummary = object({
     payment_type: string('PayPal'),
     attributes: object({
         paypal_token: string(),
@@ -226,20 +226,9 @@ const PayPalSummaryBase = object({
     }),
 });
 
-// For superstruct, returning an string means an error
-// returning true means that there is no error
-export const PaymentSummary = refine(object(), 'PaymentSummary', (value) => {
-    if (value.payment_type === 'CreditCard') {
-        const [error] = CreditCardSummaryBase.validate(value);
-        return error ?? true;
-    }
-    if (value.payment_type === 'PayPal') {
-        const [error] = PayPalSummaryBase.validate(value);
-        return error ?? true;
-    }
-
-    return false;
-});
+// TODO: Tech debt: We need to call the schema validation by the same way
+//                  for input and output -> This schema may fail in dev due to input validation
+export const PaymentSummary = union([CreditCardSummary, PayPalSummary]);
 
 export const ClientInfo = object({
     client_ip: string(),
