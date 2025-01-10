@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { wrapKV } from '../../../../../server/metrics/honeycomb/wrappers/kv-wrapper.js';
 import { createTracerMock } from '../../../mocks/tracer.js';
 

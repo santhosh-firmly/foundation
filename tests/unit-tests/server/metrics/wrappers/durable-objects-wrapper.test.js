@@ -1,10 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-    wrapDurableObject,
-    cloudflareDurableObjectWrapper,
-} from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
-import { createTracerMock } from '../../../mocks/tracer.js';
+
+import { wrapDurableObject, cloudflareDurableObjectWrapper } from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
 import { contextStore } from '../../../../../server/stores.js';
+import { createTracerMock } from '../../../mocks/tracer.js';
 
 describe('Durable Objects Accessor Wrapper', () => {
     it('Should wrap the idFromName and get functions and report success', async () => {
@@ -61,7 +59,7 @@ describe('Durable Objects Class Wrapper', () => {
             deleteAlarm: vi.fn(),
         };
         class fakeDO {
-            constructor(state, env) {
+            constructor() {
                 this.state = {};
                 this.state.storage = fakeStorage;
             }

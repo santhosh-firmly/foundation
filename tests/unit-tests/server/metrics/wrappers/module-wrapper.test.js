@@ -30,7 +30,7 @@ describe('Module Wrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer {
             constructor() {
                 tracers.push(this);
@@ -75,7 +75,7 @@ describe('Module Wrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer {
             constructor() {
                 tracers.push(this);
@@ -121,7 +121,7 @@ describe('Module Wrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer {
             constructor() {
                 tracers.push(this);
@@ -286,7 +286,7 @@ describe('Env Wrapper', () => {
         const KV_NAMESPACE = new KvNamespace();
 
         const tracer = {};
-        const kvWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/kv-wrapper');
+        const kvWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/kv-wrapper.js');
         kvWrapperMock.wrapKV = vi.fn().mockReturnValue('mocked');
 
         const { wrapEnv } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
@@ -307,7 +307,7 @@ describe('Env Wrapper', () => {
         const tracer = {};
         const wrapDurableObjectMock = vi.fn().mockReturnValue('mocked');
 
-        const durableObjectsWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper');
+        const durableObjectsWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js');
         durableObjectsWrapperMock.wrapDurableObject = wrapDurableObjectMock;
 
         const { wrapEnv } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
@@ -327,7 +327,7 @@ describe('Env Wrapper', () => {
 
         const tracer = {};
         const fetcherMock = vi.fn().mockReturnValue('mocked');
-        const fetcherWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/fetcher-wrapper');
+        const fetcherWrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/fetcher-wrapper.js');
         fetcherWrapperMock.wrapFetcher = fetcherMock;
         const { wrapEnv } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedEnv = wrapEnv(tracer, {
@@ -335,12 +335,7 @@ describe('Env Wrapper', () => {
         });
 
         expect(fetcherMock).toHaveBeenCalledTimes(1);
-        expect(fetcherMock).toHaveBeenCalledWith(
-            tracer,
-            'SERVICE_BINDING_NAMESPACE',
-            SERVICE_BINDING_NAMESPACE,
-            'Service/Certificate Binding',
-        );
+        expect(fetcherMock).toHaveBeenCalledWith(tracer, 'SERVICE_BINDING_NAMESPACE', SERVICE_BINDING_NAMESPACE, 'Service/Certificate Binding');
         expect(wrappedEnv['SERVICE_BINDING_NAMESPACE']).toBe('mocked');
     });
 
@@ -350,7 +345,7 @@ describe('Env Wrapper', () => {
         const R2_NAMESPACE = new R2Namespace();
 
         const tracer = {};
-        const r2WrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper');
+        const r2WrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper.js');
         r2WrapperMock.wrapR2 = vi.fn().mockReturnValue('mocked');
 
         const { wrapEnv } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getSLDomain } from '../../../utils/url.js';
 
 describe('URL Utils', () => {

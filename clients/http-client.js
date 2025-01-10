@@ -32,12 +32,13 @@ export async function request(
         throw new Error('Too many redirects');
     }
 
-    const finalHeaders = !noUserAgent ?
-        {
-            'User-Agent': userAgent,
-            ...headers,
-        } :
-        { ...headers };
+    const finalHeaders =
+        !noUserAgent ?
+            {
+                'User-Agent': userAgent,
+                ...headers,
+            }
+        :   { ...headers };
 
     if (!noCookieJar) {
         finalHeaders.cookie = await buildCookieHeader(context, url);

@@ -1,13 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import {
-    encodeCookie,
-    extractCookieValue,
-    getCookieSLDomain,
-    getCookieValue,
-    extractCookies,
-    getValueFromEncodedCookie,
-} from '../../../clients/cookie-manager.js';
-import { ErrorMissingRequiredCookie } from '../../../errors.js';
+
+import { encodeCookie, extractCookieValue, getCookieSLDomain, getCookieValue, extractCookies, getValueFromEncodedCookie } from '../../../clients/cookie-manager.js';
 
 describe('Cookie Management', () => {
     describe('getCookieValue', () => {
@@ -25,9 +18,7 @@ describe('Cookie Management', () => {
 
     describe('extractCookieValue', () => {
         it('Should extract the cookie properly from the complete format', async () => {
-            expect(extractCookieValue('cart=c1-f6a3433ed72d976f011684b25d266baf; Domain=www.youngrebelz.com; Path=/')).toEqual(
-                'c1-f6a3433ed72d976f011684b25d266baf',
-            );
+            expect(extractCookieValue('cart=c1-f6a3433ed72d976f011684b25d266baf; Domain=www.youngrebelz.com; Path=/')).toEqual('c1-f6a3433ed72d976f011684b25d266baf');
         });
 
         it('Should extract the cookie properly from the short format', async () => {
@@ -59,15 +50,11 @@ describe('Cookie Management', () => {
         });
 
         it('Should set the domain of a cookie', async () => {
-            expect(encodeCookie('cookieName', 'cookievalue', { domain: '.merchant.com' })).toEqual(
-                'cookieName=cookievalue; Domain=.merchant.com',
-            );
+            expect(encodeCookie('cookieName', 'cookievalue', { domain: '.merchant.com' })).toEqual('cookieName=cookievalue; Domain=.merchant.com');
         });
 
         it('Should set the path of a cookie', async () => {
-            expect(encodeCookie('cookieName', 'cookievalue', { path: '/path/internal' })).toEqual(
-                'cookieName=cookievalue; Path=/path/internal',
-            );
+            expect(encodeCookie('cookieName', 'cookievalue', { path: '/path/internal' })).toEqual('cookieName=cookievalue; Path=/path/internal');
         });
 
         it('Should set the same site of a cookie', async () => {
@@ -217,11 +204,7 @@ describe('Cookie Management', () => {
 
             const onMissingRequiredCookie = vi.fn();
 
-            const extractedCookies = extractCookies(
-                cookiesString,
-                { required: requiredCookies, optional: optionalCookies },
-                { onMissingRequiredCookie },
-            );
+            const extractedCookies = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookies }, { onMissingRequiredCookie });
 
             expect(onMissingRequiredCookie).not.toHaveBeenCalled();
             expect(extractedCookies[requiredCookieKey]).toBeDefined();

@@ -1,13 +1,14 @@
-import { DurableObjectTracer } from '../durable-obj-tracer.js';
-import { wrapFetcher } from './fetcher-wrapper.js';
 import { createContext } from '../../../../platforms/cloudflare/router.js';
+import { DurableObjectTracer } from '../durable-obj-tracer.js';
 import { TraceContext } from '../trace-context.js';
 import { Tracer } from '../tracer.js';
+
+import { wrapFetcher } from './fetcher-wrapper.js';
 
 function addTraceContext(tracer, span, args) {
     if (typeof args?.[args.length - 1] === 'object') {
         const traceHeaders = span.eventMeta.trace.getHeaders();
-        // eslint-disable-next-line no-param-reassign
+
         args[args.length - 1].__traceContext = {
             headers: {
                 traceparent: traceHeaders.traceparent,

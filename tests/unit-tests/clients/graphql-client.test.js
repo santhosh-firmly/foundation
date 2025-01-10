@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createContextMockWithFetch } from '../mocks/context.js';
+
 import { gql } from '../../../clients/graphql-client.js';
+import { createContextMockWithFetch } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
 describe('graphql-client', () => {
@@ -9,9 +10,7 @@ describe('graphql-client', () => {
             const context = createContextMockWithFetch();
             const graphqlResult = { graphqlresult: 'somedata' };
             createFetchMock()
-                .get(
-                    '/graphql?extensions=%7B%22extension1%22%3A%7B%22var2%22%3A%22value2%22%7D%7D&operationName=TESTING&variables=%7B%22var1%22%3A%22value1%22%7D',
-                )
+                .get('/graphql?extensions=%7B%22extension1%22%3A%7B%22var2%22%3A%22value2%22%7D%7D&operationName=TESTING&variables=%7B%22var1%22%3A%22value1%22%7D')
                 .reply(200, { data: graphqlResult });
             const result = await gql(context, 'https://awesome.site/graphql', {
                 operationName: 'TESTING',

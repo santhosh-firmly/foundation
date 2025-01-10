@@ -1,4 +1,5 @@
 import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, createLocalJWKSet } from 'jose';
+
 import { FirmlyError, ErrorInvalidJWTToken, ErrorInvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
@@ -31,11 +32,7 @@ export async function sign(context, payload, keyName = 'IdentityServiceSigningKe
     const pkcs8 = context.env[`SECRET_${keyName}`];
     const pk = await importPKCS8(pkcs8, alg);
     const version = context.env[`${keyName}_version`];
-    return new SignJWT(payload)
-        .setProtectedHeader({ alg, kid: version })
-        .setIssuedAt()
-        .setExpirationTime(`${exp.toString()} secs`)
-        .sign(pk);
+    return new SignJWT(payload).setProtectedHeader({ alg, kid: version }).setIssuedAt().setExpirationTime(`${exp.toString()} secs`).sign(pk);
 }
 
 export function getHeader(jwt) {
@@ -77,11 +74,7 @@ export function getClaims(jwt) {
 }
 
 export async function verifyAdToken(context, adToken, audience, v2 = false) {
-    const jwks = createRemoteJWKSet(
-        new URL(
-            v2 ? 'https://login.microsoftonline.com/common/discovery/v2.0/keys' : 'https://login.microsoftonline.com/common/discovery/keys',
-        ),
-    );
+    const jwks = createRemoteJWKSet(new URL(v2 ? 'https://login.microsoftonline.com/common/discovery/v2.0/keys' : 'https://login.microsoftonline.com/common/discovery/keys'));
     return verify(adToken, jwks, { issuer: getAzureADIssuer(context), audience });
 }
 

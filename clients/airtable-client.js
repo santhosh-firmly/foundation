@@ -39,7 +39,7 @@ export async function getAllTableRows(context, baseId, tableName, view = null) {
         if (offset) {
             requestBody.offset = offset;
         }
-        // eslint-disable-next-line no-await-in-loop
+
         const ret = await context.fetch(url, {
             name: 'airtable-list-records',
             headers,
@@ -48,12 +48,11 @@ export async function getAllTableRows(context, baseId, tableName, view = null) {
         });
         if (ret.status === 429) {
             const delay = getDelay(retryCount++);
-            // eslint-disable-next-line no-await-in-loop
+
             await sleep(delay);
         } else {
             retryCount = 0;
             if (ret.status === 200) {
-                // eslint-disable-next-line no-await-in-loop
                 const body = await ret.json();
                 if (body.offset) {
                     offset = body.offset;
@@ -70,7 +69,7 @@ export async function getAllTableRows(context, baseId, tableName, view = null) {
             } else {
                 return {
                     status: ret.status,
-                    // eslint-disable-next-line no-await-in-loop
+
                     body: ret.headers.get('content-type')?.startsWith?.('application/json') ? await ret.json() : await ret.text(),
                 };
             }
@@ -89,7 +88,6 @@ export async function updateRow(context, baseId, tableName, rowId, fields, repla
     };
 
     do {
-        // eslint-disable-next-line no-await-in-loop
         const ret = await context.fetch(url, {
             name: replace ? 'airtable-put-row' : 'airtable-patch-row',
             method: replace ? 'PUT' : 'PATCH',
@@ -101,7 +99,7 @@ export async function updateRow(context, baseId, tableName, rowId, fields, repla
         });
         if (ret.status === 429) {
             const delay = getDelay(retryCount++);
-            // eslint-disable-next-line no-await-in-loop
+
             await sleep(delay);
         } else {
             retryCount = 1;
@@ -109,7 +107,7 @@ export async function updateRow(context, baseId, tableName, rowId, fields, repla
                 return {};
             }
             // Some error, right now, not handling any errors as of now.
-            // eslint-disable-next-line no-await-in-loop
+
             throw { statusCode: ret.status, body: await ret.text() };
         }
     } while (retryCount < 10);
@@ -130,7 +128,6 @@ export async function insertRow(context, baseId, tableName, fields) {
     };
 
     do {
-        // eslint-disable-next-line no-await-in-loop
         const ret = await context.fetch(url, {
             name: 'airtable-insert-row',
             method: 'POST',
@@ -142,7 +139,7 @@ export async function insertRow(context, baseId, tableName, fields) {
         });
         if (ret.status === 429) {
             const delay = getDelay(retryCount++);
-            // eslint-disable-next-line no-await-in-loop
+
             await sleep(delay);
         } else {
             retryCount = 1;
@@ -150,7 +147,7 @@ export async function insertRow(context, baseId, tableName, fields) {
                 return {};
             }
             // Some error, right now, not handling any errors as of now.
-            // eslint-disable-next-line no-await-in-loop
+
             throw { statusCode: ret.status, body: await ret.text() };
         }
     } while (retryCount < 10);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { ErrorCheckout, FirmlyAlertableError, FirmlyError } from '../../errors.js';
 
 describe('Errors', () => {

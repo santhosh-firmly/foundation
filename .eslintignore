@@ -1,9 +1,0 @@
-*.test.js
-*.html
-*.json
-*.md
-*.sql
-*.properties
-coverage/
-dist/
-allure*

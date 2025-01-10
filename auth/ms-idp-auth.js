@@ -1,6 +1,7 @@
-import { verifyAdToken } from './jwt.js';
-import { getAuthorizationHeader, getIssuerFromUnverifiedClaims, getAzureADIssuer, assertClaims } from './auth-utils.js';
 import { ErrorInvalidToken } from '../errors.js';
+
+import { getAuthorizationHeader, getIssuerFromUnverifiedClaims, getAzureADIssuer, assertClaims } from './auth-utils.js';
+import { verifyAdToken } from './jwt.js';
 
 export default async function msIdpAuth(context) {
     const jwt = getAuthorizationHeader(context);

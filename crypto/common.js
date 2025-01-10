@@ -21,7 +21,7 @@ export function concat(arrays) {
 export function split(buffer, sizeList) {
     const result = [];
     let offset = 0;
-    // eslint-disable-next-line no-restricted-syntax
+
     for (const size of sizeList) {
         result.push(buffer.subarray(offset, offset + size));
         offset += size;

@@ -24,7 +24,7 @@ describe('waitUntilWrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer extends requestTracerMock.RequestTracer {
             constructor(request, config, name) {
                 super(request, config, name);
@@ -65,7 +65,7 @@ describe('waitUntilWrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer extends requestTracerMock.RequestTracer {
             constructor(request, config, name) {
                 super(request, config, name);
@@ -107,7 +107,7 @@ describe('waitUntilWrapper', () => {
         };
 
         const tracers = [];
-        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer');
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
         requestTracerMock.RequestTracer = class MockRequestTracer extends requestTracerMock.RequestTracer {
             constructor(request, config, name) {
                 super(request, config, name);

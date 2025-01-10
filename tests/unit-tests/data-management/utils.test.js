@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { maskIfEncrypted } from '../../../data-management/utils.js';
 
 describe('Data Management Utils', () => {

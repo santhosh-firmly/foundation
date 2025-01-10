@@ -5,7 +5,7 @@ describe('Request Tracer', () => {
         vi.useFakeTimers().setSystemTime(new Date('2023-01-01'));
 
         const originalCrypto = globalThis.crypto;
-        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map((e) => 1));
+        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map(() => 1));
         globalThis.crypto = {
             subtle: originalCrypto.subtle,
             getRandomValues: randomValuesMock,
@@ -67,7 +67,7 @@ describe('Request Tracer', () => {
         vi.useFakeTimers().setSystemTime(new Date('2023-01-01'));
 
         const originalCrypto = globalThis.crypto;
-        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map((e) => 1));
+        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map(() => 1));
         globalThis.crypto = {
             subtle: originalCrypto.subtle,
             getRandomValues: randomValuesMock,
@@ -142,7 +142,7 @@ describe('Request Tracer', () => {
         vi.useFakeTimers().setSystemTime(new Date('2023-01-01'));
 
         const originalCrypto = globalThis.crypto;
-        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map((e) => 1));
+        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map(() => 1));
         globalThis.crypto = {
             subtle: originalCrypto.subtle,
             getRandomValues: randomValuesMock,
@@ -191,7 +191,7 @@ describe('Request Tracer', () => {
         vi.useFakeTimers().setSystemTime(new Date('2023-01-01'));
 
         const originalCrypto = globalThis.crypto;
-        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map((e) => 1));
+        const randomValuesMock = vi.fn().mockImplementation((inputArray) => inputArray.map(() => 1));
         globalThis.crypto = {
             subtle: originalCrypto.subtle,
             getRandomValues: randomValuesMock,

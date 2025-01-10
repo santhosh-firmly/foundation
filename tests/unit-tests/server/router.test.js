@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { integer, string, object, min, max, trimmed, coerce, optional } from '../../../schema/definitions.js';
+
 import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError } from '../../../errors.js';
+import { integer, string, object, min, max, trimmed, coerce, optional } from '../../../schema/definitions.js';
 
 vi.mock('../../../platforms/cloudflare/router.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
@@ -1117,7 +1118,7 @@ describe('Router', () => {
             method: 'POST',
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
-        const response = await router.handler.fetch(request, {}, {});
+        await router.handler.fetch(request, {}, {});
 
         expect(handler).toHaveBeenCalledTimes(1);
         expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
@@ -1167,8 +1168,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers':
-                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1211,8 +1211,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers':
-                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1309,8 +1308,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers':
-                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1412,8 +1410,7 @@ describe('Router', () => {
             expect(response).toBe('Response');
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(Object.fromEntries(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders.entries())).toEqual({
-                'access-control-allow-headers':
-                    'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                'access-control-allow-headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                 'access-control-allow-methods': 'GET',
                 'access-control-allow-origin': 'https://origin.com',
                 'access-control-allow-credentials': 'true',
@@ -1468,8 +1465,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers':
-                            'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                         'Access-Control-Allow-Methods': 'POST, PUT, GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1520,8 +1516,7 @@ describe('Router', () => {
             expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.status).toEqual(204);
             expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders).toEqual(
                 new Headers({
-                    'Access-Control-Allow-Headers':
-                        'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
                     'Access-Control-Allow-Methods': 'PUT, GET',
                     'Access-Control-Allow-Origin': 'https://origin.com',
                     'Access-Control-Allow-Credentials': 'true',

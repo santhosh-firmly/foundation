@@ -1,6 +1,7 @@
 import { create } from 'superstruct';
-import { getLogger } from '../utils/log.js';
+
 import { FirmlyError } from '../errors.js';
+import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('schema-validate');
 

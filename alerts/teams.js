@@ -1,5 +1,6 @@
 import { post } from '../clients/http-client.js';
 import { getLogger } from '../utils/log.js';
+
 import { getHoneyCombTrace, getHoneyCombWithFilter } from './common.js';
 
 const logger = getLogger('teams');

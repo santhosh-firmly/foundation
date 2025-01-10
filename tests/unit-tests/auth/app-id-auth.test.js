@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import createContextMock from '../mocks/context.js';
 
 describe('Auth Strategy', () => {

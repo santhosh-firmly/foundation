@@ -1,5 +1,6 @@
 import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
+
 import { AUTH_TAG_SIZE, base64ToArrayBuffer, concat, KEY_SIZE, IV_SIZE, split, ab2str } from './common.js';
 import { getAESKey, importRsaPrivateKey } from './key-manager.js';
 
@@ -81,11 +82,7 @@ export async function aesGcmDecryptEncapsulatedObject(context, input, keyName, p
             keyVersion,
         };
     } catch (e) {
-        logger.error(
-            'aesGcmDecryptEncapsulatedObject',
-            { message: 'Unable to decrypt data' },
-            JSON.stringify(e, Object.getOwnPropertyNames(e)),
-        );
+        logger.error('aesGcmDecryptEncapsulatedObject', { message: 'Unable to decrypt data' }, JSON.stringify(e, Object.getOwnPropertyNames(e)));
         throw ErrorUnprocessableEntity;
     }
 }

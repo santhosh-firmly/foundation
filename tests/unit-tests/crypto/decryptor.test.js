@@ -107,13 +107,7 @@ describe('Decryption Manager', () => {
     describe('aesGcmDecryptEncapsulatedObject', () => {
         it('Should encrypt and decrypt a string with special characters', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey(
-                'raw',
-                new TextEncoder().encode('12345678901234567890123456789012'),
-                'AES-GCM',
-                true,
-                ['encrypt', 'decrypt'],
-            );
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('12345678901234567890123456789012'), 'AES-GCM', true, ['encrypt', 'decrypt']);
 
             const getAESKeyMock = vi.fn().mockResolvedValue({ key, version: 'v1' });
             const keymanagerMock = await import('../../../crypto/key-manager.js');
@@ -121,7 +115,7 @@ describe('Decryption Manager', () => {
             keymanagerMock.getAESKey = getAESKeyMock;
             keymanagerMock.importRsaPrivateKey = vi.fn();
 
-            vi.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map((e) => 1));
+            vi.spyOn(crypto, 'getRandomValues').mockImplementation((inputArray) => inputArray.map(() => 1));
 
             const encryptionManager = await import('../../../crypto/encryptor.js');
             const decryptionManager = await import('../../../crypto/decryptor.js');
@@ -145,15 +139,8 @@ describe('Decryption Manager', () => {
 
         it('Should successfully destructure the object and call the decryption function', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey(
-                'raw',
-                new TextEncoder().encode('12345678901234567890123456789012'),
-                'AES-GCM',
-                true,
-                ['encrypt', 'decrypt'],
-            );
-            const enc =
-                'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==';
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('12345678901234567890123456789012'), 'AES-GCM', true, ['encrypt', 'decrypt']);
+            const enc = 'v1|AQEBAQEBAQEBAQEBAQEBAQH8dwvUKfzjq0wPaw01bGIFzBc0vbhYcpypFjJNB9f+f4tDeck3VexwWTrjJKwzbadYzAXuc183w42d/0yPczhUvDogBg==';
 
             const getAESKeyMock = vi.fn().mockResolvedValue({ key });
             const keymanagerMock = await import('../../../crypto/key-manager.js');
@@ -178,13 +165,7 @@ describe('Decryption Manager', () => {
 
         it('Should return UnprocessableEntity in case of failure', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey(
-                'raw',
-                new TextEncoder().encode('12345678901234567890123456789012'),
-                'AES-GCM',
-                true,
-                ['encrypt', 'decrypt'],
-            );
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('12345678901234567890123456789012'), 'AES-GCM', true, ['encrypt', 'decrypt']);
 
             const getAESKeyMock = vi.fn().mockResolvedValue({ key });
             const keymanagerMock = await import('../../../crypto/key-manager.js');
@@ -213,13 +194,7 @@ describe('Decryption Manager', () => {
 
         it('Should return UnprocessableEntity in case of failure', async () => {
             const context = {};
-            const key = await crypto.subtle.importKey(
-                'raw',
-                new TextEncoder().encode('12345678901234567890123456789012'),
-                'AES-GCM',
-                true,
-                ['encrypt', 'decrypt'],
-            );
+            const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('12345678901234567890123456789012'), 'AES-GCM', true, ['encrypt', 'decrypt']);
 
             const getAESKeyMock = vi.fn().mockResolvedValue({ key });
             const keymanagerMock = await import('../../../crypto/key-manager.js');
@@ -229,8 +204,7 @@ describe('Decryption Manager', () => {
 
             const decryptionManager = await import('../../../crypto/decryptor.js');
 
-            const input =
-                'v1|AQEBAQEBAQEBAQEBAQEBAay768WWfw1P0/6xiIyie9pPlVE1q6hJaYWtCzRMS8/mDq1GbN5lBvp2SC3ycOM+Zahe21G6aBB1xMjY9EGeeDFQrTtmWV4=';
+            const input = 'v1|AQEBAQEBAQEBAQEBAQEBAay768WWfw1P0/6xiIyie9pPlVE1q6hJaYWtCzRMS8/mDq1GbN5lBvp2SC3ycOM+Zahe21G6aBB1xMjY9EGeeDFQrTtmWV4=';
 
             await expect(decryptionManager.aesGcmDecryptEncapsulatedObject(context, input)).rejects.toEqual({
                 code: 422,

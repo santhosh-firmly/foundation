@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import createContextMock from '../mocks/context';
+
+import createContextMock from '../mocks/context.js';
 
 vi.mock('../../../data-management/data-accessor.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 

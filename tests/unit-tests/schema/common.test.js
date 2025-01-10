@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
+
+import { PaymentSummary } from '../../../schema/common-schema.js';
 import { uuid, email, isoDate, uri } from '../../../schema/common.js';
 import { optional, validate } from '../../../schema/definitions.js';
-import { PaymentSummary } from '../../../schema/common-schema.js';
 
 describe('Common schema constructs', () => {
     describe('payment_summary', () => {
