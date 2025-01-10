@@ -1,4 +1,3 @@
-/* eslint-disable no-param-reassign */
 import { fetchMock } from 'cloudflare:test';
 
 class FetchMock {

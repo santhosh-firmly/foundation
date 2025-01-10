@@ -4,5 +4,7 @@
     "tabWidth": 4,
     "trailingComma": "all",
     "useTabs": false,
-    "printWidth": 140
+    "printWidth": 180,
+    "proseWrap": "always",
+    "experimentalTernaries": true
 }

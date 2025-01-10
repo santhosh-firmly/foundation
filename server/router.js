@@ -1,17 +1,18 @@
-/* eslint-disable no-console */
 import { Router as IttyRouter } from 'itty-router';
+
+import { AlertTypes } from '../alerts/common.js';
+import { postAlertToTeams } from '../alerts/teams.js';
+import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
+import { decodeJwt } from '../auth/jwt.js';
+import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
 import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
-import { getLogger } from '../utils/log.js';
-import wrapRequest from './metrics.js';
 import { validateSchema } from '../schema/schema-validate.js';
-import { postAlertToTeams } from '../alerts/teams.js';
 import { isEmpty } from '../utils/dash.js';
-import { DEVICE_COOKIE_NAME } from '../auth/device-auth.js';
-import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-manager.js';
-import { decodeJwt } from '../auth/jwt.js';
-import { AlertTypes } from '../alerts/common.js';
+import { getLogger } from '../utils/log.js';
+
+import wrapRequest from './metrics.js';
 import { contextStore } from './stores.js';
 
 const logger = getLogger('Router');
@@ -89,12 +90,7 @@ function _isErrorExpectedForRoute(err, errorsList) {
 function generateTransactionalAnalytics(context) {
     let jwtRelated = [];
     if (context.authInfo?.deviceid) {
-        jwtRelated = [
-            `deviceid:ta:${context.authInfo.deviceid}`,
-            `appid:ta:${context.authInfo.appid}`,
-            `sub:ta:${context.authInfo.sub}`,
-            `iss:ta:${context.authInfo.iss}`,
-        ];
+        jwtRelated = [`deviceid:ta:${context.authInfo.deviceid}`, `appid:ta:${context.authInfo.appid}`, `sub:ta:${context.authInfo.sub}`, `iss:ta:${context.authInfo.iss}`];
     } else {
         const existingAccessToken = getCookieValue(context, DEVICE_COOKIE_NAME);
         if (existingAccessToken) {
@@ -116,9 +112,7 @@ function generateTransactionalAnalytics(context) {
     );
 
     if (context.request) {
-        const secHeaders = [...context.request.headers.keys()]
-            .filter((k) => k.startsWith('sec-'))
-            .map((k) => `${k}:ta:${context.request.headers.get(k)}`);
+        const secHeaders = [...context.request.headers.keys()].filter((k) => k.startsWith('sec-')).map((k) => `${k}:ta:${context.request.headers.get(k)}`);
 
         // Using orgiginal console here to avoid sending these metrics to honeycomb
         if (secHeaders.length > 0) {
@@ -194,8 +188,7 @@ function processRequest(route, handler, appVersion, appName) {
                     // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
                     if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
                         const description =
-                            `The error ${e.error} was not expected for this path: ${route.name}.` +
-                            `Please add it to expectedErrors and also to firmly documentation.`;
+                            `The error ${e.error} was not expected for this path: ${route.name}.` + `Please add it to expectedErrors and also to firmly documentation.`;
 
                         const errToTeams = ErrorNotExpectedForRoute.extend({
                             description,

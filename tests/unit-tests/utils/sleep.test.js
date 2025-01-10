@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import sleep from '../../../utils/sleep.js';
-import { Tracer } from '../../../server/metrics/honeycomb/tracer.js';
+
 import { TraceContext } from '../../../server/metrics/honeycomb/trace-context.js';
+import { Tracer } from '../../../server/metrics/honeycomb/tracer.js';
 import { contextStore } from '../../../server/stores.js';
-import { createTracerMock } from '../mocks/tracer.js';
+import sleep from '../../../utils/sleep.js';
 import { createFetchMock } from '../mocks/fetch.js';
+import { createTracerMock } from '../mocks/tracer.js';
 describe('sleep', () => {
     it('should wait for the specified time in milliseconds', async () => {
         const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation(async (resolveFunc) => resolveFunc());

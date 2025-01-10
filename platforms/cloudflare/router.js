@@ -1,9 +1,10 @@
 import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
-import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 import { isDebugModeEnabled } from '../../utils/debug-utils.js';
 import { getLogger } from '../../utils/log.js';
+
+import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -34,12 +35,11 @@ export async function parseRequestBody(request) {
 
             if (contentType.includes('form')) {
                 const formData = await request.formData();
-                /* eslint-disable no-param-reassign */
+
                 return [...formData].reduce((body, [key, value]) => {
                     body[key] = value;
                     return body;
                 }, {});
-                /* eslint-enable no-param-reassign */
             }
 
             // Perhaps some other type of data was submitted in the form
@@ -84,15 +84,16 @@ export async function createContext(request, env, ctx, appVersion) {
         tracer: request?.tracer,
         fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
         caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
-        req: request ?
-            {
-                method: request.method,
-                getBody: async () => parseRequestBody(request),
-                params: request.params || {},
-                query: request.query || {},
-                headers: createRequestHeadersProxy(request),
-            } :
-            null,
+        req:
+            request ?
+                {
+                    method: request.method,
+                    getBody: async () => parseRequestBody(request),
+                    params: request.params || {},
+                    query: request.query || {},
+                    headers: createRequestHeadersProxy(request),
+                }
+            :   null,
         res: {
             rawHeaders,
             headers: new Proxy(rawHeaders, {

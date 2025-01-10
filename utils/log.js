@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 import { AlertTypes } from '../alerts/common.js';
 import { ErrorNotMapped, ErrorUnexpected, FirmlyError } from '../errors.js';
 /**

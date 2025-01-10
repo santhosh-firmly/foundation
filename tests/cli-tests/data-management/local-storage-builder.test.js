@@ -26,10 +26,8 @@ describe('Build Local Storage', () => {
                 stdout: JSON.stringify({ error }),
             });
 
-            const { buildLocalStorage } = await import('../../../data-management/local-storage-builder');
-            await expect(buildLocalStorage(['storesss'], 'dev')).rejects.toEqual(
-                new Error('Getting data from D1 failed for table storesss'),
-            );
+            const { buildLocalStorage } = await import('../../../data-management/local-storage-builder.js');
+            await expect(buildLocalStorage(['storesss'], 'dev')).rejects.toEqual(new Error('Getting data from D1 failed for table storesss'));
         });
 
         it('Should build the local storage file from D1 database', async () => {
@@ -53,7 +51,7 @@ describe('Build Local Storage', () => {
             const fsMock = await import('node:fs');
             fsMock.writeFileSync = vi.fn();
 
-            const { buildLocalStorage } = await import('../../../data-management/local-storage-builder');
+            const { buildLocalStorage } = await import('../../../data-management/local-storage-builder.js');
             const result = await buildLocalStorage(['store'], 'dev');
 
             expect(result).toEqual({

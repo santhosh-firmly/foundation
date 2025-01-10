@@ -55,12 +55,7 @@ export function isEqual(l, r) {
 }
 
 export function isEmpty(value) {
-    return (
-        value === undefined ||
-        value === null ||
-        (typeof value === 'object' && Object.keys(value).length === 0) ||
-        (typeof value === 'string' && value.trim().length === 0)
-    );
+    return value === undefined || value === null || (typeof value === 'object' && Object.keys(value).length === 0) || (typeof value === 'string' && value.trim().length === 0);
 }
 
 /**
@@ -104,7 +99,6 @@ export function mergeDeep(target, ...sources) {
 export function deleteAllExcept(obj, fieldsToKeep) {
     for (const key in obj) {
         if (Object.hasOwn(obj, key) && !fieldsToKeep.includes(key)) {
-            // eslint-disable-next-line no-param-reassign
             delete obj[key];
         }
     }

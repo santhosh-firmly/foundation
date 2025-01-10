@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getAESKey, getNewestPublicKey } from '../../../crypto/key-manager.js';
 
 describe('Key Manager', () => {
@@ -78,10 +79,8 @@ describe('Key Manager', () => {
         it('Should successfully retrieve latest key from environment', async () => {
             const context = {
                 env: {
-                    'PublicKey_1672879416_4ecf3eaa-db4c-446e-b320-35d65f287183':
-                        '{"PEM": "pem1", "RSA": "rsa1", "JWK": { "kid": "4ecf3eaa-db4c-446e-b320-35d65f287183" }}',
-                    'PublicKey_1672879424_df54b23b-c010-4355-b81e-a66c57af18ad':
-                        '{"PEM": "pem2", "RSA": "rsa2", "JWK": { "kid": "df54b23b-c010-4355-b81e-a66c57af18ad" }}',
+                    'PublicKey_1672879416_4ecf3eaa-db4c-446e-b320-35d65f287183': '{"PEM": "pem1", "RSA": "rsa1", "JWK": { "kid": "4ecf3eaa-db4c-446e-b320-35d65f287183" }}',
+                    'PublicKey_1672879424_df54b23b-c010-4355-b81e-a66c57af18ad': '{"PEM": "pem2", "RSA": "rsa2", "JWK": { "kid": "df54b23b-c010-4355-b81e-a66c57af18ad" }}',
                 },
             };
 

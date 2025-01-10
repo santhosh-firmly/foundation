@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { getCountryName, getCountryThreeLetterCode, getCountryTwoLetterCode } from '../../../mappings/country.js';
 
 describe('Country Mappings', () => {

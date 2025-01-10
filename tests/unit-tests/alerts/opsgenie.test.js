@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+
 import { attachAlertFunction } from '../../../alerts/index.js';
-import { setInstanceId } from '../../../platforms/cloudflare/common.js';
 import { ErrorDomainNotFound, ErrorStoreUnavailable, ErrorUnexpected } from '../../../errors.js';
+import { setInstanceId } from '../../../platforms/cloudflare/common.js';
 
 vi.mock('../../../clients/http-client.js', async (importOriginal) => ({
     ...(await importOriginal()),

@@ -1,4 +1,5 @@
 import { ErrorForbidden } from '../errors.js';
+
 import apiTokenAuth from './api-token-auth.js';
 
 export default async function appAuth(context) {

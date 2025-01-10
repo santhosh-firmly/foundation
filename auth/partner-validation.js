@@ -1,7 +1,7 @@
-import { ErrorDomainNotFound } from '../errors.js';
-import { getLogger } from '../utils/log.js';
 import { accessData } from '../data-management/data-accessor.js';
+import { ErrorDomainNotFound } from '../errors.js';
 import { isEmpty } from '../utils/dash.js';
+import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('partner-validation');
 

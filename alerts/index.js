@@ -1,4 +1,5 @@
 import { ErrorStoreUnavailable } from '../errors.js';
+
 import { AlertTypes } from './common.js';
 import { postAlertToOpsgenie } from './opsgenie.js';
 
@@ -20,8 +21,6 @@ function getAlertTypeByResponseError(responseError) {
 export function attachAlertFunction(context) {
     context.alert = ({ type, responseError, scope, methodName, message, errorThrown, description }) => {
         const alertType = type || getAlertTypeByResponseError(responseError) || AlertTypes.Unknown;
-        context.ctx.waitUntil(() =>
-            postAlertToOpsgenie(context, { alertType, scope, methodName, message, errorThrown, description, responseError }),
-        );
+        context.ctx.waitUntil(() => postAlertToOpsgenie(context, { alertType, scope, methodName, message, errorThrown, description, responseError }));
     };
 }

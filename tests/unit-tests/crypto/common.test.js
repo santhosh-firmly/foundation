@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+
 import { ab2str, base64ToArrayBuffer, concat, split, stringToUint8Array } from '../../../crypto/common.js';
 
 describe('Common', () => {

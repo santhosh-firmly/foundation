@@ -1,10 +1,11 @@
 import { CronTracer } from '../cron-tracer.js';
 import { RequestTracer } from '../request-tracer.js';
+
 import { wrapCaches } from './caches-wrapper.js';
+import { wrapD1 } from './d1-wrapper.js';
 import { wrapDurableObject } from './durable-objects-wrapper.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
-import { wrapD1 } from './d1-wrapper.js';
 import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;

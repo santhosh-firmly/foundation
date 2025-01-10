@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import createContextMock from '../mocks/context.js';
+
 import { FirmlyAlertableError } from '../../../errors.js';
+import createContextMock from '../mocks/context.js';
 
 vi.mock('../../../auth/auth-utils.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 

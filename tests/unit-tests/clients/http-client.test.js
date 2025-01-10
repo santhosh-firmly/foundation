@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
+
 import { request, get, post, put, del, patch } from '../../../clients/http-client.js';
+import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
 vi.mock('../../../utils/log.js', async (importOriginal) => ({ ...(await importOriginal()) }));
@@ -250,9 +251,7 @@ describe('http-client', () => {
         it('When using a proxy, host domain must be used instead of proxy domain for cookie management purposes', async () => {
             const context = createContextMockWithProxyThroughtEnv();
 
-            createFetchMock('https://sfo.proxy.com')
-                .post('/')
-                .reply(200, { hello: 'response' }, { 'set-cookie': 'hi=world; Path=/; domain=api.awesome.site' });
+            createFetchMock('https://sfo.proxy.com').post('/').reply(200, { hello: 'response' }, { 'set-cookie': 'hi=world; Path=/; domain=api.awesome.site' });
 
             const options = {
                 url: 'https://api.awesome.site/',
@@ -315,11 +314,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            createFetchMock()
-                .post('/', 'some body here')
-                .reply(302, null, { location: '/redirection' })
-                .get('/redirection', '')
-                .reply(200, successJsonResponse);
+            createFetchMock().post('/', 'some body here').reply(302, null, { location: '/redirection' }).get('/redirection', '').reply(200, successJsonResponse);
 
             const result = await post(context, 'https://awesome.site/', { body: 'some body here' });
             expect(result.json).toEqual(successJsonResponse);
@@ -343,11 +338,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch({
                 external_cart_id: 'external_cart_id',
             });
-            createFetchMock()
-                .post('/', 'some=body')
-                .reply(302, null, { location: 'https://awesome.site/redirection' })
-                .get('/redirection', '')
-                .reply(200, successJsonResponse);
+            createFetchMock().post('/', 'some=body').reply(302, null, { location: 'https://awesome.site/redirection' }).get('/redirection', '').reply(200, successJsonResponse);
 
             const result = await post(context, 'https://awesome.site/', { formData: { some: 'body' } });
             expect(result.json).toEqual(successJsonResponse);

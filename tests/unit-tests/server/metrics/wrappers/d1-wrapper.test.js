@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { wrapD1 } from '../../../../../server/metrics/honeycomb/wrappers/d1-wrapper.js';
 import { createTracerMock } from '../../../mocks/tracer.js';
 

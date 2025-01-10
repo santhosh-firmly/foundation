@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { getAPISecretHeaders } from '../../../utils/header';
-import createContextMock from '../mocks/context';
+
+import { getAPISecretHeaders } from '../../../utils/header.js';
+import createContextMock from '../mocks/context.js';
 
 describe('getAPISecretHeaders', () => {
     it('should return the correct secret header based on the merchant name', async () => {

@@ -1,5 +1,6 @@
 import { ErrorInvalidKey } from '../errors.js';
 import { getLogger } from '../utils/log.js';
+
 import { base64ToArrayBuffer } from './common.js';
 
 const logger = getLogger('KeyManager');
@@ -13,19 +14,13 @@ export async function getAESKey(context, name = 'InternalCommsKey', version = 'c
 
     if (version === 'current' && AesEncKeys.length > 0) {
         const [, , keyVersion] = AesEncKeys[0].split('_');
-        const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[AesEncKeys[0]]), 'AES-GCM', true, [
-            'encrypt',
-            'decrypt',
-        ]);
+        const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[AesEncKeys[0]]), 'AES-GCM', true, ['encrypt', 'decrypt']);
         aesKey = { key, version: keyVersion };
     } else {
         const keyMetadata = AesEncKeys.find((k) => k.endsWith(version));
         if (keyMetadata) {
             const [, , keyVersion] = keyMetadata.split('_');
-            const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[keyMetadata]), 'AES-GCM', true, [
-                'encrypt',
-                'decrypt',
-            ]);
+            const key = await crypto.subtle.importKey('raw', base64ToArrayBuffer(context.env[keyMetadata]), 'AES-GCM', true, ['encrypt', 'decrypt']);
 
             aesKey = { key, version: keyVersion };
         }

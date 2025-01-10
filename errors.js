@@ -1,4 +1,3 @@
-/* eslint-disable max-classes-per-file */
 import { filterObjectBy } from './utils/dash.js';
 
 export class FirmlyError {
@@ -544,5 +543,3 @@ export const ErrorInvalidEmail = /* @__PURE__ */ new FirmlyAlertableError({
     error: 'ErrorInvalidEmail',
     description: 'Email provided is invalid',
 });
-
-/* eslint-enable */
