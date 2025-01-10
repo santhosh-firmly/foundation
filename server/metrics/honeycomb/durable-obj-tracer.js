@@ -1,5 +1,6 @@
 import { TraceContext } from './trace-context.js';
 import { Tracer } from './tracer.js';
+import { postAnalyticsEvent } from '../analytics.js';
 
 export class DurableObjectTracer extends Tracer {
     constructor(request, config, name, id) {
@@ -13,6 +14,9 @@ export class DurableObjectTracer extends Tracer {
             },
             config,
         );
+        postAnalyticsEvent('trace-span-start', {
+            ...this.eventMeta,
+        });
         this.addRequest(request);
         this.addData({ durable_object_id: id });
         this.durable_object_id = id;
