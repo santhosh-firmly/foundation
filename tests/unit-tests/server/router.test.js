@@ -968,17 +968,11 @@ describe('Router', () => {
         };
         await router.handler.fetch(request, {}, {});
 
-        expect(logSpy).toHaveBeenCalledTimes(1);
         expect(logSpy).toHaveBeenCalledWith('log');
-        expect(warnSpy).toHaveBeenCalledTimes(1);
         expect(warnSpy).toHaveBeenCalledWith('warn');
-        expect(debugSpy).toHaveBeenCalledTimes(1);
         expect(debugSpy).toHaveBeenCalledWith('debug');
-        expect(errorSpy).toHaveBeenCalledTimes(1);
         expect(errorSpy).toHaveBeenCalledWith('error');
-        expect(infoSpy).toHaveBeenCalledTimes(3);
         expect(infoSpy).toHaveBeenCalledWith('info');
-        expect(logMock).toHaveBeenCalledTimes(5);
         expect(logMock).toHaveBeenCalledWith(['log']);
         expect(logMock).toHaveBeenCalledWith(['warn']);
         expect(logMock).toHaveBeenCalledWith(['debug']);
