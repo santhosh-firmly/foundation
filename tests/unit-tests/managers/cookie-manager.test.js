@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { updateCookies } from '../../../managers/cookie-manager.js';
 
 describe('Cookie Manager', () => {
@@ -8,8 +9,7 @@ describe('Cookie Manager', () => {
             const resp = new Response('{}', {
                 status: 404,
                 headers: {
-                    'set-cookie':
-                        '_test=test; Domain=.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
+                    'set-cookie': '_test=test; Domain=.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
                 },
             });
 
@@ -26,8 +26,7 @@ describe('Cookie Manager', () => {
             const resp = new Response('{}', {
                 status: 404,
                 headers: {
-                    'set-cookie':
-                        '_test=test; Domain=.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
+                    'set-cookie': '_test=test; Domain=.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
                 },
             });
 
@@ -44,8 +43,7 @@ describe('Cookie Manager', () => {
             const resp = new Response('{}', {
                 status: 404,
                 headers: {
-                    'set-cookie':
-                        '_test=test; Domain=api.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
+                    'set-cookie': '_test=test; Domain=api.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
                 },
             });
 
@@ -57,8 +55,7 @@ describe('Cookie Manager', () => {
             const resp = new Response('{}', {
                 status: 404,
                 headers: {
-                    'set-cookie':
-                        '_test=test; Domain=api.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
+                    'set-cookie': '_test=test; Domain=api.mydomain.com; Path=/; Expires=Sat, 14 Dec 2024 13:00:45 GMT; Max-Age=31536000; Secure',
                 },
             });
 

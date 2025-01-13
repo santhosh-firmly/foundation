@@ -1,7 +1,8 @@
-import { verifyIdentityServiceToken } from './jwt.js';
-import { getAuthorizationHeader, assertClaims } from './auth-utils.js';
-import { ErrorInvalidToken } from '../errors.js';
 import { getCookieValue } from '../clients/cookie-manager.js';
+import { ErrorInvalidToken } from '../errors.js';
+
+import { getAuthorizationHeader, assertClaims } from './auth-utils.js';
+import { verifyIdentityServiceToken } from './jwt.js';
 
 export const DEVICE_COOKIE_NAME = 'fsession_v2';
 

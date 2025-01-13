@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { getLogger } from '../../../utils/log.js';
 
 describe('Log module', () => {
@@ -66,9 +67,6 @@ describe('Log module', () => {
 
             expect(() => logger.unmappedError(context, methodName, message, errorThrown)).toThrow();
             expect(context.tracer.addData).toHaveBeenCalledTimes(1);
-
-            // prettier-ignore
-            const expectedLog = `${new Date().toISOString()} v${version}#${scope}.${methodName}; ErrorNotMapped; Error thrown: ${errorThrown?.error}; Message: ${message}`;
 
             expect(context.tracer.addData).toHaveBeenCalledWith({
                 unmapped_error: {

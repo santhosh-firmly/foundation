@@ -3,8 +3,6 @@ import { getLogger } from '../utils/log.js';
 const logger = getLogger('BaseDurableObject');
 
 export class BaseDurableObject {
-    #storagePut;
-
     constructor(state, env, ttlMs) {
         this.state = state;
         this.env = env;

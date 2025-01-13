@@ -1,8 +1,9 @@
-import LocalStorage from './local-storage.js';
+import { ErrorUnprocessableEntity } from '../../errors.js';
+
 import D1 from './d1.js';
 import KV from './kv.js';
+import LocalStorage from './local-storage.js';
 import R2 from './r2.js';
-import { ErrorUnprocessableEntity } from '../../errors.js';
 
 export function getDataAccessStrategy(strategy) {
     switch (strategy) {

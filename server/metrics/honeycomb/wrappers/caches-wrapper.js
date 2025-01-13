@@ -14,7 +14,6 @@ export function wrapCaches(tracer) {
         };
     }
 
-    // eslint-disable-next-line no-param-reassign
     tracer.caches = {
         default: {
             match: async (...args) => {

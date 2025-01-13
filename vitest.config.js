@@ -4,6 +4,7 @@ import { defineWorkersConfig } from '@cloudflare/vitest-pool-workers/config';
 
 export default defineWorkersConfig({
     test: {
+        include: ['tests/unit-tests/**/*.test.js'],
         testTimeout: 60000,
         setupFiles: ['/tests/unit-tests/setup-each.js'],
         mockReset: true,

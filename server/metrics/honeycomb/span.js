@@ -133,12 +133,7 @@ export class Span {
     async fetch(input, init) {
         const request = new Request(input, init);
         const childSpan = this.startChildSpan(init?.name || request.url, 'fetch');
-        if (init?.proxyThrough) {
-            childSpan.addData({
-                proxy: init.proxyThrough,
-            });
-        }
-        childSpan.addData({ retryCount: init?.retryCount });
+        childSpan.addData({ proxy: init.proxyThrough, retryCount: init?.retryCount });
         const traceHeaders = childSpan.eventMeta.trace.getHeaders();
         request.headers.set('traceparent', traceHeaders.traceparent);
         if (traceHeaders.tracestate) {

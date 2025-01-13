@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+
 import { wrapCaches } from '../../../../../server/metrics/honeycomb/wrappers/caches-wrapper.js';
 import { createTracerMock } from '../../../mocks/tracer.js';
 
@@ -27,9 +28,7 @@ describe('Caches Wrapper', () => {
             throw error;
         });
 
-        await expect(wrappedAccessor.default.match(new Request('http://awesome.site/cache-test'))).rejects.toThrowError(
-            'Error for testing',
-        );
+        await expect(wrappedAccessor.default.match(new Request('http://awesome.site/cache-test'))).rejects.toThrowError('Error for testing');
 
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(matchesSpy).toHaveBeenCalledTimes(1);
@@ -79,9 +78,7 @@ describe('Caches Wrapper', () => {
         const putSpy = vi.spyOn(globalThis.originalCaches.default, 'put').mockImplementation(async () => {
             throw error;
         });
-        await expect(wrappedAccessor.default.put(new Request('http://awesome.site/cache-test'), new Response())).rejects.toThrowError(
-            'Error for testing',
-        );
+        await expect(wrappedAccessor.default.put(new Request('http://awesome.site/cache-test'), new Response())).rejects.toThrowError('Error for testing');
 
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(putSpy).toHaveBeenCalledTimes(1);

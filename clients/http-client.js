@@ -1,172 +1,68 @@
-/* eslint-disable no-param-reassign */
 import { userAgent } from '../constants.js';
 import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
-import { isDebugModeEnabled } from '../utils/debug-utils.js';
+import { sendFetchToDebugger } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('HttpClient');
 
-export async function request(
-    context,
-    {
-        name,
-        json,
-        body,
-        method,
-        url,
-        headers,
-        formData,
-        proxyThrough,
-        noCookieJar = false,
-        noUserAgent = false,
-        followRedirect = true,
-        processResponse = true,
-        updateCookieJar = true,
-        redirectCount = 0,
-        retryCount = 0,
-        maxRetryCount = 2,
-        ...opts
-    },
-) {
-    if (redirectCount > 10) {
-        throw new Error('Too many redirects');
-    }
-
-    const finalHeaders = !noUserAgent ?
-        {
-            'User-Agent': userAgent,
-            ...headers,
-        } :
-        { ...headers };
-
-    if (!noCookieJar) {
-        finalHeaders.cookie = await buildCookieHeader(context, url);
-    }
-
-    let finalBody;
-    if (json) {
-        finalBody = JSON.stringify(json);
-        finalHeaders['Content-Type'] = 'application/json';
-    } else if (formData) {
-        finalBody = new URLSearchParams(formData);
-        finalHeaders['Content-Type'] = 'application/x-www-form-urlencoded';
-    } else if (body) {
-        finalBody = body;
-        finalHeaders['Content-Type'] = finalHeaders['Content-Type'] || 'text/plain';
-    }
-
+async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
     let fetcher = context.fetch.bind(context.fetch);
 
-    // proxyThrough might change the URL.
-    // We must preserve it for cookie management purposes.
-    const cookieUrl = url;
-
-    if (proxyThrough) {
+    let urlToBeFetched = url;
+    if (opts.proxyThrough) {
         const urlObj = new URL(url);
-        finalHeaders['x-firmly-host'] = urlObj.host;
-        finalHeaders['x-firmly-key'] = context.env.PROXY_KEY;
-        urlObj.host = context.env[`PROXY_${proxyThrough}`];
+        headers['x-firmly-host'] = urlObj.host;
+        headers['x-firmly-key'] = context.env.PROXY_KEY;
+        urlObj.host = context.env[`PROXY_${opts.proxyThrough}`];
         // HTTP is not allowed by firmly policies.
         urlObj.protocol = 'https:';
-        url = urlObj.toString();
+        urlToBeFetched = urlObj.toString();
         fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
 
-    const response = await fetcher(url, {
-        name,
+    const response = await fetcher(urlToBeFetched, {
+        ...opts,
         method,
-        proxyThrough,
-        body: finalBody,
-        headers: finalHeaders,
+        body,
+        headers,
         redirect: 'manual',
         retryCount,
-        ...opts,
     });
 
     // Capture response data for debugging
-    if (isDebugModeEnabled(context)) {
-        context.ctx.waitUntil(async () => {
-            try {
-                const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
-                const requestData = {
-                    timestamp: Date.now(),
-                    method,
-                    url,
-                    headers: { ...finalHeaders, 'x-trace-id': context.tracer?.getTraceId(), 'x-parent-id': context.tracer?.getTraceId() }, // Intentional. Do not want to use multi-level tracing here.
-                    body: finalBody,
-                };
-                let responseBody = response.clone();
-                if (response?.headers?.['Content-Type']?.includes('application/json')) {
-                    responseBody = await responseBody.json();
-                } else {
-                    responseBody = await responseBody.text();
-                }
-                const responseData = {
-                    timestamp: Date.now(),
-                    status: response.status,
-                    headers: Object.fromEntries(response.headers.entries()),
-                    body: responseBody,
-                };
+    sendFetchToDebugger(context, method, url, headers, body, response);
 
-                // Store request/response pair in Durable Object
-                const id = await context.env.DEBUG_STORE.idFromName('firmly');
-                const stub = await context.env.DEBUG_STORE.get(id);
-                await stub.addRequest({
-                    data: {
-                        request_context: {
-                            debug_session_id: debugSessionId,
-                            headers: Object.fromEntries(context.request.headers.entries()),
-                        },
-                        request: requestData,
-                        response: responseData,
-                    },
-                });
-            } catch (e) {
-                logger.error('request', 'Error storing request/response pair in Durable Object', e);
+    return response;
+}
+
+async function createBodyAndHeaders(context, url, opts) {
+    const headers =
+        !opts.noUserAgent ?
+            {
+                'User-Agent': userAgent,
+                ...opts.headers,
             }
-        });
+        :   { ...opts.headers };
+
+    if (!opts.noCookieJar) {
+        headers.cookie = await buildCookieHeader(context, url);
     }
 
-    if (!noCookieJar && updateCookieJar) {
-        await updateJar(context, response, cookieUrl);
+    let body;
+    if (opts.json) {
+        body = JSON.stringify(opts.json);
+        headers['Content-Type'] = 'application/json';
+    } else if (opts.formData) {
+        body = new URLSearchParams(opts.formData);
+        headers['Content-Type'] = 'application/x-www-form-urlencoded';
+    } else if (opts.body) {
+        body = opts.body;
+        headers['Content-Type'] = headers['Content-Type'] || 'text/plain';
     }
+    return { body, headers };
+}
 
-    if (followRedirect && response.status >= 300 && response.status < 400) {
-        const preserveMethodAndBody = response.status === 307 || response.status === 308;
-        let dest = response.headers.get('location');
-        if (dest) {
-            if (dest.startsWith('/')) {
-                dest = `${new URL(url).origin}${dest}`;
-            }
-
-            return request(context, {
-                name,
-                url: dest,
-                method: preserveMethodAndBody ? method : 'GET',
-                json: preserveMethodAndBody ? json : null,
-                body: preserveMethodAndBody ? body : null,
-                formData: preserveMethodAndBody ? formData : null,
-                headers,
-                proxyThrough,
-                noCookieJar,
-                noUserAgent,
-                processResponse,
-                updateCookieJar,
-                redirectCount: redirectCount + 1,
-                ...opts,
-            });
-        }
-    }
-
-    if (!processResponse) {
-        return response;
-    }
-
-    let jsonResponse;
-    if (response.headers.get('Content-Type')?.startsWith?.('application/json')) {
-        jsonResponse = response.headers.get('content-length') !== 0 ? await response.json() : {};
-    }
-
+function isRetriable(response) {
     /*
      *Error 500: internal server error
      *Error 520: web server returns an unknown error
@@ -177,48 +73,149 @@ export async function request(
 
     const retryCodes = [500, 522, 524, 520];
 
-    if (!response.status || response.status >= 400) {
-        // if you are out of retries or it is not a retriable access code
-        if (retryCount >= maxRetryCount || !retryCodes.includes(response.status)) {
-            throw {
-                statusCode: response.status,
-                error: jsonResponse || (await response.text()),
-                message: JSON.stringify(jsonResponse),
-                headers: response.headers,
-            };
+    return retryCodes.includes(response.status);
+}
+
+async function retryWrapper(maxRetryCount, action) {
+    let tryCount = 1;
+    do {
+        try {
+            const response = await action(tryCount);
+            if (!isRetriable(response)) {
+                return response;
+            }
+
+            if (++tryCount > maxRetryCount) {
+                return response;
+            }
+        } catch (e) {
+            logger.error('retryWrapper', 'Exception while performing http request', e);
+            if (++tryCount > maxRetryCount) {
+                throw e;
+            }
         }
-        return request(context, {
-            name,
-            json,
-            body,
-            method,
-            url,
-            headers,
-            formData,
-            proxyThrough,
-            noCookieJar,
-            noUserAgent,
-            followRedirect,
-            processResponse,
-            updateCookieJar,
-            redirectCount,
-            retryCount: retryCount + 1,
-            maxRetryCount,
-        });
+    } while (tryCount <= maxRetryCount);
+
+    throw new Error('ALERT: Should never reach this point. Max retry count reached');
+}
+
+function shouldRedirect(followRedirect, response) {
+    return followRedirect && response.status >= 300 && response.status < 400;
+}
+
+function shouldPreserveMethodAndBody(response) {
+    return response.status === 307 || response.status === 308;
+}
+
+async function followRedirectWrapper(context, followRedirect, maxRedirectCount, opts, performRequest) {
+    let redirectCount = 0;
+    let url = opts.url;
+    let method = opts.method;
+    let response;
+    let { body, headers } = await createBodyAndHeaders(context, url, opts);
+    do {
+        response = await performRequest(url, method, headers, body);
+
+        if (shouldRedirect(followRedirect, response)) {
+            let dest = response.headers.get('location');
+            if (dest) {
+                if (dest.startsWith('/')) {
+                    dest = `${new URL(url).origin}${dest}`;
+                }
+
+                redirectCount++;
+                url = dest;
+                if (!shouldPreserveMethodAndBody(response)) {
+                    body = null;
+                    method = 'GET';
+                }
+
+                continue;
+            }
+        }
+
+        break;
+    } while (redirectCount < maxRedirectCount);
+
+    return response;
+}
+
+async function processResponse(response) {
+    let responseBody;
+    let isJson = response.headers.get('Content-Type')?.startsWith?.('application/json');
+    if (isJson) {
+        responseBody = response.headers.get('content-length') !== 0 ? await response.json() : {};
+    } else {
+        responseBody = await response.text();
     }
 
-    if (jsonResponse) {
+    if (!response.status || response.status >= 400) {
+        throw {
+            statusCode: response.status,
+            error: responseBody,
+            message: JSON.stringify(responseBody),
+            headers: response.headers,
+        };
+    }
+
+    if (isJson) {
         return {
             headers: response.headers,
-            json: jsonResponse,
+            json: responseBody,
             statusCode: response.status,
         };
     }
+
     return {
         headers: response.headers,
-        body: await response.text(),
+        body: responseBody,
         statusCode: response.status,
     };
+}
+
+// Format of opts:
+// {
+//     name,
+//     json,
+//     body,
+//     method,
+//     url,
+//     headers,
+//     formData,
+//     proxyThrough,
+//     noCookieJar = false,
+//     noUserAgent = false,
+//     followRedirect = true,
+//     processResponse = true,
+//     updateCookieJar = true,
+//     redirectCount = 0,
+//     retryCount = 0,
+//     maxRetryCount = 3,
+//     ...opts
+// }
+
+export async function request(context, opts) {
+    const updateCookieJar = opts.updateCookieJar ?? true;
+    const maxRetryCount = opts.maxRetryCount ?? 3;
+    const response = await retryWrapper(maxRetryCount, async (retryCount) => {
+        const followRedirect = opts.followRedirect ?? true;
+        return followRedirectWrapper(context, followRedirect, 10, opts, async (url, method, headers, body) => {
+            const response = await fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount);
+
+            if (!opts.noCookieJar && updateCookieJar) {
+                await updateJar(context, response, url);
+            }
+
+            return response;
+        });
+    });
+
+    const shouldProcessResponse = opts.processResponse ?? true;
+    if (shouldProcessResponse) {
+        return processResponse(response);
+    }
+
+    return response;
 }
 
 export async function head(context, url, config = {}) {

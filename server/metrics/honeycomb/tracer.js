@@ -1,7 +1,8 @@
-import { Span } from './span.js';
 import sleep from '../../../utils/sleep.js';
 import { parentSpanStore } from '../../stores.js';
 import { postAnalyticsEvent } from '../analytics.js';
+
+import { Span } from './span.js';
 
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
@@ -30,18 +31,15 @@ export class Tracer extends Span {
     }
 
     async processEvents(env, events, useQueue) {
-        let batchDestination;
         try {
             if (useQueue) {
-                batchDestination = 'queue';
                 const eventStringify = JSON.stringify({ events });
                 return env?.events_backend?.send?.(eventStringify);
             }
-            batchDestination = 'r2';
+
             return await this.sendEventsToR2(env, { events });
         } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error(`Failed sending events to the ${batchDestination}: `, error);
+            console.error(`Failed sending events `, error);
             throw error;
         }
     }
@@ -118,15 +116,12 @@ export class Tracer extends Span {
         let retryCount = 1;
         let response;
         do {
-            // eslint-disable-next-line no-await-in-loop
             response = await fetch(url, params);
             if (!response.ok) {
-                // eslint-disable-next-line no-console
                 console.warn('Failed to push events to honeycomb', response.status, retryCount);
-                // eslint-disable-next-line no-await-in-loop
+
                 await sleep(HONEY_RETRY_SLEEP_TIME * retryCount); // Linear backoff
             } else {
-                // eslint-disable-next-line no-await-in-loop,no-console
                 console.info('Events sent to honeycomb', response.status, await response.text());
             }
         } while (!response.ok && retryCount++ < HONEYCOMB_MAX_RETRY);
@@ -224,7 +219,7 @@ export class Tracer extends Span {
         const logCreationTimestamp = new Date().toISOString();
         const logCreationDay = logCreationTimestamp.split('T')[0];
         await env.events_bucket.put(`${folder}/${logCreationDay}/${logCreationTimestamp}.log.gz`, output);
-        // eslint-disable-next-line no-console
+
         console.info('Events sent to R2');
     }
 }

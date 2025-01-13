@@ -1,6 +1,7 @@
-import { ErrorInvalidAPIToken } from '../errors.js';
-import { getAuthorizationHeader } from './auth-utils.js';
 import { accessData } from '../data-management/data-accessor.js';
+import { ErrorInvalidAPIToken } from '../errors.js';
+
+import { getAuthorizationHeader } from './auth-utils.js';
 
 export default async function apiTokenAuth(context) {
     const token = getAuthorizationHeader(context);

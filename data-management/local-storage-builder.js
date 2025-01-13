@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { ENCRYPTED_ENTITIES } from './utils.js';
+
 import { ksmEncrypt } from '../crypto/encryptor.js';
+
+import { ENCRYPTED_ENTITIES } from './utils.js';
 
 async function selectAllFrom(tableName, env) {
     const result = spawnSync(
@@ -18,7 +20,7 @@ async function selectAllFrom(tableName, env) {
 
     if (output.error) {
         // This line executes in the local command line, hence, console is allowed
-        // eslint-disable-next-line no-console
+
         console.error(output.error);
         throw new Error(`Getting data from D1 failed for table ${tableName}`);
     }
@@ -39,7 +41,6 @@ export async function buildLocalStorage(dataRequired, env, publicKey) {
         }, {});
 
         if (ENCRYPTED_ENTITIES.includes(dataRequired[i])) {
-            // eslint-disable-next-line no-await-in-loop
             localStorage[dataRequired[i]] = await ksmEncrypt(localStorage[dataRequired[i]], publicKey);
         }
     }

@@ -1,7 +1,7 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SignJWT, importSPKI } from 'jose';
-import { getClaims, sign, verify } from '../../../auth/jwt.js';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { getClaims, sign, verify } from '../../../auth/jwt.js';
 import createContextMock from '../mocks/context.js';
 
 vi.mock('jose', async (importOriginal) => ({ ...(await importOriginal()) }));
@@ -136,16 +136,11 @@ describe('JWT Utils', () => {
         });
 
         it('should not accept unsecure signature algorithms', async () => {
-            const signedJwt = await new SignJWT({})
-                .setProtectedHeader({ alg: 'HS256' })
-                .setIssuedAt()
-                .setExpirationTime('1 hour')
-                .sign(new Uint8Array(32));
+            const signedJwt = await new SignJWT({}).setProtectedHeader({ alg: 'HS256' }).setIssuedAt().setExpirationTime('1 hour').sign(new Uint8Array(32));
 
             await expect(verify(signedJwt, pubKey, { issuer: 'invalid.issuer' })).rejects.toEqual({
                 code: 401,
-                description:
-                    'Algorithm not supported (HS256). Use one of EdDSA, ES256, ES256K, ES384, ES512, PS256, PS384, PS512, RS256, RS384, RS512.',
+                description: 'Algorithm not supported (HS256). Use one of EdDSA, ES256, ES256K, ES384, ES512, PS256, PS384, PS512, RS256, RS384, RS512.',
                 error: 'InvalidJWTToken',
             });
         });
@@ -305,9 +300,7 @@ describe('JWT Utils', () => {
                 waitUntil: vi.fn(),
             };
 
-            const cacheMatchSpy = vi
-                .spyOn(globalThis.caches.default, 'match')
-                .mockImplementation(() => new Response('{ "data": "keyDetails" }'));
+            const cacheMatchSpy = vi.spyOn(globalThis.caches.default, 'match').mockImplementation(() => new Response('{ "data": "keyDetails" }'));
             const jwkProviderMock = vi.fn();
 
             const joseMock = await import('jose');

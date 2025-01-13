@@ -1,9 +1,9 @@
 import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
+import { sendTraceParentToDebugger } from '../../utils/debug-utils.js';
+
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
-import { isDebugModeEnabled } from '../../utils/debug-utils.js';
-import { getLogger } from '../../utils/log.js';
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -34,12 +34,11 @@ export async function parseRequestBody(request) {
 
             if (contentType.includes('form')) {
                 const formData = await request.formData();
-                /* eslint-disable no-param-reassign */
+
                 return [...formData].reduce((body, [key, value]) => {
                     body[key] = value;
                     return body;
                 }, {});
-                /* eslint-enable no-param-reassign */
             }
 
             // Perhaps some other type of data was submitted in the form
@@ -84,15 +83,16 @@ export async function createContext(request, env, ctx, appVersion) {
         tracer: request?.tracer,
         fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
         caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
-        req: request ?
-            {
-                method: request.method,
-                getBody: async () => parseRequestBody(request),
-                params: request.params || {},
-                query: request.query || {},
-                headers: createRequestHeadersProxy(request),
-            } :
-            null,
+        req:
+            request ?
+                {
+                    method: request.method,
+                    getBody: async () => parseRequestBody(request),
+                    params: request.params || {},
+                    query: request.query || {},
+                    headers: createRequestHeadersProxy(request),
+                }
+            :   null,
         res: {
             rawHeaders,
             headers: new Proxy(rawHeaders, {
@@ -150,43 +150,11 @@ export async function formatResponse(context) {
     } else {
         body = res.body;
     }
+
+    const response = new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
+
     // Capture response data for debugging
-    if (isDebugModeEnabled(context)) {
-        context.ctx.waitUntil(async () => {
-            try {
-                const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
-                const requestData = {
-                    timestamp: context.tracer?.eventMeta?.timestamp,
-                    method: request.method,
-                    url: request.url,
-                    headers: { ...Object.fromEntries(request.headers.entries()), 'x-trace-id': context.tracer?.getTraceId() },
-                    body: context.req.body,
-                };
-                const responseData = {
-                    timestamp: Date.now(),
-                    status: res.status,
-                    headers: Object.fromEntries(res.rawHeaders.entries()),
-                    body: JSON.stringify(res.body),
-                };
+    sendTraceParentToDebugger(context, request, response);
 
-                // Store request/response pair in Durable Object
-                const id = await context.env.DEBUG_STORE.idFromName('firmly');
-                const stub = await context.env.DEBUG_STORE.get(id);
-                await stub.addRequest({
-                    data: {
-                        request_context: {
-                            debug_session_id: debugSessionId,
-                            headers: Object.fromEntries(context.request.headers.entries()),
-                        },
-                        request: requestData,
-                        response: responseData,
-                    },
-                });
-            } catch (e) {
-                getLogger('Router').error('formatResponse', 'Error storing request/response pair in Durable Object', e);
-            }
-        });
-    }
-
-    return new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
+    return response;
 }

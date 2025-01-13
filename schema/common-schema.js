@@ -1,22 +1,5 @@
-import {
-    array,
-    assign,
-    boolean,
-    defaulted,
-    enums,
-    integer,
-    max,
-    min,
-    number,
-    object,
-    optional,
-    string,
-    trimmed,
-    nonempty,
-    size,
-    union,
-} from './definitions.js';
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
 
 export const optionalPhone = object({
     phone: optional(nonempty(phoneNumber())),

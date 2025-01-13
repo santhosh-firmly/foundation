@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 import { coerce, define, integer, size, string } from './definitions.js';
 
 export function uuid() {
@@ -8,15 +7,22 @@ export function uuid() {
 }
 
 export function email() {
-    const emailRegex =
-        /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 
     return define('e-mail', (input) => !!input && input.length < 320 && emailRegex.test(input));
 }
 
 export function isoDate() {
-    const dateRegex =
-        /(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d([+-][0-2]\d:[0-5]\d|Z))/;
+    const dateRegex = new RegExp(
+        [
+            // Format with milliseconds: 2024-01-01T12:00:00.000Z
+            '(\\d{4}-[01]\\d-[0-3]\\dT[0-2]\\d:[0-5]\\d:[0-5]\\d\\.\\d+([+-][0-2]\\d:[0-5]\\d|Z))',
+            // Format without milliseconds: 2024-01-01T12:00:00Z
+            '|(\\d{4}-[01]\\d-[0-3]\\dT[0-2]\\d:[0-5]\\d:[0-5]\\d([+-][0-2]\\d:[0-5]\\d|Z))',
+            // Format without seconds: 2024-01-01T12:00Z
+            '|(\\d{4}-[01]\\d-[0-3]\\dT[0-2]\\d:[0-5]\\d([+-][0-2]\\d:[0-5]\\d|Z))',
+        ].join(''),
+    );
 
     return define('ISO8601Date', (input) => dateRegex.test(input));
 }
@@ -28,7 +34,6 @@ export function uri() {
             return false;
         }
         try {
-            // eslint-disable-next-line no-new
             new URL(input);
             return true;
         } catch (error) {

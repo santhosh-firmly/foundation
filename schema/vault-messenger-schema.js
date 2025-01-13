@@ -1,5 +1,5 @@
-import { array, enums, object, optional, string } from './definitions.js';
 import { CreditCard, AddressInfo } from './common-schema.js';
+import { array, enums, object, optional, string } from './definitions.js';
 
 const ValidCardBrands = enums(['Visa', 'Mastercard', 'Amex', 'DinnersClub', 'Discovery']);
 

@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, vi } from 'vitest';
 import { fetchMock } from 'cloudflare:test';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 globalThis.mockedFetch = globalThis.mockedFetch || globalThis.fetch;
 

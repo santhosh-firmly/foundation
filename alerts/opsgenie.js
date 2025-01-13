@@ -1,5 +1,6 @@
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { getLogger } from '../utils/log.js';
+
 import { getHoneyCombTrace, getHoneyCombWithFilter } from './common.js';
 
 const logger = getLogger('OpsGenie');
@@ -86,11 +87,12 @@ export async function postAlertToOpsgenie(context, opts) {
                     // Request
                     'Request URL': context.request?.url,
                     'Request Method': context.req?.method,
-                    'Request Params': context.req?.params ?
-                        Object.entries(context.req?.params)
-                            .map(([key, value]) => `${key}=${value}`)
-                            .join('; ') :
-                        undefined,
+                    'Request Params':
+                        context.req?.params ?
+                            Object.entries(context.req?.params)
+                                .map(([key, value]) => `${key}=${value}`)
+                                .join('; ')
+                        :   undefined,
 
                     // Response error
                     'Response Code': context.res?.body?.code,
