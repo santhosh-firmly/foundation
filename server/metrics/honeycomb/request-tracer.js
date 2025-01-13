@@ -1,6 +1,5 @@
 import { TraceContext } from './trace-context.js';
 import { Tracer } from './tracer.js';
-import { postAnalyticsEvent } from '../analytics.js';
 
 export class RequestTracer extends Tracer {
     constructor(request, config, name) {
@@ -14,9 +13,6 @@ export class RequestTracer extends Tracer {
             },
             config,
         );
-        postAnalyticsEvent('trace-span-start', {
-            ...this.eventMeta,
-        });
         this.addRequest(request);
     }
 

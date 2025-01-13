@@ -1,6 +1,7 @@
 import { Span } from './span.js';
 import sleep from '../../../utils/sleep.js';
 import { parentSpanStore } from '../../stores.js';
+import { postAnalyticsEvent } from '../analytics.js';
 
 const HONEYCOMB_MAX_RETRY = 5;
 const HONEY_RETRY_SLEEP_TIME = 1500;
@@ -15,6 +16,9 @@ export class Tracer extends Span {
         super(init, config);
         this.addData(config.data);
         this.waitUntilTasks = [];
+        postAnalyticsEvent('trace-span-start', {
+            ...this.eventMeta,
+        });
     }
 
     getTimestamp() {
