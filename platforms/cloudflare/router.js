@@ -1,8 +1,7 @@
 import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
-import { isDebugModeEnabled } from '../../utils/debug-utils.js';
-import { getLogger } from '../../utils/log.js';
+import { sendTraceParentToDebugger } from '../../utils/debug-utils.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
@@ -151,43 +150,11 @@ export async function formatResponse(context) {
     } else {
         body = res.body;
     }
+
+    const response = new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
+
     // Capture response data for debugging
-    if (isDebugModeEnabled(context)) {
-        context.ctx.waitUntil(async () => {
-            try {
-                const debugSessionId = context.request.headers.get('x-firmly-debug-id') || context.tracer?.getTraceId();
-                const requestData = {
-                    timestamp: context.tracer?.eventMeta?.timestamp,
-                    method: request.method,
-                    url: request.url,
-                    headers: { ...Object.fromEntries(request.headers.entries()), 'x-trace-id': context.tracer?.getTraceId() },
-                    body: context.req.body,
-                };
-                const responseData = {
-                    timestamp: Date.now(),
-                    status: res.status,
-                    headers: Object.fromEntries(res.rawHeaders.entries()),
-                    body: JSON.stringify(res.body),
-                };
+    sendTraceParentToDebugger(context, request, response);
 
-                // Store request/response pair in Durable Object
-                const id = await context.env.DEBUG_STORE.idFromName('firmly');
-                const stub = await context.env.DEBUG_STORE.get(id);
-                await stub.addRequest({
-                    data: {
-                        request_context: {
-                            debug_session_id: debugSessionId,
-                            headers: Object.fromEntries(context.request.headers.entries()),
-                        },
-                        request: requestData,
-                        response: responseData,
-                    },
-                });
-            } catch (e) {
-                getLogger('Router').error('formatResponse', 'Error storing request/response pair in Durable Object', e);
-            }
-        });
-    }
-
-    return new Response(body, { status: res.status, headers: res.rawHeaders ?? res.headers });
+    return response;
 }

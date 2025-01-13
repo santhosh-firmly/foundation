@@ -23,8 +23,13 @@ export function getHoneyCombTrace(context) {
     const timestampInSeconds = Math.floor((context.tracer?.getTimestamp?.() ?? 0) / 1000);
     const finalTimestampInSeconds = timestampInSeconds + 2 * ONE_HOUR_IN_SECONDS;
 
-    // eslint-disable-next-line max-len
-    return `${baseUrl}/firmly/environments/${firmlyEnv}/datasets/${honeycombDataset}/trace?trace_id=${context.tracer?.getTraceId?.()}&trace_start_ts=${timestampInSeconds}&trace_end_ts=${finalTimestampInSeconds}`;
+    const url = new URL(baseUrl);
+    url.pathname = `/firmly/environments/${firmlyEnv}/datasets/${honeycombDataset}/trace`;
+    url.searchParams.set('trace_id', context.tracer?.getTraceId?.());
+    url.searchParams.set('trace_start_ts', timestampInSeconds);
+    url.searchParams.set('trace_end_ts', finalTimestampInSeconds);
+
+    return url.toString();
 }
 
 export function getHoneyCombWithFilter(context, filter = {}) {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { request, get, post, put, del, patch } from '../../../clients/http-client.js';
+import { request, get, post, put, del, patch, head } from '../../../clients/http-client.js';
 import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
@@ -247,7 +247,6 @@ describe('http-client', () => {
                 hello: 'world',
             });
         });
-
         it('When using a proxy, host domain must be used instead of proxy domain for cookie management purposes', async () => {
             const context = createContextMockWithProxyThroughtEnv();
 
@@ -287,6 +286,26 @@ describe('http-client', () => {
             const options = {
                 url: 'https://api.awesome.site/',
                 method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+            };
+            await request(context, options);
+        });
+        it('Should not add user agent when the option is set', async () => {
+            const context = createContextMockWithFetch();
+
+            vi.spyOn(context, 'fetch').mockImplementation(async (url, options) => {
+                const headersMap = new Headers(options.headers);
+                expect(headersMap.get('user-agent')).toBeNull();
+
+                return new Response('ok');
+            });
+
+            const options = {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                noUserAgent: true,
                 json: {
                     hello: 'world',
                 },
@@ -398,6 +417,19 @@ describe('http-client', () => {
         });
     });
 
+    describe('HEAD function', () => {
+        it('should correctly perform a head request', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().head('/').reply(200, successJsonResponse);
+
+            const result = await head(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+    });
+
     describe('GET function', () => {
         it('should correctly perform a get request', async () => {
             const context = createContextMockWithFetch({
@@ -408,6 +440,15 @@ describe('http-client', () => {
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
+        });
+        it('should not process the response if option is set', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().get('/').reply(200, successJsonResponse);
+
+            const result = await get(context, 'https://awesome.site/', { processResponse: false });
+            expect(result).toBeInstanceOf(Response);
         });
         it('should correctly fail a get request', async () => {
             const context = createContextMockWithFetch({
@@ -446,6 +487,49 @@ describe('http-client', () => {
             const result = await get(context, 'https://awesome.site/');
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(200);
+        });
+        it('should have a max retry count of 3', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock().get('/').reply(500, errorJsonResponse);
+            createFetchMock().get('/').reply(500, errorJsonResponse);
+            createFetchMock().get('/').reply(500, errorJsonResponse);
+            await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
+                error: {
+                    success: 'not ok',
+                },
+                headers: {},
+                message: '{"success":"not ok"}',
+                statusCode: 500,
+            });
+        });
+        it('should retry on network failures', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+
+            vi.spyOn(context, 'fetch').mockImplementationOnce(async (url, options) => {
+                console.log('fetching', url, options);
+                throw new Error('Network connection lost');
+            });
+
+            createFetchMock().get('/').reply(200, successJsonResponse);
+            const result = await get(context, 'https://awesome.site/');
+            expect(result.json).toEqual(successJsonResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should stopping retry on network failures if max retry count is reached', async () => {
+            const context = createContextMockWithFetch({
+                external_cart_id: 'external_cart_id',
+            });
+
+            vi.spyOn(context, 'fetch').mockImplementation(async (url, options) => {
+                console.log('fetching', url, options);
+                throw new Error('Network connection lost');
+            });
+
+            await expect(get(context, 'https://awesome.site/')).rejects.toEqual(new Error('Network connection lost'));
         });
     });
 
