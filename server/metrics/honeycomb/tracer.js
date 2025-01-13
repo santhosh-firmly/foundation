@@ -1,5 +1,6 @@
 import sleep from '../../../utils/sleep.js';
 import { parentSpanStore } from '../../stores.js';
+import { postAnalyticsEvent } from '../analytics.js';
 
 import { Span } from './span.js';
 
@@ -16,6 +17,9 @@ export class Tracer extends Span {
         super(init, config);
         this.addData(config.data);
         this.waitUntilTasks = [];
+        postAnalyticsEvent('trace-span-start', {
+            ...this.eventMeta,
+        });
     }
 
     getTimestamp() {

@@ -13,6 +13,7 @@ export class DurableObjectTracer extends Tracer {
             },
             config,
         );
+
         this.addRequest(request);
         this.addData({ durable_object_id: id });
         this.durable_object_id = id;
