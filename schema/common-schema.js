@@ -232,10 +232,10 @@ export const PaymentMethodOptions = object({
 export const otpEnum = enums(['email', 'phone']);
 
 export const SessionInfo = object({
-    requires_login: boolean(),
-    is_email_registered: boolean(),
-    is_logged_in: boolean(),
-    cookies: array(string()),
+    requires_login: optional(boolean()),
+    is_email_registered: optional(boolean()),
+    is_logged_in: optional(boolean()),
+    cookies: optional(array(string())),
     accepts_membership: optional(array(string())),
     accepts_otp: optional(array(otpEnum)),
 });
