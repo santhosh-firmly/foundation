@@ -98,7 +98,6 @@ describe('Common schema constructs', () => {
                     card_type: 'visa',
                 });
             } catch (err) {
-                console.log(err);
                 error = err;
             }
             expect(error.key).toBe('last_four');
