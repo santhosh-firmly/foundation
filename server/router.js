@@ -58,27 +58,6 @@ function replySuccess(context, result, statusCode) {
     };
 }
 
-function wrapConsole(context, logFunc) {
-    const original = console[logFunc].bind(console);
-    // save the original log function for logging without generating span logs
-    globalThis.originalConsole = globalThis.originalConsole || {};
-    globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
-    return (...args) => {
-        original(...args);
-        context.tracer.log(args);
-    };
-}
-
-function addLogTracer(context) {
-    if (context.tracer?.log) {
-        console.log = wrapConsole(context, 'log');
-        console.info = wrapConsole(context, 'info');
-        console.debug = wrapConsole(context, 'debug');
-        console.warn = wrapConsole(context, 'warn');
-        console.error = wrapConsole(context, 'error');
-    }
-}
-
 function _isErrorExpectedForRoute(err, errorsList) {
     if (isEmpty(errorsList)) {
         return true;
@@ -121,104 +100,109 @@ function generateTransactionalAnalytics(context) {
     }
 }
 
+const initializeContext = async (request, env, ctx, route, appVersion, appName) => {
+    const context = await createContext(request, env, ctx, appVersion);
+    context.route = route;
+    context.appName = appName;
+    context.appVersion = appVersion;
+    context.postAlertToTeams = postAlertToTeams;
+
+    if (context.tracer) {
+        context.tracer.setName(route.name);
+        context.tracer.addLogTracer();
+        context.tracer?.addData?.({
+            route: route.path,
+            instance: getInstanceId(),
+            method: context.req?.method,
+            params: context.req?.params,
+        });
+    }
+    return context;
+};
+
+const handleRequestProcessing = async (context, route, handler) => {
+    await route.corsStrategy?.process?.(context, route);
+    await route?.auth?.(context);
+    generateTransactionalAnalytics(context);
+    context.tracer?.addData?.({
+        device_id: context.authInfo?.deviceid,
+        partner: context.authInfo?.sub,
+    });
+
+    const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
+    return await cacheWrapper(context, async () => {
+        await validateInput(context, route.schema?.input);
+        const returnValue = await handler(context);
+        replySuccess(context, returnValue);
+        validateOutput(context, route.schema?.output, returnValue);
+        return formatResponse(context);
+    });
+};
+
+const handleUnexpectedError = (context, e) => {
+    context.tracer?.setError?.(e);
+
+    if (context.env?.FIRMLY_ENV === 'local') {
+        throw e;
+    }
+    context.res.body = ErrorUnexpected;
+    context.res.status = ErrorUnexpected.code;
+};
+
+const handleExpectedError = async (context, e, route) => {
+    context.res.body = e;
+    context.res.status = e.code;
+
+    if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
+        const description = `The error ${e.error} was not expected for this path: ${route.name}.` + `Please add it to expectedErrors and also to firmly documentation.`;
+
+        const errToTeams = ErrorNotExpectedForRoute.extend({ description });
+
+        context.alert?.({
+            type: AlertTypes.UnexpectedErrorForRoute,
+            description,
+        });
+        context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
+    }
+};
+
+const handleError = async (context, e, route) => {
+    if (!e.isFirmlyError?.()) {
+        handleUnexpectedError(context, e);
+    } else {
+        await handleExpectedError(context, e, route);
+    }
+
+    if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
+        context.alert?.({
+            responseError: e,
+        });
+        context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
+    }
+
+    context.tracer?.addData?.({
+        error: {
+            code: context.res.body.code,
+            error: context.res.body.error,
+            description: context.res.body.description,
+        },
+    });
+
+    return formatResponse(context);
+};
+
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
         logger.info('Started route', route.name);
 
-        const context = await createContext(request, env, ctx, appVersion);
-        context.route = route;
-        context.appName = appName;
-        context.appVersion = appVersion;
-        context.postAlertToTeams = postAlertToTeams;
+        const context = await initializeContext(request, env, ctx, route, appVersion, appName);
 
-        if (context.tracer) {
-            context.tracer.setName(route.name);
-
-            // Replace log functions and send them using the tracer.
-            addLogTracer(context);
-
-            context.tracer?.addData?.({
-                route: route.path,
-                instance: getInstanceId(),
-                method: context.req?.method,
-                params: context.req?.params,
-            });
-        }
         return contextStore.run(context, async () => {
             try {
-                // Process CORS strategy if there is one
-                await route.corsStrategy?.process?.(context, route);
-
-                // If there is an auth strategy, execute it before all other steps.
-                await route?.auth?.(context);
-                generateTransactionalAnalytics(context);
-                // Vignesh: can this not be done in generateTransactionallAnalytics? or in route.auth?
-                context.tracer?.addData?.({
-                    device_id: context.authInfo?.deviceid,
-                    partner: context.authInfo?.sub,
-                });
-
-                // If there is a specific cache strategy, use it. Otherwise a defaultwise a default dummy wrapper will be used.
-                const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
-                return await cacheWrapper(context, async () => {
-                    await validateInput(context, route.schema?.input);
-
-                    const returnValue = await handler(context);
-                    replySuccess(context, returnValue);
-                    validateOutput(context, route.schema?.output, returnValue);
-                    return formatResponse(context);
-                });
+                return await handleRequestProcessing(context, route, handler);
             } catch (e) {
                 logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
-                // If it is not one of our wrapped exceptions, replace with the generic 500.
-                if (!e.isFirmlyError?.()) {
-                    context.tracer?.setError?.(e);
-
-                    // Better debugging
-                    if (context.env?.FIRMLY_ENV === 'local') {
-                        throw e;
-                    }
-
-                    context.res.body = ErrorUnexpected;
-                    context.res.status = ErrorUnexpected.code;
-                } else {
-                    context.res.body = e;
-                    context.res.status = e.code;
-
-                    // if this error is not expected for this route, we need to alert and add it later in the errors that are possible for this route
-                    if (!_isErrorExpectedForRoute(e, route.expectedErrors)) {
-                        const description =
-                            `The error ${e.error} was not expected for this path: ${route.name}.` + `Please add it to expectedErrors and also to firmly documentation.`;
-
-                        const errToTeams = ErrorNotExpectedForRoute.extend({
-                            description,
-                        });
-
-                        context.alert?.({
-                            type: AlertTypes.UnexpectedErrorForRoute,
-                            description,
-                        });
-                        context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
-                    }
-                }
-
-                // context.res.body is always Firmly error at this point
-                if (context.res.body.isFirmlyAlertableError?.() && context.res.status >= (context.env?.TEAMS_ALERT_MIN_CODE ?? 400)) {
-                    context.alert?.({
-                        responseError: e,
-                    });
-                    context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, e));
-                }
-
-                context.tracer?.addData?.({
-                    error: {
-                        code: context.res.body.code,
-                        error: context.res.body.error,
-                        description: context.res.body.description,
-                    },
-                });
-
-                return formatResponse(context);
+                return await handleError(context, e, route);
             } finally {
                 contextStore.exit(() => {});
             }

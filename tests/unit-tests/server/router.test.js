@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+/* eslint-disable no-console */
+
+import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 
 import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError } from '../../../errors.js';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../../schema/definitions.js';
-
+import { RequestTracer } from '../../../server/metrics/honeycomb/request-tracer.js';
 vi.mock('../../../platforms/cloudflare/router.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 vi.mock('../../../server/metrics.js', async (importOriginal) => ({ ...(await importOriginal()) }));
@@ -11,8 +13,24 @@ vi.mock('../../../alerts/teams.js', async (importOriginal) => ({ ...(await impor
 
 vi.mock('../../../platforms/cloudflare/common.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
+function unwrapConsole() {
+    if (!globalThis.isConsoleWrapped) {
+        return;
+    }
+    console.log = globalThis.originalConsole.log;
+    console.info = globalThis.originalConsole.info;
+    console.debug = globalThis.originalConsole.debug;
+    console.warn = globalThis.originalConsole.warn;
+    console.error = globalThis.originalConsole.error;
+    globalThis.isConsoleWrapped = false;
+}
+
 beforeEach(() => {
     vi.resetModules();
+});
+
+afterEach(() => {
+    unwrapConsole();
 });
 
 describe('Router', () => {
@@ -857,6 +875,7 @@ describe('Router', () => {
             tracer: {
                 addData: addDataMock,
                 setName: vi.fn(),
+                addLogTracer: vi.fn(),
             },
             req: {
                 method: 'GET',
@@ -921,13 +940,19 @@ describe('Router', () => {
         const debugSpy = vi.spyOn(console, 'debug');
         const errorSpy = vi.spyOn(console, 'error');
         const infoSpy = vi.spyOn(console, 'info');
-        const logMock = vi.fn();
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+        const tracer = new RequestTracer(
+            new Request({
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            }),
+            {},
+            'name',
+        );
+        vi.spyOn(tracer, 'addLogTracer');
+        vi.spyOn(tracer, 'log');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue({
-            tracer: {
-                log: logMock,
-                setName: vi.fn(),
-            },
+            tracer,
             req: {
                 method: 'GET',
             },
@@ -941,8 +966,8 @@ describe('Router', () => {
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
         const handler = vi.fn().mockImplementation(() => {
-            console.log('log');
-            console.warn('warn');
+            console.log('log', 'Hello');
+            console.warn('warn', 'Test object', { a: 1 });
             console.debug('debug');
             console.error('error');
             console.info('info');
@@ -968,16 +993,25 @@ describe('Router', () => {
         };
         await router.handler.fetch(request, {}, {});
 
-        expect(logSpy).toHaveBeenCalledWith('log');
-        expect(warnSpy).toHaveBeenCalledWith('warn');
+        expect(tracer.addLogTracer).toHaveBeenCalledTimes(1);
+        expect(logSpy).toHaveBeenCalledWith('log', 'Hello');
+        expect(warnSpy).toHaveBeenCalledWith('warn', 'Test object', { a: 1 });
         expect(debugSpy).toHaveBeenCalledWith('debug');
         expect(errorSpy).toHaveBeenCalledWith('error');
         expect(infoSpy).toHaveBeenCalledWith('info');
-        expect(logMock).toHaveBeenCalledWith(['log']);
-        expect(logMock).toHaveBeenCalledWith(['warn']);
-        expect(logMock).toHaveBeenCalledWith(['debug']);
-        expect(logMock).toHaveBeenCalledWith(['error']);
-        expect(logMock).toHaveBeenCalledWith(['info']);
+        expect(tracer.log).toHaveBeenCalledTimes(5);
+        expect(tracer.log).toHaveBeenCalledWith(['log', 'Hello']);
+        expect(tracer.log).toHaveBeenCalledWith(['warn', 'Test object', { a: 1 }]);
+        expect(tracer.log).toHaveBeenCalledWith(['debug']);
+        expect(tracer.log).toHaveBeenCalledWith(['error']);
+        expect(tracer.log).toHaveBeenCalledWith(['info']);
+        expect(tracer.data.logs.length).toBe(5);
+        expect(tracer.data.logs[0]).toEqual([['log', 'Hello']]);
+        expect(tracer.data.logs[1]).toEqual([['warn', 'Test object', { a: 1 }]]);
+        expect(tracer.data.logs[2]).toEqual([['debug']]);
+        expect(tracer.data.logs[3]).toEqual([['error']]);
+        expect(tracer.data.logs[4]).toEqual([['info']]);
+        tracer.unwrapConsole();
     });
 
     it('Should report API errors to the tracer', async () => {
@@ -985,6 +1019,7 @@ describe('Router', () => {
             tracer: {
                 setName: vi.fn(),
                 setError: vi.fn(),
+                addLogTracer: vi.fn(),
             },
             ctx: {
                 waitUntil: vi.fn(),
@@ -1033,6 +1068,7 @@ describe('Router', () => {
             tracer: {
                 setName: vi.fn(),
                 setError: vi.fn(),
+                addLogTracer: vi.fn(),
             },
             env: {
                 FIRMLY_ENV: 'local',
