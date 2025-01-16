@@ -44,10 +44,6 @@ async function createBodyAndHeaders(context, url, opts) {
             }
         :   { ...opts.headers };
 
-    if (!opts.noCookieJar) {
-        headers.cookie = await buildCookieHeader(context, url);
-    }
-
     let body;
     if (opts.json) {
         body = JSON.stringify(opts.json);
@@ -126,6 +122,7 @@ async function followRedirectWrapper(context, followRedirect, maxRedirectCount, 
                 redirectCount++;
                 url = dest;
                 if (!shouldPreserveMethodAndBody(response)) {
+                    delete headers['Content-Type'];
                     body = null;
                     method = 'GET';
                 }
@@ -200,8 +197,14 @@ export async function request(context, opts) {
     const response = await retryWrapper(maxRetryCount, async (retryCount) => {
         const followRedirect = opts.followRedirect ?? true;
         return followRedirectWrapper(context, followRedirect, 10, opts, async (url, method, headers, body) => {
+            // Construct cookie header for the request. It may have changed during the redirect.
+            if (!opts.noCookieJar) {
+                headers.cookie = await buildCookieHeader(context, url);
+            }
+
             const response = await fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount);
 
+            // Save the cookies from the response. It needs to be done before processing redirects.
             if (!opts.noCookieJar && updateCookieJar) {
                 await updateJar(context, response, url);
             }

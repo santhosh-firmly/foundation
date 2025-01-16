@@ -76,6 +76,5 @@ describe('Durable Objects Class Wrapper', () => {
             let instance = new wrappedFakeDO({}, {});
             await instance.fetch({});
         });
-        console.log(spans);
     });
 });

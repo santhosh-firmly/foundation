@@ -90,6 +90,7 @@ export default [
             'import/no-cycle': 'off',
             'import/extensions': ['error', 'always'],
             'import/no-unresolved': ['error', { ignore: ['cloudflare:test'] }],
+            'no-console': 'warn',
             'import/order': [
                 'error',
                 {

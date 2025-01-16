@@ -415,6 +415,18 @@ describe('http-client', () => {
             expect(result.json).toEqual(successJsonResponse);
             expect(result.statusCode).toEqual(302);
         });
+        it('should set cookies during redirects', async () => {
+            const context = createContextMockWithFetch();
+            createFetchMock().get('/').reply(302, successJsonResponse, { location: 'https://awesome.site/testing', 'set-cookie': 'hi=world; Path=/; domain=awesome.site' });
+
+            createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hi=world' } })
+                .get('/testing')
+                .reply(200, htmlResponse);
+
+            const result = await get(context, 'https://awesome.site/');
+            expect(result.body).toEqual(htmlResponse);
+            expect(result.statusCode).toEqual(200);
+        });
     });
 
     describe('HEAD function', () => {
@@ -509,8 +521,7 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
 
-            vi.spyOn(context, 'fetch').mockImplementationOnce(async (url, options) => {
-                console.log('fetching', url, options);
+            vi.spyOn(context, 'fetch').mockImplementationOnce(async () => {
                 throw new Error('Network connection lost');
             });
 
@@ -524,8 +535,7 @@ describe('http-client', () => {
                 external_cart_id: 'external_cart_id',
             });
 
-            vi.spyOn(context, 'fetch').mockImplementation(async (url, options) => {
-                console.log('fetching', url, options);
+            vi.spyOn(context, 'fetch').mockImplementation(async () => {
                 throw new Error('Network connection lost');
             });
 
