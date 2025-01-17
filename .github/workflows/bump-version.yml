@@ -8,7 +8,6 @@ on:
         description: 'The type of bump to perform'
         default: 'patch'
         required: true
-  push:
 
 jobs:
   bump-version:
@@ -49,7 +48,7 @@ jobs:
 
       - name: 'cat package.json'
         run: cat ./package.json
-        
+
       - name: 'Output Step'
         env:
           NEW_TAG: ${{ steps.version-bump.outputs.newTag }}
