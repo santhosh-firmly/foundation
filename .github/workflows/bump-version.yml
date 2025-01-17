@@ -1,0 +1,60 @@
+name: 'Bump Version'
+
+on:
+  workflow_dispatch:
+    inputs:
+      bumpType:
+        type: choice
+        description: 'The type of bump to perform'
+        default: 'patch'
+        options:
+          - patch
+          - minor
+          - major
+        required: true
+
+jobs:
+  bump-version:
+    name: 'Bump Version on main'
+    runs-on: self-hosted
+    permissions:
+      contents: write
+
+    steps:
+      - name: 'Checkout source code'
+        uses: 'actions/checkout@v4'
+        with:
+          ref: ${{ github.ref }}
+          clean: false
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: 'Configure Node.js 20.x'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: 'Setup git HTTP authentication for private repos'
+        run: git config --global url."https://${{ secrets.GH_TOKEN }}@github.com/".insteadOf ssh://git@github.com/
+
+      - name: 'cat package.json'
+        run: cat ./package.json
+
+      - name: 'Automated Version Bump'
+        id: version-bump
+        uses: 'phips28/gh-action-bump-version@master'
+        with:
+          tag-prefix: 'v'
+          target-branch: 'main'
+          version-type: ${{ inputs.bumpType }}
+          commit-message: 'chore(version): Bumps version to {{version}}'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
+
+      - name: 'cat package.json'
+        run: cat ./package.json
+
+      - name: 'Output Step'
+        env:
+          NEW_TAG: ${{ steps.version-bump.outputs.newTag }}
+        run: echo "New tag $NEW_TAG"
