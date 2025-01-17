@@ -40,7 +40,7 @@ jobs:
         id: version-bump
         uses: 'phips28/gh-action-bump-version@master'
         with:
-          tag-prefix: 'vtest'
+          tag-prefix: 'v'
           target-branch: 'main'
           version-type: ${{ inputs.bump-type }}
         env:
