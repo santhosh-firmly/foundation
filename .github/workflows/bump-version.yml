@@ -19,16 +19,20 @@ jobs:
 
     steps:
       - name: 'Checkout source code'
-        uses: 'actions/checkout@v2'
+        uses: 'actions/checkout@v4'
         with:
           ref: ${{ github.ref }}
+      - name: 'Configure Node.js 20.x'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
       - name: 'cat package.json'
         run: cat ./package.json
       - name: 'Automated Version Bump'
         id: version-bump
         uses: 'phips28/gh-action-bump-version@master'
         with:
-          tag-prefix: 'v'
+          tag-prefix: 'vtest'
           target-branch: 'main'
           version-type: ${{ inputs.bump-type }}
         env:
