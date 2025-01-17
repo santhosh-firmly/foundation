@@ -15,3 +15,12 @@ export function getAPISecretHeaders(context, baseUrl) {
 
     return null;
 }
+
+export function getSecretHeaders(context) {
+    const secretHeader = getAPISecretHeaders(context, context.shopConfig.base_url);
+    const headerArray = Array.isArray(secretHeader) ? secretHeader : [];
+    return headerArray.reduce((acc, { name, value }) => {
+        acc[name] = value;
+        return acc;
+    }, {});
+}
