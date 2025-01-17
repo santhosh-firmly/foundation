@@ -8,6 +8,7 @@ on:
         description: 'The type of bump to perform'
         default: 'patch'
         required: true
+  push:
 
 jobs:
   bump-version:
