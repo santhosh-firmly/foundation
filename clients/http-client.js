@@ -5,6 +5,27 @@ import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('HttpClient');
 
+// Adds secret headers for destination hostname
+// Secret headers from env vars follow the pattern 'SECRET_HEADERS_<hostname>'
+// Format in env vars should be JSON array of {name, value} objects
+function addSecretHeaders(context, headers, url) {
+    const hostName = new URL(url).hostname;
+    const headersEnv = context.env?.[`SECRET_HEADERS_${hostName}`];
+
+    if (headersEnv) {
+        try {
+            const secretHeaders = JSON.parse(headersEnv);
+            if (Array.isArray(secretHeaders)) {
+                secretHeaders.forEach(({ name, value }) => {
+                    headers[name] = value;
+                });
+            }
+        } catch (e) {
+            logger.error('addSecretHeaders', 'Failed to parse secret headers', e);
+        }
+    }
+}
+
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
     let fetcher = context.fetch.bind(context.fetch);
 
@@ -19,6 +40,8 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
         urlToBeFetched = urlObj.toString();
         fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
     }
+
+    addSecretHeaders(context, headers, url);
 
     const response = await fetcher(urlToBeFetched, {
         ...opts,

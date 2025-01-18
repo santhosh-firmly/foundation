@@ -689,4 +689,64 @@ describe('http-client', () => {
             expect(result.statusCode).toEqual(200);
         });
     });
+
+    describe('Secret headers', () => {
+        it('should add secret headers to the request', async () => {
+            // Prepare
+            const context = createContextMockWithFetch();
+            context.env = {
+                'SECRET_HEADERS_awesome.site': '[{"name": "x-firmly-auth", "value": "my-secret-auth-token"}]',
+            };
+
+            // Mock
+            createFetchMock('https://awesome.site', { reqheaders: { 'x-firmly-auth': 'my-secret-auth-token' } })
+                .get('/')
+                .reply(200, 'body');
+
+            // Run
+            const result = await get(context, 'https://awesome.site/');
+
+            // Assert
+            expect(result.statusCode).toEqual(200);
+            expect(result.body).toEqual('body');
+        });
+        it('should not fail if secret headers env is not a valid JSON', async () => {
+            // Prepare
+            const context = createContextMockWithFetch();
+            context.env = {
+                'SECRET_HEADERS_awesome.site': '[{malformed json}]',
+            };
+
+            // Mock
+            const fetchMock = vi.spyOn(context, 'fetch').mockResolvedValue(new Response('body', { status: 200 }));
+
+            // Run
+            const result = await get(context, 'https://awesome.site/');
+
+            // Assert
+            expect(result.statusCode).toEqual(200);
+            expect(result.body).toEqual('body');
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(fetchMock.mock.calls[0][1].headers['x-firmly-auth']).toBeUndefined();
+        });
+        it('should be explicit for a hostname, no aliasing or removing www.', async () => {
+            // Prepare
+            const context = createContextMockWithFetch();
+            context.env = {
+                'SECRET_HEADERS_www.awesome.site': '[{"name": "x-firmly-auth", "value": "my-secret-auth-token"}]',
+            };
+
+            // Mock
+            const fetchMock = vi.spyOn(context, 'fetch').mockResolvedValue(new Response('body', { status: 200 }));
+
+            // Run
+            const result = await get(context, 'https://awesome.site/');
+
+            // Assert
+            expect(result.statusCode).toEqual(200);
+            expect(result.body).toEqual('body');
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            expect(fetchMock.mock.calls[0][1].headers['x-firmly-auth']).toBeUndefined();
+        });
+    });
 });
