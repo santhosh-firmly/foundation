@@ -8,7 +8,7 @@ const logger = getLogger('HttpClient');
 // Adds secret headers for destination hostname
 // Secret headers from env vars follow the pattern 'SECRET_HEADERS_<hostname>'
 // Format in env vars should be JSON array of {name, value} objects
-function addSecretHeaders(context, headers, url) {
+function addSecretHeaders(context, url, headers) {
     const hostName = new URL(url).hostname;
     const headersEnv = context.env?.[`SECRET_HEADERS_${hostName}`];
 
@@ -26,36 +26,70 @@ function addSecretHeaders(context, headers, url) {
     }
 }
 
-async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
-    let fetcher = context.fetch.bind(context.fetch);
+/**
+ * Handles proxy routing for HTTP requests. We use fixed IP proxies when merchants require IP allowlisting
+ * for their services. Multiple proxy locations around the world provide redundancy in case of regional failures.
+ * The proxy destination is randomly selected from available PROXY_ environment variables.
+ */
+async function useProxy(context, url, headers, opts, action) {
+    const proxyThrough = context.proxyThrough || opts.proxyThrough;
+    if (proxyThrough) {
+        const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
+        const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
+        logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
 
-    let urlToBeFetched = url;
-    if (opts.proxyThrough) {
+        let proxy = randomSortedProxies.shift();
         const urlObj = new URL(url);
         headers['x-firmly-host'] = urlObj.host;
         headers['x-firmly-key'] = context.env.PROXY_KEY;
-        urlObj.host = context.env[`PROXY_${opts.proxyThrough}`];
+
         // HTTP is not allowed by firmly policies.
         urlObj.protocol = 'https:';
-        urlToBeFetched = urlObj.toString();
-        fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
+
+        while (proxy) {
+            urlObj.host = context.env[proxy];
+            logger.info('proxyWrapper', 'Using proxy', proxy, urlObj.host);
+
+            // For the proxy we need to use mTLS for authentication.
+            const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
+
+            const response = await action(fetcher, urlObj.toString(), headers);
+            if (response.status >= 500) {
+                proxy = randomSortedProxies.shift();
+                logger.info('proxyWrapper', 'dequeued proxy', proxy, urlObj.host);
+                // If the proxy is not available, we need to fallback to the next proxy.
+                if (!proxy) {
+                    throw new Error('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+                }
+
+                continue;
+            }
+
+            return response;
+        }
     }
 
-    addSecretHeaders(context, headers, url);
+    return action(context.fetch.bind(context.fetch), url, headers);
+}
 
-    const response = await fetcher(urlToBeFetched, {
-        ...opts,
-        method,
-        body,
-        headers,
-        redirect: 'manual',
-        retryCount,
+async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
+    addSecretHeaders(context, url, headers);
+
+    return useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
+        const response = await fetcher(urlToBeFetched, {
+            ...opts,
+            method,
+            body,
+            headers,
+            redirect: 'manual',
+            retryCount,
+        });
+
+        // Capture response data for debugging
+        sendFetchToDebugger(context, method, url, headers, body, response);
+
+        return response;
     });
-
-    // Capture response data for debugging
-    sendFetchToDebugger(context, method, url, headers, body, response);
-
-    return response;
 }
 
 async function createBodyAndHeaders(context, url, opts) {

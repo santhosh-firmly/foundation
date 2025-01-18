@@ -76,6 +76,89 @@ describe('http-client', () => {
         });
     });
 
+    describe('proxy', () => {
+        it('should use proxy if passing proxyThrough', async () => {
+            const context = createContextMockWithProxyThroughtEnv();
+
+            createFetchMock('https://sfo.proxy.com').post('/').reply(200, { hello: 'response' });
+
+            const result = await request(context, {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+                proxyThrough: 'SFO',
+            });
+
+            expect(result.json).toEqual({ hello: 'response' });
+        });
+        it('should fallback to other proxies if the API call fails before giving up', async () => {
+            const context = createContextMockWithProxyThroughtEnv();
+            context.env.PROXY_SFO = 'sfo.proxy.com';
+            context.env.PROXY_NYC = 'nyc.proxy.com';
+            context.env.PROXY_ORD = 'ord.proxy.com';
+            context.env.PROXY_LAX = 'lax.proxy.com';
+            context.env.PROXY_IAD = 'iad.proxy.com';
+            context.env.PROXY_SEA = 'sea.proxy.com';
+            context.env.PROXY_EWR = 'ewr.proxy.com';
+            context.env.PROXY_PHX = 'phx.proxy.com';
+            context.env.PROXY_MIA = 'mia.proxy.com';
+            context.env.PROXY_BWI = 'bwi.proxy.com';
+            context.env.PROXY_MCO = 'mco.proxy.com';
+            context.env.PROXY_MDW = 'mdw.proxy.com';
+
+            createFetchMock('https://sfo.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://nyc.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://ord.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://lax.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://iad.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://sea.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://ewr.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://phx.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://mia.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://bwi.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://mco.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+            createFetchMock('https://mdw.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(500, { error: true });
+
+            await expect(
+                request(context, {
+                    url: 'https://api.awesome.site/',
+                    method: 'POST',
+                    json: {
+                        hello: 'world',
+                    },
+                    maxRetryCount: 1,
+                    proxyThrough: 'SFO',
+                }),
+            ).rejects.toThrow('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+        });
+    });
+
     describe('cookie management', () => {
         it('should pass cookies if passing noCookieJar as false', async () => {
             const context = createContextMockWithFetch({
