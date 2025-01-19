@@ -75,7 +75,7 @@ export function createContextMockWithProxyThroughtEnv(sessionStateContents) {
     };
 }
 
-export default function createContextMock(additionalAttributes = {}) {
+export default function createContextMock(additionalAttributes = {}, envAttributes = {}) {
     return {
         ...additionalAttributes,
         caches: globalThis.originalCaches || globalThis.caches,
@@ -141,6 +141,8 @@ export default function createContextMock(additionalAttributes = {}) {
             ID_SERVICE_JWK_URI: 'https://keyissues.firmly.ai/key',
             ID_SERVICE_ISS_URI: 'https://keyissues.firmly.ai',
             AZURE_TENANT_ID: '98186320-48ac-4b11-b1af-9f6b0b140a45',
+            ...envAttributes,
         },
     };
 }
+

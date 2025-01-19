@@ -1,0 +1,733 @@
+# Declarative HTML Rewriter
+
+A powerful and flexible HTML transformation library that allows you to extract and transform HTML content using a declarative configuration syntax.
+
+> **Note**: This library is built specifically for Cloudflare Workers and uses Cloudflare's [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/) under the hood. It provides a declarative layer on top of HTMLRewriter to simplify complex HTML transformations and data extraction.
+
+## Features
+
+- 🔍 Extract text content, attributes, and nested structures
+- 📝 Transform data with built-in and custom formatters
+- 📦 Support for complex data structures (objects, lists, tables)
+- 🌳 Handle deeply nested XML/HTML elements
+- 🔄 Chain multiple formatters
+- 🎨 Extend with custom formatters
+
+## Requirements
+
+This library requires a Cloudflare Workers environment as it depends on Cloudflare's [HTMLRewriter API](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/). It cannot be used in other environments like Node.js or the browser.
+
+## Basic Usage
+
+Sample HTML:
+```html
+<div class="title">Hello World</div>
+```
+
+Configuration:
+```javascript
+import { createHTMLRewriter } from 'declarative-html-rewriter';
+
+const config = {
+    extractions: [
+        {
+            selector: '.title',
+            type: 'text',
+            params: {
+                variable: 'title',
+                format: 'capitalize',
+            },
+        },
+    ],
+};
+
+const results = [];
+const rewriter = await createHTMLRewriter(config, (result) => results.push(result));
+await rewriter.transform(new Response(html));
+
+// Results: [{ title: 'Hello world' }]
+```
+
+## Extraction Types
+
+### Text Extraction
+
+Sample HTML:
+```html
+<div class="description">
+    This is a product description   
+</div>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.description',
+    type: 'text',
+    params: {
+        variable: 'description',
+        format: 'trim'
+    }
+}
+
+// Result: { description: 'This is a product description' }
+```
+
+### Attribute Extraction
+
+Sample HTML:
+```html
+<img class="product-image" src="https://example.com/image.jpg" alt="Product Image">
+```
+
+Configuration:
+```javascript
+{
+    selector: 'img',
+    type: 'attribute',
+    params: {
+        attribute: 'src',
+        variable: 'imageUrl'
+    }
+}
+
+// Result: { imageUrl: 'https://example.com/image.jpg' }
+```
+
+### Object Extraction
+
+Sample HTML:
+```html
+<div class="product">
+    <h2 class="name">Wireless Headphones</h2>
+    <span class="price">$99.99</span>
+    <div class="stock">In Stock</div>
+</div>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.product',
+    type: 'object',
+    params: {
+        variable: 'product',
+        properties: [
+            {
+                selector: '.name',
+                type: 'text',
+                variable: 'name'
+            },
+            {
+                selector: '.price',
+                type: 'text',
+                variable: 'price'
+            },
+            {
+                selector: '.stock',
+                type: 'text',
+                variable: 'stockStatus'
+            }
+        ]
+    }
+}
+
+// Result: {
+//     product: {
+//         name: 'Wireless Headphones',
+//         price: '$99.99',
+//         stockStatus: 'In Stock'
+//     }
+// }
+```
+
+### List Extraction
+
+Sample HTML:
+```html
+<ul class="items">
+    <li class="item">
+        <span class="name">Item 1</span>
+        <span class="price">$10.00</span>
+    </li>
+    <li class="item">
+        <span class="name">Item 2</span>
+        <span class="price">$20.00</span>
+    </li>
+    <li class="item">
+        <span class="name">Item 3</span>
+        <span class="price">$30.00</span>
+    </li>
+</ul>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.items',
+    type: 'list',
+    params: {
+        variable: 'items',
+        itemSelector: '.item',
+        item: {
+            type: 'object',
+            params: {
+                properties: [
+                    {
+                        selector: '.name',
+                        type: 'text',
+                        variable: 'name'
+                    },
+                    {
+                        selector: '.price',
+                        type: 'text',
+                        variable: 'price'
+                    }
+                ]
+            }
+        }
+    }
+}
+
+// Result: {
+//     items: [
+//         { name: 'Item 1', price: '$10.00' },
+//         { name: 'Item 2', price: '$20.00' },
+//         { name: 'Item 3', price: '$30.00' }
+//     ]
+// }
+```
+
+### Table Extraction
+
+Sample HTML:
+```html
+<table class="data-table">
+    <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>City</th>
+    </tr>
+    <tr>
+        <td>John Doe</td>
+        <td>30</td>
+        <td>New York</td>
+    </tr>
+    <tr>
+        <td>Jane Smith</td>
+        <td>25</td>
+        <td>London</td>
+    </tr>
+</table>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.data-table',
+    type: 'table',
+    params: {
+        variable: 'table',
+        headers: [
+            {
+                selector: 'th',
+                type: 'text'
+            }
+        ],
+        rowSelector: 'tr',
+        columns: [
+            {
+                selector: 'td:nth-child(1)',
+                type: 'text',
+                variable: 'name'
+            },
+            {
+                selector: 'td:nth-child(2)',
+                type: 'text',
+                variable: 'age'
+            },
+            {
+                selector: 'td:nth-child(3)',
+                type: 'text',
+                variable: 'city'
+            }
+        ]
+    }
+}
+
+// Result: {
+//     table: {
+//         headers: ['Name', 'Age', 'City'],
+//         rows: [
+//             { name: 'John Doe', age: '30', city: 'New York' },
+//             { name: 'Jane Smith', age: '25', city: 'London' }
+//         ]
+//     }
+// }
+```
+
+## Optional Properties
+
+You can mark certain properties as optional in object extractions. When a property is marked as optional and the element is not found in the HTML, the property will be set to `null` instead of causing an error.
+
+Sample HTML:
+```html
+<div class="product">
+    <span class="name">T-Shirt</span>
+    <span class="price">$29.99</span>
+    <!-- No discount element present -->
+</div>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.product',
+    type: 'object',
+    params: {
+        variable: 'product',
+        properties: [
+            {
+                selector: '.name',
+                type: 'text',
+                variable: 'name'
+            },
+            {
+                selector: '.price',
+                type: 'text',
+                variable: 'price'
+            },
+            {
+                selector: '.discount',
+                type: 'text',
+                params: {
+                    variable: 'discount',
+                    optional: true  // Mark as optional
+                }
+            }
+        ]
+    }
+}
+
+// Result: {
+//     product: {
+//         name: 'T-Shirt',
+//         price: '$29.99',
+//         discount: null  // Optional property is null when not found
+//     }
+// }
+```
+
+## Complex E-commerce Example
+
+Here's a comprehensive example showing how to extract complex e-commerce cart data including nested objects, optional properties, and custom formatters:
+
+Sample HTML:
+```html
+<div class="shopping-cart">
+    <!-- Cart Summary -->
+    <div class="cart-summary">
+        <div class="subtotal">
+            <span class="amount">199.97</span>
+        </div>
+        <div class="shipping">
+            <span class="amount">12.99</span>
+            <div class="method">Express Delivery (2-3 days)</div>
+        </div>
+        <div class="tax">
+            <span class="amount">21.50</span>
+            <span class="rate">(10%)</span>
+        </div>
+        <div class="total">
+            <span class="amount">234.46</span>
+            <span class="currency">USD</span>
+        </div>
+    </div>
+
+    <!-- Cart Items -->
+    <ul class="cart-items">
+        <li class="cart-item" data-product-id="PRD123">
+            <h3 class="product-name">Premium Wireless Headphones</h3>
+            <span class="sku">SKU-WH-123</span>
+            <span class="category">Electronics</span>
+            <div class="product-variant">
+                <span class="color" data-color-code="#000000">Black</span>
+                <span class="size">One Size</span>
+            </div>
+            <div class="pricing">
+                <span class="original-price">149.99</span>
+                <span class="discount">-20%</span>
+                <span class="final-price">119.99</span>
+            </div>
+            <div class="quantity">
+                <input type="number" class="qty-input" value="1">
+                <span class="stock-status" data-in-stock="true">In Stock</span>
+            </div>
+        </li>
+    </ul>
+
+    <!-- Promotions -->
+    <div class="promotions">
+        <div class="promo-item" data-code="SUMMER20">
+            <span class="description">Summer Sale 20% Off</span>
+            <span class="savings">-30.00</span>
+        </div>
+    </div>
+</div>
+```
+
+Configuration:
+```javascript
+const customFormatters = {
+    formatPrice: (value) => `$${parseFloat(value).toFixed(2)}`,
+    formatDiscount: (value) => {
+        if (!value) return null;
+        const discount = parseFloat(value);
+        return discount ? `${Math.abs(discount)}% off` : null;
+    },
+    formatSavings: (value) => `-$${Math.abs(parseFloat(value)).toFixed(2)}`
+};
+
+const config = {
+    extractions: [
+        // Cart Summary
+        {
+            selector: '.cart-summary',
+            type: 'object',
+            params: {
+                variable: 'summary',
+                properties: [
+                    {
+                        selector: '.subtotal .amount',
+                        type: 'text',
+                        params: {
+                            variable: 'subtotal',
+                            format: {
+                                type: 'custom',
+                                name: 'formatPrice'
+                            }
+                        }
+                    },
+                    {
+                        selector: '.shipping',
+                        type: 'object',
+                        params: {
+                            variable: 'shipping',
+                            properties: [
+                                {
+                                    selector: '.amount',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'cost',
+                                        format: {
+                                            type: 'custom',
+                                            name: 'formatPrice'
+                                        }
+                                    }
+                                },
+                                {
+                                    selector: '.method',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'method',
+                                        format: 'trim'
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+
+        // Cart Items
+        {
+            selector: '.cart-items',
+            type: 'list',
+            params: {
+                variable: 'items',
+                itemSelector: '.cart-item',
+                item: {
+                    type: 'object',
+                    params: {
+                        properties: [
+                            {
+                                selector: '',
+                                type: 'attribute',
+                                params: {
+                                    attribute: 'data-product-id',
+                                    variable: 'id'
+                                }
+                            },
+                            {
+                                selector: '.product-name',
+                                type: 'text',
+                                params: {
+                                    variable: 'name',
+                                    format: 'trim'
+                                }
+                            },
+                            {
+                                selector: '.pricing',
+                                type: 'object',
+                                params: {
+                                    variable: 'pricing',
+                                    properties: [
+                                        {
+                                            selector: '.original-price',
+                                            type: 'text',
+                                            params: {
+                                                variable: 'original',
+                                                format: {
+                                                    type: 'custom',
+                                                    name: 'formatPrice'
+                                                }
+                                            }
+                                        },
+                                        {
+                                            selector: '.discount',
+                                            type: 'text',
+                                            params: {
+                                                variable: 'discount',
+                                                format: {
+                                                    type: 'custom',
+                                                    name: 'formatDiscount'
+                                                },
+                                                optional: true
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    }
+                }
+            }
+        }
+    ]
+};
+
+// Result:
+// {
+//     summary: {
+//         subtotal: '$199.97',
+//         shipping: {
+//             cost: '$12.99',
+//             method: 'Express Delivery (2-3 days)'
+//         }
+//     },
+//     items: [
+//         {
+//             id: 'PRD123',
+//             name: 'Premium Wireless Headphones',
+//             pricing: {
+//                 original: '$149.99',
+//                 discount: '20% off'
+//             }
+//         }
+//     ]
+// }
+```
+
+This example demonstrates:
+- Nested object extraction (cart summary, shipping details)
+- List extraction with complex items (cart items)
+- Optional properties with custom formatting (discount)
+- Custom formatters for price and discount values
+- Attribute extraction from elements
+- Combining multiple extraction types
+
+## Built-in Formatters
+
+- `trim`: Remove leading and trailing whitespace
+- `capitalize`: Capitalize the first letter, lowercase the rest
+- `uppercase`: Convert text to uppercase
+- `date`: Convert text to ISO date string
+
+## Formatters
+
+### Chaining Formatters
+
+Sample HTML:
+```html
+<div class="text">   hello WORLD   </div>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.text',
+    type: 'text',
+    params: {
+        variable: 'text',
+        format: ['trim', 'capitalize']
+    }
+}
+
+// Result: { text: 'Hello world' }
+```
+
+### Custom Formatters
+
+Sample HTML:
+```html
+<div class="price">1234.5678</div>
+<div class="text">hello world</div>
+```
+
+Configuration:
+```javascript
+const customFormatters = {
+    formatPrice: (value) => `$${parseFloat(value).toFixed(2)}`,
+    addExclamation: (value, options = {}) => `${value}${'!'.repeat(options.count || 1)}`
+};
+
+const config = {
+    extractions: [
+        {
+            selector: '.price',
+            type: 'text',
+            params: {
+                variable: 'price',
+                format: {
+                    type: 'custom',
+                    name: 'formatPrice'
+                }
+            }
+        },
+        {
+            selector: '.text',
+            type: 'text',
+            params: {
+                variable: 'text',
+                format: [
+                    'capitalize',
+                    {
+                        type: 'custom',
+                        name: 'addExclamation',
+                        options: { count: 3 }
+                    }
+                ]
+            }
+        }
+    ]
+};
+
+// Result: {
+//     price: '$1234.57',
+//     text: 'Hello world!!!'
+// }
+```
+
+## XML Support
+
+Sample XML:
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<order>
+    <customer>
+        <name>John Doe</name>
+        <contact>
+            <email>john@example.com</email>
+            <phone>123-456-7890</phone>
+            <address>
+                <street>123 Main St</street>
+                <city>Anytown</city>
+                <country>USA</country>
+            </address>
+        </contact>
+    </customer>
+</order>
+```
+
+Configuration:
+```javascript
+const config = {
+    extractions: [
+        {
+            selector: 'customer',
+            type: 'object',
+            params: {
+                variable: 'customer',
+                properties: [
+                    {
+                        selector: 'name',
+                        type: 'text',
+                        params: {
+                            variable: 'name'
+                        }
+                    },
+                    {
+                        selector: 'contact',
+                        type: 'object',
+                        params: {
+                            variable: 'contact',
+                            properties: [
+                                {
+                                    selector: 'email',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'email'
+                                    }
+                                },
+                                {
+                                    selector: 'phone',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'phone'
+                                    }
+                                },
+                                {
+                                    selector: 'address',
+                                    type: 'object',
+                                    params: {
+                                        variable: 'address',
+                                        properties: [
+                                            {
+                                                selector: 'street',
+                                                type: 'text',
+                                                params: {
+                                                    variable: 'street'
+                                                }
+                                            },
+                                            {
+                                                selector: 'city',
+                                                type: 'text',
+                                                params: {
+                                                    variable: 'city'
+                                                }
+                                            },
+                                            {
+                                                selector: 'country',
+                                                type: 'text',
+                                                params: {
+                                                    variable: 'country'
+                                                }
+                                            }
+                                        ]
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+};
+
+// Result: {
+//     customer: {
+//         name: 'John Doe',
+//         contact: {
+//             email: 'john@example.com',
+//             phone: '123-456-7890',
+//             address: {
+//                 street: '123 Main St',
+//                 city: 'Anytown',
+//                 country: 'USA'
+//             }
+//         }
+//     }
+// }
+```
