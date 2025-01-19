@@ -332,86 +332,113 @@ function createHandler(context, extraction, callback, customFormatters = {}) {
     }
 }
 
+const registerObjectHandlers = (rewriter, extraction, properties) => {
+    logger.debug('Registering object property handlers', {
+        selector: extraction.selector,
+        properties: properties.map((p) => p.selector),
+    });
+
+    properties.forEach((prop) => {
+        const fullSelector = `${extraction.selector} ${prop.selector}`;
+        logger.debug('Registering object property handler', {
+            parentSelector: extraction.selector,
+            propertySelector: prop.selector,
+            fullSelector,
+        });
+
+        if (prop.handler.properties) {
+            prop.handler.properties.forEach((nestedProp) => {
+                const nestedSelector = `${prop.selector} ${nestedProp.selector}`;
+                rewriter.on(nestedSelector, nestedProp.handler);
+            });
+        }
+
+        rewriter.on(fullSelector, prop.handler);
+    });
+};
+
+const registerListHandlers = (rewriter, extraction, itemHandler) => {
+    logger.debug('Registering list item handler', {
+        selector: extraction.selector,
+        itemSelector: itemHandler.selector,
+    });
+
+    rewriter.on(itemHandler.selector, itemHandler.handler);
+
+    if (!itemHandler.handler.properties) return;
+
+    logger.debug('Registering list item property handlers', {
+        selector: itemHandler.selector,
+        properties: itemHandler.handler.properties.map((p) => p.selector),
+    });
+
+    itemHandler.handler.properties.forEach((prop) => {
+        const fullSelector = `${itemHandler.selector} ${prop.selector}`;
+
+        if (prop.handler.properties) {
+            prop.handler.properties.forEach((nestedProp) => {
+                const nestedSelector = `${fullSelector} ${nestedProp.selector}`;
+                rewriter.on(nestedSelector, nestedProp.handler);
+            });
+        }
+
+        rewriter.on(fullSelector, prop.handler);
+    });
+};
+
+const registerTableHandlers = (rewriter, extraction, handler) => {
+    if (handler.headerHandler) {
+        logger.debug('Registering table header handlers', {
+            selector: extraction.selector,
+            headers: handler.headerHandler.map((h) => h.selector),
+        });
+        handler.headerHandler.forEach((header) => {
+            rewriter.on(header.selector, header.handler);
+        });
+    }
+
+    if (handler.rowHandler) {
+        logger.debug('Registering table row handler', {
+            selector: extraction.selector,
+            rowSelector: handler.rowHandler.selector,
+        });
+        rewriter.on(handler.rowHandler.selector, handler.rowHandler.handler);
+    }
+
+    if (handler.columnHandlers) {
+        logger.debug('Registering table column handlers', {
+            selector: extraction.selector,
+            columns: handler.columnHandlers.map((c) => c.selector),
+        });
+        handler.columnHandlers.forEach((column) => {
+            rewriter.on(column.selector, column.handler);
+        });
+    }
+};
+
 function registerHandlers(rewriter, extraction, handler) {
-    logger.debug('Registering handlers', { type: extraction.type, selector: extraction.selector });
+    if (!rewriter || !extraction || !handler) return;
+
+    logger.debug('Registering handlers', {
+        type: extraction.type,
+        selector: extraction.selector,
+    });
+
     rewriter.on(extraction.selector, handler);
 
-    // Handle nested selectors for complex types
     if (extraction.type === EXTRACTION_TYPES.OBJECT && handler.properties) {
-        logger.debug('Registering object property handlers', {
-            selector: extraction.selector,
-            properties: handler.properties.map((p) => p.selector),
-        });
-        handler.properties.forEach((prop) => {
-            // For object properties, prefix the selector with the parent selector for direct children
-            const fullSelector = `${extraction.selector} ${prop.selector}`;
-            logger.debug('Registering object property handler', {
-                parentSelector: extraction.selector,
-                propertySelector: prop.selector,
-                fullSelector,
-            });
-            // Recursively register handlers for nested objects
-            if (prop.handler.properties) {
-                prop.handler.properties.forEach((nestedProp) => {
-                    const nestedSelector = `${prop.selector} ${nestedProp.selector}`;
-                    rewriter.on(nestedSelector, nestedProp.handler);
-                });
-            }
-            rewriter.on(fullSelector, prop.handler);
-        });
+        registerObjectHandlers(rewriter, extraction, handler.properties);
+        return;
     }
+
     if (extraction.type === EXTRACTION_TYPES.LIST && handler.itemHandler) {
-        logger.debug('Registering list item handler', {
-            selector: extraction.selector,
-            itemSelector: handler.itemHandler.selector,
-        });
-        rewriter.on(handler.itemHandler.selector, handler.itemHandler.handler);
-        // Register property handlers for list items if they exist
-        if (handler.itemHandler.handler.properties) {
-            logger.debug('Registering list item property handlers', {
-                selector: handler.itemHandler.selector,
-                properties: handler.itemHandler.handler.properties.map((p) => p.selector),
-            });
-            handler.itemHandler.handler.properties.forEach((prop) => {
-                // For list item properties, prefix the selector with the item selector for direct children
-                const fullSelector = `${handler.itemHandler.selector} ${prop.selector}`;
-                // Recursively register handlers for nested objects in list items
-                if (prop.handler.properties) {
-                    prop.handler.properties.forEach((nestedProp) => {
-                        const nestedSelector = `${fullSelector} ${nestedProp.selector}`;
-                        rewriter.on(nestedSelector, nestedProp.handler);
-                    });
-                }
-                rewriter.on(fullSelector, prop.handler);
-            });
-        }
+        registerListHandlers(rewriter, extraction, handler.itemHandler);
+        return;
     }
+
     if (extraction.type === EXTRACTION_TYPES.TABLE) {
-        if (handler.headerHandler) {
-            logger.debug('Registering table header handlers', {
-                selector: extraction.selector,
-                headers: handler.headerHandler.map((h) => h.selector),
-            });
-            handler.headerHandler.forEach((header) => {
-                rewriter.on(header.selector, header.handler);
-            });
-        }
-        if (handler.rowHandler) {
-            logger.debug('Registering table row handler', {
-                selector: extraction.selector,
-                rowSelector: handler.rowHandler.selector,
-            });
-            rewriter.on(handler.rowHandler.selector, handler.rowHandler.handler);
-        }
-        if (handler.columnHandlers) {
-            logger.debug('Registering table column handlers', {
-                selector: extraction.selector,
-                columns: handler.columnHandlers.map((c) => c.selector),
-            });
-            handler.columnHandlers.forEach((column) => {
-                rewriter.on(column.selector, column.handler);
-            });
-        }
+        registerTableHandlers(rewriter, extraction, handler);
+        return;
     }
 }
 
