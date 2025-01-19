@@ -26,7 +26,7 @@ Sample HTML:
 
 Configuration:
 ```javascript
-import { createHTMLRewriter } from 'declarative-html-rewriter';
+import { createHTMLRewriter } from 'foundation/html-rewriter/declarative-html-rewriter.js';
 
 const config = {
     extractions: [
