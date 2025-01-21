@@ -538,6 +538,139 @@ This example demonstrates:
 - Attribute extraction from elements
 - Combining multiple extraction types
 
+
+### Nested List Extraction
+
+The extractor supports deeply nested list structures, allowing you to extract hierarchical data where lists contain objects that themselves contain nested lists.
+
+Sample HTML:
+```html
+<div class="departments">
+    <div class="department">
+        <h2>Electronics</h2>
+        <ul class="items">
+            <li class="item">
+                <span class="name">Smartphone</span>
+                <ul class="specs">
+                    <li class="spec">
+                        <span class="label">Screen</span>
+                        <span class="value">6.1 inch</span>
+                    </li>
+                    <li class="spec">
+                        <span class="label">Battery</span>
+                        <span class="value">4000mAh</span>
+                    </li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+</div>
+```
+
+Configuration:
+```javascript
+{
+    selector: '.departments',
+    type: 'list',
+    params: {
+        variable: 'departments',
+        itemSelector: '.department',
+        item: {
+            type: 'object',
+            params: {
+                properties: [
+                    {
+                        selector: 'h2',
+                        type: 'text',
+                        params: {
+                            variable: 'name'
+                        }
+                    },
+                    {
+                        selector: '.items',
+                        type: 'list',  // First level of nesting
+                        params: {
+                            variable: 'items',
+                            itemSelector: '.item',
+                            item: {
+                                type: 'object',
+                                params: {
+                                    properties: [
+                                        {
+                                            selector: '.name',
+                                            type: 'text',
+                                            params: {
+                                                variable: 'name'
+                                            }
+                                        },
+                                        {
+                                            selector: '.specs',
+                                            type: 'list',  // Second level of nesting
+                                            params: {
+                                                variable: 'specifications',
+                                                itemSelector: '.spec',
+                                                item: {
+                                                    type: 'object',
+                                                    params: {
+                                                        properties: [
+                                                            {
+                                                                selector: '.label',
+                                                                type: 'text',
+                                                                params: {
+                                                                    variable: 'label'
+                                                                }
+                                                            },
+                                                            {
+                                                                selector: '.value',
+                                                                type: 'text',
+                                                                params: {
+                                                                    variable: 'value'
+                                                                }
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    }
+}
+```
+
+This configuration will produce:
+```javascript
+{
+    departments: [
+        {
+            name: 'Electronics',
+            items: [
+                {
+                    name: 'Smartphone',
+                    specifications: [
+                        { label: 'Screen', value: '6.1 inch' },
+                        { label: 'Battery', value: '4000mAh' }
+                    ]
+                }
+            ]
+        }
+    ]
+}
+```
+
+Key features of nested list extraction:
+- Lists can be nested to any depth within objects or other lists
+- Each level can use different extraction types (text, attributes, objects, lists)
+- Each level can have its own CSS selectors and variable names
+- Properties from different levels are correctly aggregated into the final structure
+
+
 ## Built-in Formatters
 
 - `trim`: Remove leading and trailing whitespace

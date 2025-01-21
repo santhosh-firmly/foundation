@@ -513,7 +513,7 @@ describe('HTML Extractor', () => {
                             params: {
                                 properties: [
                                     {
-                                        selector: 'book',
+                                        selector: '',
                                         type: 'attribute',
                                         params: {
                                             attribute: 'id',
@@ -704,7 +704,7 @@ describe('HTML Extractor', () => {
                             params: {
                                 properties: [
                                     {
-                                        selector: 'item',
+                                        selector: '',
                                         type: 'attribute',
                                         params: {
                                             attribute: 'sku',
@@ -1660,6 +1660,183 @@ describe('HTML Extractor', () => {
                     currency: 'USD',
                     value: 99.99,
                 },
+            },
+        ]);
+    });
+
+    test('extracts nested lists with mixed types', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const html = `
+            <div class="departments">
+                <div class="department">
+                    <h2>Electronics</h2>
+                    <ul class="items">
+                        <li class="item">
+                            <span class="name">Smartphone</span>
+                            <ul class="specs">
+                                <li class="spec">
+                                    <span class="label">Screen</span>
+                                    <span class="value">6.1 inch</span>
+                                </li>
+                                <li class="spec">
+                                    <span class="label">Battery</span>
+                                    <span class="value">4000mAh</span>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="item">
+                            <span class="name">Laptop</span>
+                            <ul class="specs">
+                                <li class="spec">
+                                    <span class="label">CPU</span>
+                                    <span class="value">i7 12th Gen</span>
+                                </li>
+                                <li class="spec">
+                                    <span class="label">RAM</span>
+                                    <span class="value">16GB</span>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+                <div class="department">
+                    <h2>Clothing</h2>
+                    <ul class="items">
+                        <li class="item">
+                            <span class="name">T-Shirt</span>
+                            <ul class="specs">
+                                <li class="spec">
+                                    <span class="label">Size</span>
+                                    <span class="value">Large</span>
+                                </li>
+                                <li class="spec">
+                                    <span class="label">Color</span>
+                                    <span class="value">Blue</span>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        `;
+
+        const config = {
+            extractions: [
+                {
+                    selector: '.departments',
+                    type: 'list',
+                    params: {
+                        variable: 'departments',
+                        itemSelector: '.department',
+                        item: {
+                            type: 'object',
+                            params: {
+                                properties: [
+                                    {
+                                        selector: 'h2',
+                                        type: 'text',
+                                        params: {
+                                            variable: 'name',
+                                        },
+                                    },
+                                    {
+                                        selector: '.items',
+                                        type: 'list',
+                                        params: {
+                                            variable: 'items',
+                                            itemSelector: '.item',
+                                            item: {
+                                                type: 'object',
+                                                params: {
+                                                    properties: [
+                                                        {
+                                                            selector: '.name',
+                                                            type: 'text',
+                                                            params: {
+                                                                variable: 'name',
+                                                            },
+                                                        },
+                                                        {
+                                                            selector: '.specs',
+                                                            type: 'list',
+                                                            params: {
+                                                                variable: 'specifications',
+                                                                itemSelector: '.spec',
+                                                                item: {
+                                                                    type: 'object',
+                                                                    params: {
+                                                                        properties: [
+                                                                            {
+                                                                                selector: '.label',
+                                                                                type: 'text',
+                                                                                params: {
+                                                                                    variable: 'label',
+                                                                                },
+                                                                            },
+                                                                            {
+                                                                                selector: '.value',
+                                                                                type: 'text',
+                                                                                params: {
+                                                                                    variable: 'value',
+                                                                                },
+                                                                            },
+                                                                        ],
+                                                                    },
+                                                                },
+                                                            },
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    },
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+
+        expect(results).toEqual([
+            {
+                departments: [
+                    {
+                        name: 'Electronics',
+                        items: [
+                            {
+                                name: 'Smartphone',
+                                specifications: [
+                                    { label: 'Screen', value: '6.1 inch' },
+                                    { label: 'Battery', value: '4000mAh' },
+                                ],
+                            },
+                            {
+                                name: 'Laptop',
+                                specifications: [
+                                    { label: 'CPU', value: 'i7 12th Gen' },
+                                    { label: 'RAM', value: '16GB' },
+                                ],
+                            },
+                        ],
+                    },
+                    {
+                        name: 'Clothing',
+                        items: [
+                            {
+                                name: 'T-Shirt',
+                                specifications: [
+                                    { label: 'Size', value: 'Large' },
+                                    { label: 'Color', value: 'Blue' },
+                                ],
+                            },
+                        ],
+                    },
+                ],
             },
         ]);
     });

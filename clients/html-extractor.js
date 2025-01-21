@@ -106,21 +106,38 @@ function createTextHandler(context, extraction, callback, customFormatters = {})
     };
 }
 
-function createAttributeHandler(context, extraction, callback, customFormatters = {}) {
+const createAttributeHandler = (context, extraction, callback, customFormatters = {}) => {
+    const { params } = extraction;
+    const { attribute } = params;
     return {
+        selector: params.selector,
         element(element) {
-            logger.debug('Attribute handler: element start', { selector: extraction.selector });
-            const attrValue = decode(element.getAttribute(extraction.params?.attribute));
-            const formattedValue = formatValue(context, attrValue, extraction.params?.format, customFormatters);
-            logger.debug('Attribute handler: element end', { attrValue, formattedValue, selector: extraction.selector });
-            if (extraction.params?.variable) {
-                callback({ [extraction.params.variable]: formattedValue });
+            const attrValue = decode(element.getAttribute(attribute));
+            const formattedValue = formatValue(context, attrValue, params?.format, customFormatters);
+            if (params?.variable) {
+                callback({ [params.variable]: formattedValue });
             } else {
                 callback(formattedValue);
             }
         },
+        properties: [
+            {
+                selector: params.selector,
+                handler: {
+                    element(element) {
+                        const attrValue = decode(element.getAttribute(attribute));
+                        const formattedValue = formatValue(context, attrValue, params?.format, customFormatters);
+                        if (params?.variable) {
+                            callback({ [params.variable]: formattedValue });
+                        } else {
+                            callback(formattedValue);
+                        }
+                    },
+                },
+            },
+        ],
     };
-}
+};
 
 function createObjectHandler(context, extraction, callback, customFormatters = {}) {
     let result = {};
@@ -207,9 +224,7 @@ function createObjectHandler(context, extraction, callback, customFormatters = {
 }
 
 function createListHandler(context, extraction, callback, customFormatters = {}) {
-    const items = [];
-    let currentItem = null;
-    let currentText = '';
+    let items = [];
 
     return {
         element(element) {
@@ -221,61 +236,31 @@ function createListHandler(context, extraction, callback, customFormatters = {})
                 } else {
                     callback(items);
                 }
+                items = [];
             });
         },
         itemHandler: {
             selector: extraction.params.itemSelector,
-            handler: {
-                element(element) {
-                    logger.debug('List handler: item start', { selector: extraction.params.itemSelector });
-                    currentItem = {};
-                    currentText = '';
-                    // Handle attributes on the item element itself
-                    extraction.params.item.params?.properties?.forEach((prop) => {
-                        if (prop.type === EXTRACTION_TYPES.ATTRIBUTE && prop.selector === extraction.params.itemSelector) {
-                            const attrValue = decode(element.getAttribute(prop.params?.attribute));
-                            const formattedValue = formatValue(context, attrValue, prop.params?.format, customFormatters);
-                            if (prop.params?.variable) {
-                                currentItem[prop.params.variable] = formattedValue;
-                            }
-                        }
+            handler: createHandler(
+                context,
+                extraction.params.item,
+                (value) => {
+                    logger.debug('List handler: item value', {
+                        selector: extraction.params.itemSelector,
+                        value,
                     });
-                    element.onEndTag(() => {
-                        logger.debug('List handler: item end', { selector: extraction.params.itemSelector, currentItem });
-                        if (extraction.params.item.type === 'text') {
-                            items.push(currentText.trim());
-                        } else if (Object.keys(currentItem).length > 0) {
-                            items.push(currentItem);
+                    // Only unwrap values if they're from a variable-based extraction
+                    if (typeof value === 'object' && !Array.isArray(value)) {
+                        const keys = Object.keys(value);
+                        if (keys.length === 1 && extraction.params.item.params?.variable === keys[0]) {
+                            items.push(value[keys[0]]);
+                            return;
                         }
-                        currentItem = null;
-                        currentText = '';
-                    });
-                },
-                text(text) {
-                    if (extraction.params.item.type === 'text') {
-                        currentText += text.text;
                     }
+                    items.push(value);
                 },
-                properties: extraction.params.item.params?.properties?.map((prop) => ({
-                    selector: prop.selector,
-                    handler: createHandler(
-                        context,
-                        prop,
-                        (value) => {
-                            logger.debug('List handler: item property', {
-                                selector: prop.selector,
-                                variable: prop.params?.variable,
-                                value,
-                            });
-                            if (currentItem && prop.params?.variable) {
-                                const propValue = typeof value === 'object' ? Object.values(value)[0] : value;
-                                currentItem[prop.params.variable] = propValue;
-                            }
-                        },
-                        customFormatters,
-                    ),
-                })),
-            },
+                customFormatters,
+            ),
         },
     };
 }
@@ -465,13 +450,15 @@ const registerObjectHandlers = (rewriter, extraction, properties) => {
     });
 };
 
-const registerListHandlers = (rewriter, extraction, itemHandler) => {
+const registerListHandlers = (rewriter, extraction, itemHandler, parentSelector = '') => {
     logger.debug('Registering list item handler', {
         selector: extraction.selector,
         itemSelector: itemHandler.selector,
+        parentSelector,
     });
 
-    rewriter.on(itemHandler.selector, itemHandler.handler);
+    const fullItemSelector = parentSelector ? `${parentSelector} ${itemHandler.selector}` : `${extraction.selector} ${itemHandler.selector}`;
+    rewriter.on(fullItemSelector, itemHandler.handler);
 
     if (!itemHandler.handler.properties) return;
 
@@ -481,8 +468,12 @@ const registerListHandlers = (rewriter, extraction, itemHandler) => {
     });
 
     itemHandler.handler.properties.forEach((prop) => {
-        const fullSelector = `${itemHandler.selector} ${prop.selector}`;
+        const fullSelector = `${fullItemSelector} ${prop.selector}`;
 
+        // Register the property handler
+        rewriter.on(fullSelector, prop.handler);
+
+        // If this property has nested properties, register them
         if (prop.handler.properties) {
             prop.handler.properties.forEach((nestedProp) => {
                 const nestedSelector = `${fullSelector} ${nestedProp.selector}`;
@@ -490,7 +481,10 @@ const registerListHandlers = (rewriter, extraction, itemHandler) => {
             });
         }
 
-        rewriter.on(fullSelector, prop.handler);
+        // If this property is a list, recursively register its handlers
+        if (prop.handler.itemHandler) {
+            registerListHandlers(rewriter, extraction, prop.handler.itemHandler, fullSelector);
+        }
     });
 };
 
