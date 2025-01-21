@@ -21,7 +21,9 @@
         "test:worker-ui": "npm run test:worker-watch -- --ui",
         "test:cli": "vitest run --silent -c ./vitest.cli.config.js ./tests/cli-tests",
         "test:cli-watch": "vitest -c ./vitest.cli.config.js ./tests/cli-tests",
-        "test:cli-ui": "npm run test:cli-watch -- --ui"
+        "test:cli-ui": "npm run test:cli-watch -- --ui",
+        "update-version": "npm version",
+        "update-version-no-hooks": "npm version --no-commit-hooks"
     },
     "author": "",
     "license": "ISC",
