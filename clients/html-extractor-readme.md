@@ -1,22 +1,23 @@
-# Declarative HTML Rewriter
+# Declarative HTML Extractor
 
-A powerful and flexible HTML transformation library that allows you to extract and transform HTML content using a declarative configuration syntax.
+A powerful and flexible HTML extraction library that allows you to extract and transform HTML content using a declarative configuration syntax.
 
-> **Note**: This library is built specifically for Cloudflare Workers and uses Cloudflare's [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/) under the hood. It provides a declarative layer on top of HTMLRewriter to simplify complex HTML transformations and data extraction.
+> **Note**: This library is built specifically for Cloudflare Workers and uses Cloudflare's [HTMLRewriter](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/) under the hood. It provides a declarative layer on top of HTMLRewriter to simplify complex data extraction from HTML.
 
 ## Features
 
 - 🔍 Extract text content, attributes, and nested structures
-- 📝 Transform data with built-in and custom formatters
+- 📝 Transform extracted data with built-in and custom formatters
 - 📦 Support for complex data structures (objects, lists, tables)
 - 🌳 Handle deeply nested XML/HTML elements
 - 🔄 Chain multiple formatters
+- 🔄 Custom extraction handlers
 - 🎨 Extend with custom formatters
 
 ## Requirements
 
 This library requires a Cloudflare Workers environment as it depends on Cloudflare's [HTMLRewriter API](https://developers.cloudflare.com/workers/runtime-apis/html-rewriter/). It cannot be used in other environments like Node.js or the browser.
-
+ 
 ## Basic Usage
 
 Sample HTML:
@@ -26,7 +27,7 @@ Sample HTML:
 
 Configuration:
 ```javascript
-import { createHTMLRewriter } from 'foundation/html-rewriter/declarative-html-rewriter.js';
+import { createHTMLExtractor } from 'foundation/clients/html-extractor.js';
 
 const config = {
     extractions: [
@@ -42,8 +43,8 @@ const config = {
 };
 
 const results = [];
-const rewriter = await createHTMLRewriter(config, (result) => results.push(result));
-await rewriter.transform(new Response(html));
+const extractor = await createHTMLExtractor(config, (result) => results.push(result));
+await extractor.process(new Response(html));
 
 // Results: [{ title: 'Hello world' }]
 ```
@@ -731,3 +732,114 @@ const config = {
 //     }
 // }
 ```
+
+## Custom Extraction Handler
+
+For complex transformations or when you need direct access to the raw HTMLRewriter element, you can use the custom extraction type. This allows you to provide your own handler function to process elements.
+
+Sample HTML:
+```html
+<div class="product-grid">
+    <article class="product" 
+        data-id="123" 
+        data-name="Gaming Mouse" 
+        data-price="79.99"
+        data-stock="5"
+        data-category="Gaming"
+        data-tags="gaming,mouse,rgb">
+        <div class="status" data-in-stock="true">In Stock</div>
+    </article>
+    <article class="product" 
+        data-id="456" 
+        data-name="Mechanical Keyboard" 
+        data-price="159.99"
+        data-stock="0"
+        data-category="Gaming"
+        data-tags="gaming,keyboard,mechanical">
+        <div class="status" data-in-stock="false">Out of Stock</div>
+    </article>
+</div>
+```
+
+Configuration:
+```javascript
+let products = [];
+const config = {
+    extractions: [
+        {
+            selector: '.product',
+            type: 'custom',
+            params: {
+                variable: 'products',
+                _ref: products,  // Reference to maintain state across elements
+                handler: (element) => {
+                    // Extract and process all data attributes
+                    const id = element.getAttribute('data-id');
+                    const name = element.getAttribute('data-name');
+                    const price = parseFloat(element.getAttribute('data-price'));
+                    const stock = parseInt(element.getAttribute('data-stock'));
+                    const category = element.getAttribute('data-category');
+                    const tags = element.getAttribute('data-tags')?.split(',') || [];
+
+                    // Complex processing
+                    products.push({
+                        id,
+                        name,
+                        price: `$${price.toFixed(2)}`,
+                        category,
+                        tags,
+                        inventory: {
+                            quantity: stock,
+                            status: stock > 0 ? 'in_stock' : 'out_of_stock',
+                            level: stock > 10 ? 'high' : stock > 5 ? 'medium' : 'low'
+                        }
+                    });
+                    return products;
+                }
+            }
+        }
+    ]
+};
+
+// Result:
+// {
+//     products: [
+//         {
+//             id: '123',
+//             name: 'Gaming Mouse',
+//             price: '$79.99',
+//             category: 'Gaming',
+//             tags: ['gaming', 'mouse', 'rgb'],
+//             inventory: {
+//                 quantity: 5,
+//                 status: 'in_stock',
+//                 level: 'low'
+//             }
+//         },
+//         {
+//             id: '456',
+//             name: 'Mechanical Keyboard',
+//             price: '$159.99',
+//             category: 'Gaming',
+//             tags: ['gaming', 'keyboard', 'mechanical'],
+//             inventory: {
+//                 quantity: 0,
+//                 status: 'out_of_stock',
+//                 level: 'low'
+//             }
+//         }
+//     ]
+// }
+```
+
+The custom extraction handler provides:
+- Direct access to HTMLRewriter element methods
+- Ability to perform complex transformations
+- State management across multiple elements using `_ref`
+- Full control over the extraction and transformation process
+
+The `_ref` parameter allows you to maintain state across multiple elements that match your selector. This is particularly useful when you need to:
+- Build an array of items
+- Aggregate data from multiple elements
+- Track relationships between elements
+- Perform calculations across elements

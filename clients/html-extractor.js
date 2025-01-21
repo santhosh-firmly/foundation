@@ -3,6 +3,8 @@ import { decode } from 'html-entities';
 import { getLogger } from '../utils/log.js';
 import { tryConsume } from '../utils/stream.js';
 
+import { htmlGetAttribute, htmlGetMultipleAttribute } from './html-client.js';
+
 let logger;
 
 const EXTRACTION_TYPES = {
@@ -11,6 +13,7 @@ const EXTRACTION_TYPES = {
     OBJECT: 'object',
     LIST: 'list',
     TABLE: 'table',
+    CUSTOM: 'custom',
 };
 
 const FORMAT_TYPES = {
@@ -18,15 +21,19 @@ const FORMAT_TYPES = {
     CAPITALIZE: 'capitalize',
     DATE: 'date',
     UPPERCASE: 'uppercase',
+    LOWERCASE: 'lowercase',
+    PRICE: 'price',
+    PRICE_INTEGER: 'price_integer',
+    CURRENCY: 'currency',
     CUSTOM: 'custom',
 };
 
-const formatValue = (value, format, customFormatters = {}) => {
+const formatValue = (context, value, format, customFormatters = {}) => {
     if (!format) return value;
 
     // Handle array of formats
     if (Array.isArray(format)) {
-        return format.reduce((val, fmt) => formatValue(val, fmt, customFormatters), value);
+        return format.reduce((val, fmt) => formatValue(context, val, fmt, customFormatters), value);
     }
 
     // Handle format object with type and options
@@ -35,7 +42,7 @@ const formatValue = (value, format, customFormatters = {}) => {
             return customFormatters[format.name](value, format.options);
         }
         const formatType = format.type;
-        return formatValue(value, formatType, customFormatters);
+        return formatValue(context, value, formatType, customFormatters);
     }
 
     // Handle standard format types
@@ -48,6 +55,29 @@ const formatValue = (value, format, customFormatters = {}) => {
             return new Date(value)?.toISOString();
         case FORMAT_TYPES.UPPERCASE:
             return value?.toUpperCase();
+        case FORMAT_TYPES.LOWERCASE:
+            return value?.toLowerCase();
+        case FORMAT_TYPES.PRICE:
+            if (typeof value === 'string') {
+                return parseFloat(value.replaceAll(/[^\d.]/g, ''));
+            }
+            return value;
+        case FORMAT_TYPES.PRICE_INTEGER:
+            if (typeof value === 'string') {
+                return parseFloat(value.replaceAll(/[^\d.]/g, '')) / 100;
+            }
+            return value / 100;
+        case FORMAT_TYPES.CURRENCY:
+            if (typeof value === 'string') {
+                return {
+                    currency: context?.shopConfig?.shop_currency || 'USD',
+                    value: parseFloat(value.replaceAll(/[^\d.]/g, '')),
+                };
+            }
+            return {
+                currency: context?.shopConfig?.shop_currency,
+                value,
+            };
         default:
             return value;
     }
@@ -61,7 +91,7 @@ function createTextHandler(context, extraction, callback, customFormatters = {})
             this.parts = [];
             element.onEndTag(() => {
                 const text = decode(this.parts.join(''));
-                const formattedText = formatValue(text, extraction.params?.format, customFormatters);
+                const formattedText = formatValue(context, text, extraction.params?.format, customFormatters);
                 logger.debug('Text handler: element end', { text, formattedText, selector: extraction.selector });
                 if (extraction.params?.variable) {
                     callback({ [extraction.params.variable]: formattedText });
@@ -81,7 +111,7 @@ function createAttributeHandler(context, extraction, callback, customFormatters 
         element(element) {
             logger.debug('Attribute handler: element start', { selector: extraction.selector });
             const attrValue = decode(element.getAttribute(extraction.params?.attribute));
-            const formattedValue = formatValue(attrValue, extraction.params?.format, customFormatters);
+            const formattedValue = formatValue(context, attrValue, extraction.params?.format, customFormatters);
             logger.debug('Attribute handler: element end', { attrValue, formattedValue, selector: extraction.selector });
             if (extraction.params?.variable) {
                 callback({ [extraction.params.variable]: formattedValue });
@@ -204,7 +234,7 @@ function createListHandler(context, extraction, callback, customFormatters = {})
                     extraction.params.item.params?.properties?.forEach((prop) => {
                         if (prop.type === EXTRACTION_TYPES.ATTRIBUTE && prop.selector === extraction.params.itemSelector) {
                             const attrValue = decode(element.getAttribute(prop.params?.attribute));
-                            const formattedValue = formatValue(attrValue, prop.params?.format, customFormatters);
+                            const formattedValue = formatValue(context, attrValue, prop.params?.format, customFormatters);
                             if (prop.params?.variable) {
                                 currentItem[prop.params.variable] = formattedValue;
                             }
@@ -314,6 +344,82 @@ function createTableHandler(context, extraction, callback, customFormatters = {}
     };
 }
 
+function resetAllRefs(refs) {
+    for (const ref in refs) {
+        if (refs[ref].value) {
+            if (typeof refs[ref].value === 'object') {
+                resetAllRefs(refs[ref].value);
+            } else if (Array.isArray(refs[ref].value)) {
+                refs[ref].value = [];
+            } else {
+                refs[ref].value = '';
+            }
+        }
+    }
+}
+
+function createCustomHandler(context, extraction, callback, customFormatters = {}) {
+    if (!extraction.params?.handler || typeof extraction.params.handler !== 'function') {
+        throw new Error('Custom extraction type requires a handler function in params');
+    }
+
+    return {
+        content: [],
+        element(element) {
+            logger.debug('Custom handler: element start', { selector: extraction.selector });
+            resetAllRefs(extraction.params._ref);
+            // Add helper methods for attribute extraction
+            element.getAttributeValue = (name) => {
+                let value;
+                htmlGetAttribute(name, (result) => {
+                    value = result;
+                }).element(element);
+                return value;
+            };
+
+            element.getAttributes = (names) => {
+                let values;
+                htmlGetMultipleAttribute(names, (result) => {
+                    values = result;
+                }).element(element);
+                return values;
+            };
+            let handlerResult;
+            /** Call for custom handler without content */
+            handlerResult = extraction.params.handler(element);
+            element.onEndTag(() => {
+                if (extraction.params?.content) {
+                    /** Call for custom handler with content. */
+                    handlerResult = extraction.params.handler(null, decode(this.content.join('')));
+                }
+                if (handlerResult?.onEndTag) {
+                    handlerResult = handlerResult.onEndTag();
+                }
+                const formattedResult = formatValue(context, handlerResult, extraction.params?.format, customFormatters);
+                // Handle result based on _ref and variable settings
+                if (extraction.params?._ref) {
+                    if (extraction.params?.variable) {
+                        callback({ [extraction.params.variable]: formattedResult });
+                    } else {
+                        callback(formattedResult);
+                    }
+                } else {
+                    if (extraction.params?.variable) {
+                        callback({ [extraction.params.variable]: formattedResult });
+                    } else {
+                        callback(formattedResult);
+                    }
+                }
+            });
+        },
+        text({ text }) {
+            if (this.content) {
+                this.content.push(text);
+            }
+        },
+    };
+}
+
 function createHandler(context, extraction, callback, customFormatters = {}) {
     logger.debug('Creating handler', { type: extraction.type, selector: extraction.selector });
     switch (extraction.type) {
@@ -327,6 +433,8 @@ function createHandler(context, extraction, callback, customFormatters = {}) {
             return createListHandler(context, extraction, callback, customFormatters);
         case EXTRACTION_TYPES.TABLE:
             return createTableHandler(context, extraction, callback, customFormatters);
+        case EXTRACTION_TYPES.CUSTOM:
+            return createCustomHandler(context, extraction, callback, customFormatters);
         default:
             throw new Error(`Unknown extraction type: ${extraction.type}`);
     }
@@ -441,8 +549,8 @@ function registerHandlers(rewriter, extraction, handler) {
     }
 }
 
-export async function createHTMLRewriter(context, config, callback, customFormatters = {}) {
-    logger = getLogger('DeclarativeHTMLRewriter');
+export async function createHTMLExtractor(context, config, callback, customFormatters = {}) {
+    logger = getLogger('HTMLRewriter');
     if (!context.env?.ENABLE_HTML_REWRITER_DEBUG_LOGGING) {
         logger.debug = () => {};
     }
@@ -463,13 +571,13 @@ export async function createHTMLRewriter(context, config, callback, customFormat
     }
 
     return {
-        async transform(response) {
+        async process(response) {
             let start = performance.now();
-            logger.debug('Starting HTML transformation', { start });
+            logger.debug('Starting HTML processing', { start });
             const transformedResponse = rewriter.transform(response);
             await tryConsume(transformedResponse.body);
             let end = performance.now();
-            logger.debug('Finished HTML transformation', { start, end, timeTaken: end - start });
+            logger.debug('Finished HTML processing', { start, end, timeTaken: end - start });
             callback(results);
             return transformedResponse;
         },

@@ -1,9 +1,9 @@
 import { describe, test, expect } from 'vitest';
 
-import { createHTMLRewriter } from '../../../html-rewriter/declarative-html-rewriter.js';
+import { createHTMLExtractor } from '../../../clients/html-extractor.js';
 import createContextMock from '../mocks/context.js';
 
-describe('Declarative HTMLRewriter', () => {
+describe('HTML Extractor', () => {
     test('extracts text content', async () => {
         const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
         const html = '<div class="title">Hello World</div>';
@@ -21,8 +21,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([{ title: 'HELLO WORLD' }]);
     });
@@ -60,8 +60,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
@@ -99,8 +99,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
@@ -159,8 +159,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
@@ -176,7 +176,7 @@ describe('Declarative HTMLRewriter', () => {
     });
 
     test('extracts cart data', async () => {
-        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const context = createContextMock({ shopConfig: { shop_currency: 'USD' } }, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
         const html = `
             <div class="cart">
                 <div class="cart-mid BOIS_cart">
@@ -288,27 +288,33 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
                 line_item: {
                     sku: '1MAA190_4IND_30',
                     description: 'LEGACY FEATHERWEIGHT JEANS',
-                    price: '179.95',
+                    price: {
+                        currency: 'USD',
+                        value: 179.95,
+                    },
                     image_url: 'https://www.travismathew.com/wd/310th_sm_2GjWmIyWgpO12EJg.jpg',
                     quantity: '1',
                     color: 'INDIGO',
                     size: '30',
                 },
-                total: '194.94',
+                total: {
+                    currency: 'USD',
+                    value: 194.94,
+                },
             },
         ]);
     });
 
     test('extracts multiple line items from cart', async () => {
-        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const context = createContextMock({ shopConfig: { shop_currency: 'USD' } }, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
         const html = `
             <div class="cart">
                 <div class="cart-mid BOIS_cart">
@@ -433,8 +439,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
@@ -442,7 +448,10 @@ describe('Declarative HTMLRewriter', () => {
                     {
                         sku: '1MAA190_4IND_30',
                         description: 'LEGACY FEATHERWEIGHT JEANS',
-                        price: '179.95',
+                        price: {
+                            currency: 'USD',
+                            value: 179.95,
+                        },
                         image_url: 'https://www.travismathew.com/wd/310th_sm_2GjWmIyWgpO12EJg.jpg',
                         quantity: '1',
                         color: 'INDIGO',
@@ -451,20 +460,26 @@ describe('Declarative HTMLRewriter', () => {
                     {
                         sku: '2ABC123_BLK_M',
                         description: 'COTTON T-SHIRT',
-                        price: '29.95',
+                        price: {
+                            currency: 'USD',
+                            value: 29.95,
+                        },
                         image_url: 'https://www.travismathew.com/wd/tshirt.jpg',
                         quantity: '2',
                         color: 'BLACK',
                         size: 'M',
                     },
                 ],
-                total: '239.85',
+                total: {
+                    currency: 'USD',
+                    value: 239.85,
+                },
             },
         ]);
     });
 
     test('extracts data from XML document', async () => {
-        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const context = createContextMock({ shopConfig: { shop_currency: 'USD' } }, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
         const xml = `
             <?xml version="1.0" encoding="UTF-8"?>
             <catalog>
@@ -551,8 +566,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(xml));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(xml));
 
         expect(results).toEqual([
             {
@@ -562,7 +577,10 @@ describe('Declarative HTMLRewriter', () => {
                         author: 'Gambardella, Matthew',
                         title: "XML Developer's Guide",
                         genre: 'Computer',
-                        price: '44.95',
+                        price: {
+                            currency: 'USD',
+                            value: 44.95,
+                        },
                         publishDate: '2000-10-01T00:00:00.000Z',
                     },
                     {
@@ -570,7 +588,10 @@ describe('Declarative HTMLRewriter', () => {
                         author: 'Ralls, Kim',
                         title: 'Midnight Rain',
                         genre: 'Fantasy',
-                        price: '29.99',
+                        price: {
+                            currency: 'USD',
+                            value: 29.99,
+                        },
                         publishDate: '2000-12-16T00:00:00.000Z',
                     },
                 ],
@@ -579,7 +600,7 @@ describe('Declarative HTMLRewriter', () => {
     });
 
     test('extracts nested XML elements', async () => {
-        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const context = createContextMock({ shopConfig: { shop_currency: 'USD' } }, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
         const xml = `
             <?xml version="1.0" encoding="UTF-8"?>
             <order>
@@ -721,8 +742,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(xml));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(xml));
 
         expect(results).toEqual([
             {
@@ -741,13 +762,19 @@ describe('Declarative HTMLRewriter', () => {
                         sku: 'ABC123',
                         name: 'Product 1',
                         quantity: '2',
-                        price: '19.99',
+                        price: {
+                            currency: 'USD',
+                            value: 19.99,
+                        },
                     },
                     {
                         sku: 'XYZ789',
                         name: 'Product 2',
                         quantity: '1',
-                        price: '29.99',
+                        price: {
+                            currency: 'USD',
+                            value: 29.99,
+                        },
                     },
                 ],
             },
@@ -773,8 +800,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result));
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([{ text: 'Hello world' }]);
     });
@@ -825,10 +852,133 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result), customFormatters);
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result), customFormatters);
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([{ price: '$1234.57', text: 'Hello world!!!' }]);
+    });
+
+    test('supports custom extraction handler', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const html = `
+            <div class="product-grid">
+                <article class="product" 
+                    data-id="123" 
+                    data-name="Gaming Mouse" 
+                    data-price="79.99"
+                    data-stock="5"
+                    data-category="Gaming"
+                    data-tags="gaming,mouse,rgb">
+                    <div class="status" data-in-stock="true">In Stock</div>
+                </article>
+                <article class="product" 
+                    data-id="456" 
+                    data-name="Mechanical Keyboard" 
+                    data-price="159.99"
+                    data-stock="0"
+                    data-category="Gaming"
+                    data-tags="gaming,keyboard,mechanical">
+                    <div class="status" data-in-stock="false">Out of Stock</div>
+                </article>
+            </div>
+        `;
+        let products = [];
+        const config = {
+            extractions: [
+                {
+                    selector: '.product',
+                    type: 'custom',
+                    params: {
+                        variable: 'products',
+                        _ref: products,
+                        handler: (element) => {
+                            // Extract and process all data attributes
+                            const id = element.getAttribute('data-id');
+                            const name = element.getAttribute('data-name');
+                            const price = parseFloat(element.getAttribute('data-price'));
+                            const stock = parseInt(element.getAttribute('data-stock'));
+                            const category = element.getAttribute('data-category');
+                            const tags = element.getAttribute('data-tags')?.split(',') || [];
+
+                            // Complex processing
+                            products.push({
+                                id,
+                                name,
+                                price: `$${price.toFixed(2)}`,
+                                category,
+                                tags,
+                                inventory: {
+                                    quantity: stock,
+                                    status: stock > 0 ? 'in_stock' : 'out_of_stock',
+                                    level:
+                                        stock > 10 ? 'high'
+                                        : stock > 5 ? 'medium'
+                                        : 'low',
+                                },
+                            });
+                            return products;
+                        },
+                    },
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+
+        expect(results).toEqual([
+            {
+                products: [
+                    {
+                        id: '123',
+                        name: 'Gaming Mouse',
+                        price: '$79.99',
+                        category: 'Gaming',
+                        tags: ['gaming', 'mouse', 'rgb'],
+                        inventory: {
+                            quantity: 5,
+                            status: 'in_stock',
+                            level: 'low',
+                        },
+                    },
+                    {
+                        id: '456',
+                        name: 'Mechanical Keyboard',
+                        price: '$159.99',
+                        category: 'Gaming',
+                        tags: ['gaming', 'keyboard', 'mechanical'],
+                        inventory: {
+                            quantity: 0,
+                            status: 'out_of_stock',
+                            level: 'low',
+                        },
+                    },
+                ],
+            },
+        ]);
+    });
+
+    test('custom extraction handler validates handler function', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const html = '<div class="test">Test</div>';
+        const config = {
+            extractions: [
+                {
+                    selector: '.test',
+                    type: 'custom',
+                    params: {
+                        variable: 'test',
+                        // Missing handler function
+                    },
+                },
+            ],
+        };
+
+        await expect(async () => {
+            const extractor = await createHTMLExtractor(context, config, () => {});
+            await extractor.process(new Response(html));
+        }).rejects.toThrow('Custom extraction type requires a handler function in params');
     });
 
     test('extracts complex e-commerce cart data', async () => {
@@ -1243,8 +1393,8 @@ describe('Declarative HTMLRewriter', () => {
         };
 
         const results = [];
-        const rewriter = await createHTMLRewriter(context, config, (result) => results.push(result), customFormatters);
-        await rewriter.transform(new Response(html));
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result), customFormatters);
+        await extractor.process(new Response(html));
 
         expect(results).toEqual([
             {
@@ -1317,6 +1467,199 @@ describe('Declarative HTMLRewriter', () => {
                         savings: '-$12.99',
                     },
                 ],
+            },
+        ]);
+    });
+
+    test('supports custom extraction handler helper methods', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const html = `
+            <div class="product" data-id="123" data-category="electronics">
+                <h2 class="name">Wireless Headphones</h2>
+                <div class="details">
+                    <span class="price" data-currency="USD" data-amount="99.99">$99.99</span>
+                    <span class="stock" data-quantity="5">In Stock</span>
+                    <div class="color-options">
+                        <span data-color="red">Red</span>
+                        <span data-color="blue">Blue</span>
+                        <span data-color="green">Green</span>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        let price = { value: {} };
+        let name = { value: '' };
+        let stock = { value: '' };
+        let colorOptions = {
+            value: [],
+        };
+        const config = {
+            extractions: [
+                {
+                    selector: '.name',
+                    type: 'custom',
+                    params: {
+                        _ref: { name },
+                        content: true,
+                        handler: (element, content) => {
+                            // Return a function to get content in callback
+                            name.value = content;
+                            return content;
+                        },
+                    },
+                },
+                {
+                    selector: '.price',
+                    type: 'custom',
+                    params: {
+                        _ref: { price },
+                        handler: (element) => {
+                            // Test getAttributes
+                            const { 'data-currency': currency, 'data-amount': amount } = element.getAttributes(['data-currency', 'data-amount']);
+                            price.value.currency = currency;
+                            price.value.amount = parseFloat(amount);
+                        },
+                    },
+                },
+                {
+                    selector: '.stock',
+                    type: 'custom',
+                    params: {
+                        _ref: { stock },
+                        content: true,
+                        handler: (element, content) => {
+                            stock.value = content;
+                            return content;
+                        },
+                    },
+                },
+                {
+                    selector: '.color-options span',
+                    type: 'custom',
+                    params: {
+                        _ref: { colorOptions },
+                        content: true,
+                        handler: (element, content) => {
+                            if (!content) {
+                                colorOptions.value.push(element.getAttributeValue('data-color'));
+                            }
+                            return content;
+                        },
+                    },
+                },
+                {
+                    selector: '.product',
+                    type: 'custom',
+                    params: {
+                        variable: 'product',
+                        _ref: { price, name, stock, colorOptions },
+                        handler: (element) => {
+                            // Get attributes first
+                            const id = element.getAttributeValue('data-id');
+                            const category = element.getAttributeValue('data-category');
+                            return {
+                                onEndTag: () => {
+                                    // By this point, name and stock content should be collected
+                                    return {
+                                        id,
+                                        category,
+                                        name: name.value,
+                                        price: price.value,
+                                        stock: stock.value,
+                                        color_options: colorOptions.value,
+                                    };
+                                },
+                            };
+                        },
+                    },
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+
+        expect(results).toEqual([
+            {
+                product: {
+                    id: '123',
+                    category: 'electronics',
+                    color_options: ['red', 'blue', 'green'],
+                    name: 'Wireless Headphones',
+                    price: {
+                        currency: 'USD',
+                        amount: 99.99,
+                    },
+                    stock: 'In Stock',
+                },
+            },
+        ]);
+    });
+
+    test('supports chaining price and currency formatters', async () => {
+        const context = createContextMock(
+            {
+                shopConfig: {
+                    shop_currency: 'USD',
+                },
+            },
+            { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false },
+        );
+        const html = `
+            <div class="product">
+                <span class="regular-price">$1234.56</span>
+                <span class="sale-price">$99.99</span>
+                <span class="cents-price">9999</span>
+            </div>
+        `;
+        const config = {
+            extractions: [
+                {
+                    selector: '.regular-price',
+                    type: 'text',
+                    params: {
+                        variable: 'regular_price',
+                        format: ['price', 'currency'],
+                    },
+                },
+                {
+                    selector: '.sale-price',
+                    type: 'text',
+                    params: {
+                        variable: 'sale_price',
+                        format: ['price', 'currency'],
+                    },
+                },
+                {
+                    selector: '.cents-price',
+                    type: 'text',
+                    params: {
+                        variable: 'cents_price',
+                        format: ['price_integer', 'currency'],
+                    },
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+        expect(results).toEqual([
+            {
+                regular_price: {
+                    currency: 'USD',
+                    value: 1234.56,
+                },
+                sale_price: {
+                    currency: 'USD',
+                    value: 99.99,
+                },
+                cents_price: {
+                    currency: 'USD',
+                    value: 99.99,
+                },
             },
         ]);
     });
