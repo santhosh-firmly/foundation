@@ -202,8 +202,7 @@ export class Tracer extends Span {
                     serviceName = 'domains';
                     break;
                 default: {
-                    const regexQueue = /(.*)-service/;
-                    [, serviceName] = service.name.match(regexQueue);
+                    serviceName = service.name.replace(/-service$/m, '');
                 }
             }
             folder = `backend-events/${serviceName}`;
