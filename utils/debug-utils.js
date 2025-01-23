@@ -1,43 +1,63 @@
 import { getLogger } from './log.js';
 
 /**
+ * Adds a value to the normalized headers object, handling arrays for multiple values
+ * @param {Object} normalized - The normalized headers object
+ * @param {string} key - The header key
+ * @param {string|string[]} value - The header value
+ */
+function addHeaderValue(normalized, key, value) {
+    const lowerKey = key.toLowerCase();
+
+    if (Array.isArray(value)) {
+        normalized[lowerKey] = value;
+        return;
+    }
+
+    if (normalized[lowerKey]) {
+        normalized[lowerKey] = Array.isArray(normalized[lowerKey]) ? [...normalized[lowerKey], value] : [normalized[lowerKey], value];
+        return;
+    }
+
+    normalized[lowerKey] = value;
+}
+
+/**
+ * Processes headers from a Headers object
+ * @param {Headers} headers - The Headers object
+ * @returns {Object} Normalized headers object
+ */
+function processHeadersObject(headers) {
+    const normalized = {};
+    for (const [key, value] of headers.entries()) {
+        addHeaderValue(normalized, key, value);
+    }
+    return normalized;
+}
+
+/**
+ * Processes headers from a plain object
+ * @param {Object} headers - Plain object containing headers
+ * @returns {Object} Normalized headers object
+ */
+function processPlainObject(headers) {
+    const normalized = {};
+    for (const [key, value] of Object.entries(headers)) {
+        addHeaderValue(normalized, key, value);
+    }
+    return normalized;
+}
+
+/**
  * Normalizes headers from either Headers object or plain object
  * Handles multiple values for any header by storing them in arrays
  * @param {Headers|Object} headers - Headers object or plain object
  * @returns {Object} Normalized headers object
  */
 export function normalizeHeaders(headers) {
-    // Early return if no headers
     if (!headers) return undefined;
 
-    const normalized = {};
-
-    // Handle Headers object
-    if (headers instanceof Headers) {
-        for (const [key, value] of headers.entries()) {
-            const lowerKey = key.toLowerCase();
-            if (normalized[lowerKey]) {
-                normalized[lowerKey] = Array.isArray(normalized[lowerKey]) ? [...normalized[lowerKey], value] : [normalized[lowerKey], value];
-            } else {
-                normalized[lowerKey] = value;
-            }
-        }
-        return normalized;
-    }
-
-    // Handle plain object
-    for (const [key, value] of Object.entries(headers)) {
-        const lowerKey = key.toLowerCase();
-        if (Array.isArray(value)) {
-            normalized[lowerKey] = value;
-        } else if (normalized[lowerKey]) {
-            normalized[lowerKey] = Array.isArray(normalized[lowerKey]) ? [...normalized[lowerKey], value] : [normalized[lowerKey], value];
-        } else {
-            normalized[lowerKey] = value;
-        }
-    }
-
-    return normalized;
+    return headers instanceof Headers ? processHeadersObject(headers) : processPlainObject(headers);
 }
 
 export function isDebugModeEnabled(context) {

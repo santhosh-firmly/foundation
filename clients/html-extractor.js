@@ -30,24 +30,50 @@ const FORMAT_TYPES = {
     CUSTOM: 'custom',
 };
 
-const formatValue = (context, value, format, customFormatters = {}) => {
+function handleArrayFormat(context, value, formats, customFormatters) {
+    return formats.reduce((val, fmt) => formatValue(context, val, fmt, customFormatters), value);
+}
+
+function handleObjectFormat(context, value, format, customFormatters) {
+    if (format.type === FORMAT_TYPES.CUSTOM && format.name && customFormatters[format.name]) {
+        return customFormatters[format.name](value, format.options);
+    }
+    return formatValue(context, value, format.type, customFormatters);
+}
+
+function handlePriceFormat(value) {
+    if (typeof value === 'string') {
+        return parseFloat(value.replaceAll(/[^\d.]/g, ''));
+    }
+    return value;
+}
+
+function handlePriceIntegerFormat(value) {
+    const numericValue = typeof value === 'string' ? parseFloat(value.replaceAll(/[^\d.]/g, '')) : value;
+    return numericValue / 100;
+}
+
+function handleCurrencyFormat(context, value) {
+    const currency = context?.shopConfig?.shop_currency || 'USD';
+    const numericValue = typeof value === 'string' ? parseFloat(value.replaceAll(/[^\d.]/g, '')) : value;
+
+    return {
+        currency,
+        value: numericValue,
+    };
+}
+
+function formatValue(context, value, format, customFormatters = {}) {
     if (!format) return value;
 
-    // Handle array of formats
     if (Array.isArray(format)) {
-        return format.reduce((val, fmt) => formatValue(context, val, fmt, customFormatters), value);
+        return handleArrayFormat(context, value, format, customFormatters);
     }
 
-    // Handle format object with type and options
     if (typeof format === 'object') {
-        if (format.type === FORMAT_TYPES.CUSTOM && format.name && customFormatters[format.name]) {
-            return customFormatters[format.name](value, format.options);
-        }
-        const formatType = format.type;
-        return formatValue(context, value, formatType, customFormatters);
+        return handleObjectFormat(context, value, format, customFormatters);
     }
 
-    // Handle standard format types
     switch (format) {
         case FORMAT_TYPES.TRIM:
             return value?.trim();
@@ -60,32 +86,17 @@ const formatValue = (context, value, format, customFormatters = {}) => {
         case FORMAT_TYPES.LOWERCASE:
             return value?.toLowerCase();
         case FORMAT_TYPES.PRICE:
-            if (typeof value === 'string') {
-                return parseFloat(value.replaceAll(/[^\d.]/g, ''));
-            }
-            return value;
+            return handlePriceFormat(value);
         case FORMAT_TYPES.PRICE_INTEGER:
-            if (typeof value === 'string') {
-                return parseFloat(value.replaceAll(/[^\d.]/g, '')) / 100;
-            }
-            return value / 100;
+            return handlePriceIntegerFormat(value);
         case FORMAT_TYPES.CURRENCY:
-            if (typeof value === 'string') {
-                return {
-                    currency: context?.shopConfig?.shop_currency || 'USD',
-                    value: parseFloat(value.replaceAll(/[^\d.]/g, '')),
-                };
-            }
-            return {
-                currency: context?.shopConfig?.shop_currency,
-                value,
-            };
+            return handleCurrencyFormat(context, value);
         case FORMAT_TYPES.FREE_TO_ZERO:
             return value.toLowerCase().includes('free') ? 0 : value;
         default:
             return value;
     }
-};
+}
 
 function createTextHandler(context, extraction, callback, customFormatters = {}) {
     return {
@@ -347,6 +358,32 @@ function resetAllRefs(refs) {
     }
 }
 
+function addAttributeHelpers(element) {
+    element.getAttributeValue = (name) => {
+        let value;
+        htmlGetAttribute(name, (result) => {
+            value = result;
+        }).element(element);
+        return value;
+    };
+
+    element.getAttributes = (names) => {
+        let values;
+        htmlGetMultipleAttribute(names, (result) => {
+            values = result;
+        }).element(element);
+        return values;
+    };
+}
+
+function handleCallbackResult(result, variable, callback) {
+    if (variable) {
+        callback({ [variable]: result });
+    } else {
+        callback(result);
+    }
+}
+
 function createCustomHandler(context, extraction, callback, customFormatters = {}) {
     if (!extraction.params?.handler || typeof extraction.params.handler !== 'function') {
         throw new Error('Custom extraction type requires a handler function in params');
@@ -357,48 +394,22 @@ function createCustomHandler(context, extraction, callback, customFormatters = {
         element(element) {
             logger.debug('Custom handler: element start', { selector: extraction.selector });
             resetAllRefs(extraction.params._ref);
-            // Add helper methods for attribute extraction
-            element.getAttributeValue = (name) => {
-                let value;
-                htmlGetAttribute(name, (result) => {
-                    value = result;
-                }).element(element);
-                return value;
-            };
 
-            element.getAttributes = (names) => {
-                let values;
-                htmlGetMultipleAttribute(names, (result) => {
-                    values = result;
-                }).element(element);
-                return values;
-            };
-            let handlerResult;
-            /** Call for custom handler without content */
-            handlerResult = extraction.params.handler(element);
+            addAttributeHelpers(element);
+
+            let handlerResult = extraction.params.handler(element);
+
             element.onEndTag(() => {
                 if (extraction.params?.content) {
-                    /** Call for custom handler with content. */
                     handlerResult = extraction.params.handler(null, decode(this.content.join('')));
                 }
+
                 if (handlerResult?.onEndTag) {
                     handlerResult = handlerResult.onEndTag();
                 }
+
                 const formattedResult = formatValue(context, handlerResult, extraction.params?.format, customFormatters);
-                // Handle result based on _ref and variable settings
-                if (extraction.params?._ref) {
-                    if (extraction.params?.variable) {
-                        callback({ [extraction.params.variable]: formattedResult });
-                    } else {
-                        callback(formattedResult);
-                    }
-                } else {
-                    if (extraction.params?.variable) {
-                        callback({ [extraction.params.variable]: formattedResult });
-                    } else {
-                        callback(formattedResult);
-                    }
-                }
+                handleCallbackResult(formattedResult, extraction.params?.variable, callback);
             });
         },
         text({ text }) {

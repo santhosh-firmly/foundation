@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'vitest';
 
-import { createHTMLExtractor, extractFromGet, extractFromPost, extractFromURL } from '../../../clients/html-extractor.js';
+import { createHTMLExtractor, extractFromGet, extractFromPost } from '../../../clients/html-extractor.js';
 import createContextMock, { createContextMockWithFetch } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
