@@ -124,6 +124,16 @@ describe('Cookie Management', () => {
             expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something' });
         });
 
+        it('Should extract all cookies when optional cookies contains *', () => {
+            const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something', 'randomCookie=randomValue'];
+            const requiredCookies = ['fortenToken'];
+            const optionalCookie = ['*'];
+
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookie });
+
+            expect(result).toEqual({ fortenToken: 'something', SomeOtherCookie: 'something', randomCookie: 'randomValue' });
+        });
+
         it('Should call onMissingRequiredCookie when a required cookie doesnt passed', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['something'];
