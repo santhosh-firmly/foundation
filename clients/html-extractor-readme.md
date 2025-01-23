@@ -976,3 +976,96 @@ The `_ref` parameter allows you to maintain state across multiple elements that 
 - Aggregate data from multiple elements
 - Track relationships between elements
 - Perform calculations across elements
+
+## HTTP Integration
+
+The HTML Extractor can be used to directly fetch and extract data from URLs using the `extractFromURL` function.
+
+### Basic Usage
+
+```javascript
+import { extractFromURL } from 'foundation/clients/html-extractor.js';
+
+const config = {
+    extractions: [
+        {
+            selector: '.product-title',
+            type: 'text',
+            params: {
+                variable: 'title'
+            }
+        },
+        {
+            selector: '.product-price',
+            type: 'text',
+            params: {
+                variable: 'price',
+                format: 'price'
+            }
+        }
+    ]
+};
+
+const requestConfig = {
+    url: 'https://example.com/product/123',
+    headers: {
+        'Accept': 'text/html'
+    }
+};
+
+const result = await extractFromURL(context, config, requestConfig);
+// Result: { title: 'Product Name', price: { currency: 'USD', value: 99.99 } }
+```
+
+### Advanced Usage
+
+The `extractFromURL` function supports all HTTP client options:
+
+```javascript
+const result = await extractFromURL(context, config, {
+    url: 'https://example.com/products',
+    method: 'POST',
+    headers: {
+        'Accept': 'text/html',
+        'Content-Type': 'application/json'
+    },
+    json: {
+        category: 'electronics',
+        page: 1
+    },
+    proxyThrough: 'US',  // Use US proxy
+    noCookieJar: true    // Skip cookie handling
+});
+```
+
+### Features
+
+- Supports all HTTP methods (GET, POST, PUT, etc.)
+- Full request configuration (headers, body, cookies)
+- Proxy support
+- Custom formatters
+- Cookie jar integration
+- User agent handling
+
+### Error Handling
+
+The function will throw an error if:
+- The HTTP request fails
+- The response is not HTML
+- The extraction configuration is invalid
+
+```javascript
+try {
+    const result = await extractFromURL(context, config, requestConfig);
+} catch (error) {
+    if (error.statusCode) {
+        // HTTP error
+        console.error(`HTTP ${error.statusCode}:`, error.message);
+    } else {
+        // Extraction error
+        console.error('Extraction failed:', error);
+    }
+}
+```
+
+## Built-in Formatters

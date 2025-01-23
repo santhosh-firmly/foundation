@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isDebugModeEnabled, sendFetchToDebugger, sendTraceParentToDebugger } from '../../../utils/debug-utils.js';
+import { isDebugModeEnabled, normalizeHeaders, sendFetchToDebugger, sendTraceParentToDebugger } from '../../../utils/debug-utils.js';
 
 vi.mock('../../../utils/log.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
@@ -80,7 +80,6 @@ describe('debug-utils', () => {
             sendFetchToDebugger(context, 'GET', 'https://test.com', headers, 'test-body', response);
 
             await executeWaitUntil();
-
             expect(mockAddRequest).toHaveBeenCalledWith({
                 data: expect.objectContaining({
                     request: expect.objectContaining({
@@ -90,7 +89,7 @@ describe('debug-utils', () => {
                     }),
                     response: expect.objectContaining({
                         status: 200,
-                        body: { data: 'test' },
+                        body: JSON.stringify({ data: 'test' }),
                     }),
                 }),
             });
@@ -174,6 +173,33 @@ describe('debug-utils', () => {
 
             // The test passes if no error is thrown since sendFetchToDebugger is tested separately
             expect(true).toBe(true);
+        });
+    });
+
+    describe('normalizeHeaders', () => {
+        it('should handle Headers object', () => {
+            const headers = new Headers();
+            headers.set('Content-Type', 'application/json');
+            expect(normalizeHeaders(headers)).toEqual({ 'content-type': 'application/json' });
+        });
+
+        it('should handle plain object', () => {
+            const headers = { 'Content-Type': 'application/json' };
+            expect(normalizeHeaders(headers)).toEqual({ 'content-type': 'application/json' });
+        });
+
+        //https://developer.mozilla.org/en-US/docs/Web/API/Headers/getSetCookie
+        it('should handle multiple set-cookie headers', () => {
+            const headers = new Headers({
+                'Set-Cookie': 'name1=value1',
+            });
+
+            headers.append('Set-Cookie', 'name2=value2');
+            expect(normalizeHeaders(headers)).toEqual({ 'set-cookie': ['name1=value1', 'name2=value2'] });
+        });
+
+        it('should handle undefined', () => {
+            expect(normalizeHeaders(undefined)).toEqual(undefined);
         });
     });
 });

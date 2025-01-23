@@ -53,7 +53,7 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
     });
 
     // Capture response data for debugging
-    sendFetchToDebugger(context, method, url, headers, body, response);
+    sendFetchToDebugger(context, method, url, { ...headers, 'x-parent-id': context.tracer?.getTraceId() }, body, response);
 
     return response;
 }

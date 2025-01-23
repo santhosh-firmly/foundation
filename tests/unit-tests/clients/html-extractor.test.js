@@ -1,7 +1,8 @@
 import { describe, test, expect } from 'vitest';
 
-import { createHTMLExtractor } from '../../../clients/html-extractor.js';
-import createContextMock from '../mocks/context.js';
+import { createHTMLExtractor, extractFromGet, extractFromPost, extractFromURL } from '../../../clients/html-extractor.js';
+import createContextMock, { createContextMockWithFetch } from '../mocks/context.js';
+import { createFetchMock } from '../mocks/fetch.js';
 
 describe('HTML Extractor', () => {
     test('extracts text content', async () => {
@@ -1839,5 +1840,312 @@ describe('HTML Extractor', () => {
                 ],
             },
         ]);
+    });
+});
+
+describe('HTTP Integration', () => {
+    const mockContext = createContextMockWithFetch({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: true });
+    const mockHTML = `
+        <div class="product">
+            <h1 class="title">Gaming Mouse</h1>
+            <div class="price">$99.99</div>
+            <ul class="specs">
+                <li class="spec">
+                    <span class="label">DPI</span>
+                    <span class="value">16000</span>
+                </li>
+                <li class="spec">
+                    <span class="label">Buttons</span>
+                    <span class="value">8</span>
+                </li>
+            </ul>
+        </div>
+    `;
+
+    test('extracts data from GET request', async () => {
+        createFetchMock().get('/').reply(200, mockHTML, { 'content-type': 'text/html' });
+
+        const result = await extractFromGet(mockContext, 'https://awesome.site/', {
+            extractorConfiguration: {
+                extractions: [
+                    {
+                        selector: '.product',
+                        type: 'object',
+                        params: {
+                            properties: [
+                                {
+                                    selector: '.title',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'name',
+                                    },
+                                },
+                                {
+                                    selector: '.price',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'price',
+                                        format: 'price',
+                                    },
+                                },
+                                {
+                                    selector: '.specs',
+                                    type: 'list',
+                                    params: {
+                                        variable: 'specifications',
+                                        itemSelector: '.spec',
+                                        item: {
+                                            type: 'object',
+                                            params: {
+                                                properties: [
+                                                    {
+                                                        selector: '.label',
+                                                        type: 'text',
+                                                        params: {
+                                                            variable: 'label',
+                                                        },
+                                                    },
+                                                    {
+                                                        selector: '.value',
+                                                        type: 'text',
+                                                        params: {
+                                                            variable: 'value',
+                                                        },
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+        });
+
+        expect(result).toEqual([
+            {
+                name: 'Gaming Mouse',
+                price: 99.99,
+                specifications: [
+                    { label: 'DPI', value: '16000' },
+                    { label: 'Buttons', value: '8' },
+                ],
+            },
+        ]);
+    });
+
+    test('extracts data from POST request with JSON payload', async () => {
+        createFetchMock().post('/').reply(200, mockHTML, { 'content-type': 'text/html' });
+
+        const result = await extractFromPost(mockContext, 'https://awesome.site/', {
+            extractorConfiguration: {
+                extractions: [
+                    {
+                        selector: '.product',
+                        type: 'object',
+                        params: {
+                            properties: [
+                                {
+                                    selector: '.title',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'name',
+                                    },
+                                },
+                                {
+                                    selector: '.price',
+                                    type: 'text',
+                                    params: {
+                                        variable: 'price',
+                                        format: 'price',
+                                    },
+                                },
+                                {
+                                    selector: '.specs',
+                                    type: 'list',
+                                    params: {
+                                        variable: 'specifications',
+                                        itemSelector: '.spec',
+                                        item: {
+                                            type: 'object',
+                                            params: {
+                                                properties: [
+                                                    {
+                                                        selector: '.label',
+                                                        type: 'text',
+                                                        params: {
+                                                            variable: 'label',
+                                                        },
+                                                    },
+                                                    {
+                                                        selector: '.value',
+                                                        type: 'text',
+                                                        params: {
+                                                            variable: 'value',
+                                                        },
+                                                    },
+                                                ],
+                                            },
+                                        },
+                                    },
+                                },
+                            ],
+                        },
+                    },
+                ],
+            },
+            json: {
+                category: 'gaming',
+                sort: 'price',
+            },
+        });
+
+        expect(result).toEqual([
+            {
+                name: 'Gaming Mouse',
+                price: 99.99,
+                specifications: [
+                    { label: 'DPI', value: '16000' },
+                    { label: 'Buttons', value: '8' },
+                ],
+            },
+        ]);
+    });
+
+    test('extracts data with custom formatters', async () => {
+        createFetchMock().get('/').reply(200, mockHTML);
+
+        const customFormatters = {
+            addUnit: (value, options = {}) => `${value}${options.unit || ''}`,
+        };
+
+        const configWithFormatters = {
+            extractions: [
+                {
+                    selector: '.specs',
+                    type: 'list',
+                    params: {
+                        variable: 'specs',
+                        itemSelector: '.spec',
+                        item: {
+                            type: 'object',
+                            params: {
+                                properties: [
+                                    {
+                                        selector: '.label',
+                                        type: 'text',
+                                        params: {
+                                            variable: 'name',
+                                        },
+                                    },
+                                    {
+                                        selector: '.value',
+                                        type: 'text',
+                                        params: {
+                                            variable: 'value',
+                                            format: {
+                                                type: 'custom',
+                                                name: 'addUnit',
+                                                options: { unit: ' DPI' },
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    },
+                },
+            ],
+        };
+
+        const result = await extractFromGet(mockContext, 'https://awesome.site/', {
+            extractorConfiguration: {
+                extractions: configWithFormatters.extractions,
+                customFormatters,
+            },
+        });
+
+        expect(result).toEqual([
+            {
+                specs: [
+                    { name: 'DPI', value: '16000 DPI' },
+                    { name: 'Buttons', value: '8 DPI' },
+                ],
+            },
+        ]);
+    });
+
+    test('handles HTTP errors gracefully', async () => {
+        createFetchMock().get('/').reply(501, { success: 'not ok' });
+
+        await expect(
+            extractFromGet(mockContext, 'https://awesome.site/', {
+                extractorConfiguration: {
+                    extractions: [
+                        {
+                            selector: '.product',
+                            type: 'object',
+                            params: {
+                                properties: [
+                                    {
+                                        selector: '.title',
+                                        type: 'text',
+                                        params: {
+                                            variable: 'name',
+                                        },
+                                    },
+                                    {
+                                        selector: '.price',
+                                        type: 'text',
+                                        params: {
+                                            variable: 'price',
+                                            format: 'price',
+                                        },
+                                    },
+                                    {
+                                        selector: '.specs',
+                                        type: 'list',
+                                        params: {
+                                            variable: 'specifications',
+                                            itemSelector: '.spec',
+                                            item: {
+                                                type: 'object',
+                                                params: {
+                                                    properties: [
+                                                        {
+                                                            selector: '.label',
+                                                            type: 'text',
+                                                            params: {
+                                                                variable: 'label',
+                                                            },
+                                                        },
+                                                        {
+                                                            selector: '.value',
+                                                            type: 'text',
+                                                            params: {
+                                                                variable: 'value',
+                                                            },
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                        },
+                                    },
+                                ],
+                            },
+                        },
+                    ],
+                },
+            }),
+        ).rejects.toEqual({
+            status: 501,
+            body: JSON.stringify({ success: 'not ok' }),
+        });
+    });
+
+    test('validates required URL parameter', async () => {
+        await expect(extractFromURL(mockContext, {}, {})).rejects.toThrow('URL is required');
     });
 });
