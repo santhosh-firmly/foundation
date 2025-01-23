@@ -87,13 +87,20 @@ export function extractCookies(cookies, { required, optional = [] }, { onMissing
         onMissingRequiredCookie(missingCookies);
     }
 
-    // Extract optional cookies
-    optional.forEach((optionalCookie) => {
-        const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie);
-        if (cookie) {
+    if (optional?.includes('*')) {
+        // extract all cookies
+        cookies.forEach((cookie) => {
             extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
-        }
-    });
+        });
+    } else {
+        // Extract optional cookies
+        optional.forEach((optionalCookie) => {
+            const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie);
+            if (cookie) {
+                extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
+            }
+        });
+    }
 
     return extractedCookies;
 }

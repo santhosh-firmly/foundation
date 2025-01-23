@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { createFetchMock } from '../../../mocks/fetch.js';
+
 vi.mock('../../../../../server/metrics/honeycomb/request-tracer', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 describe('waitUntilWrapper', () => {
@@ -31,6 +33,8 @@ describe('waitUntilWrapper', () => {
                 tracers.push(this);
             }
         };
+
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/HONEYCOMB_DATASET').reply(200, '');
 
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({ serviceName: 'test' }, originalModule);
@@ -73,6 +77,8 @@ describe('waitUntilWrapper', () => {
             }
         };
 
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/HONEYCOMB_DATASET').reply(200, '');
+
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({ serviceName: 'test' }, originalModule);
         const result = await wrappedAccessor.fetch(new Request('http://someUrl'), env, ctx);
@@ -114,6 +120,8 @@ describe('waitUntilWrapper', () => {
                 tracers.push(this);
             }
         };
+
+        createFetchMock('https://api.honeycomb.io').post('/1/batch/HONEYCOMB_DATASET').reply(200, '');
 
         const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
         const wrappedAccessor = cloudflareWorkerWrapper({ serviceName: 'test' }, originalModule);
