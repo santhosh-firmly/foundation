@@ -23,6 +23,7 @@ const FORMAT_TYPES = {
     DATE: 'date',
     UPPERCASE: 'uppercase',
     LOWERCASE: 'lowercase',
+    FREE_TO_ZERO: 'free_to_zero',
     PRICE: 'price',
     PRICE_INTEGER: 'price_integer',
     CURRENCY: 'currency',
@@ -79,6 +80,8 @@ const formatValue = (context, value, format, customFormatters = {}) => {
                 currency: context?.shopConfig?.shop_currency,
                 value,
             };
+        case FORMAT_TYPES.FREE_TO_ZERO:
+            return value.toLowerCase().includes('free') ? 0 : value;
         default:
             return value;
     }
@@ -588,22 +591,22 @@ export async function createHTMLExtractor(context, config, callback, customForma
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
- * @param {Object} [options.headers] - Request headers
- * @param {Object} [options.json] - JSON payload for POST/PUT requests
- * @param {Object} [options.formData] - Form data for POST requests
- * @param {string} [options.body] - Raw request body
- * @param {boolean} [options.noCookieJar] - Whether to skip cookie handling
- * @param {boolean} [options.noUserAgent] - Whether to skip User-Agent header
- * @param {string} [options.proxyThrough] - Proxy configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
+ * @param {Object} [options.requestConfig.headers] - Request headers
+ * @param {Object} [options.requestConfig.json] - JSON payload for POST/PUT requests
+ * @param {Object} [options.requestConfig.formData] - Form data for POST requests
+ * @param {string} [options.requestConfig.body] - Raw request body
+ * @param {boolean} [options.requestConfig.noCookieJar] - Whether to skip cookie handling
+ * @param {boolean} [options.requestConfig.noUserAgent] - Whether to skip User-Agent header
+ * @param {string} [options.requestConfig.proxyThrough] - Proxy configuration
  * @param {Function} requestFn - The HTTP request function to use (get, post, etc.)
  * @returns {Promise<Object>} The extracted data
  */
 async function extractFromRequest(context, url, options, requestFn) {
-    const { extractorConfiguration, requestConfig } = options;
-    const { extractions, customFormatters = {} } = extractorConfiguration;
+    const { extractorConfig, requestConfig } = options;
+    const { extractions, customFormatters = {} } = extractorConfig;
 
     const response = await requestFn(context, url, {
         ...requestConfig,
@@ -631,9 +634,10 @@ async function extractFromRequest(context, url, options, requestFn) {
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
+ * @param {Object} options.requestConfig - Request configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
  * @param {Object} [options.headers] - Request headers
  * @returns {Promise<Object>} The extracted data
  */
@@ -647,9 +651,10 @@ export async function extractFromGet(context, url, options = {}) {
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
+ * @param {Object} options.requestConfig - Request configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
  * @param {Object} [options.headers] - Request headers
  * @param {Object} [options.json] - JSON payload
  * @param {Object} [options.formData] - Form data
@@ -665,9 +670,10 @@ export async function extractFromPost(context, url, options = {}) {
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
+ * @param {Object} options.requestConfig - Request configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
  * @param {Object} [options.headers] - Request headers
  * @param {Object} [options.json] - JSON payload
  * @returns {Promise<Object>} The extracted data
@@ -682,9 +688,10 @@ export async function extractFromPut(context, url, options = {}) {
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
+ * @param {Object} options.requestConfig - Request configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
  * @param {Object} [options.headers] - Request headers
  * @param {Object} [options.json] - JSON payload
  * @returns {Promise<Object>} The extracted data
@@ -699,45 +706,13 @@ export async function extractFromPatch(context, url, options = {}) {
  * @param {Object} context - The context object containing environment and configuration
  * @param {string} url - The URL to request
  * @param {Object} options - The combined options for request and extraction
- * @param {Object} options.extractorConfiguration - Configuration for the HTML extractor
- * @param {Array} options.extractorConfiguration.extractions - The extraction rules
- * @param {Object} [options.extractorConfiguration.customFormatters] - Custom formatters for value transformation
+ * @param {Object} options.requestConfig - Request configuration
+ * @param {Object} options.extractorConfig - Configuration for the HTML extractor
+ * @param {Array} options.extractorConfig.extractions - The extraction rules
+ * @param {Object} [options.extractorConfig.customFormatters] - Custom formatters for value transformation
  * @param {Object} [options.headers] - Request headers
  * @returns {Promise<Object>} The extracted data
  */
 export async function extractFromDelete(context, url, options = {}) {
     return extractFromRequest(context, url, options, del);
-}
-
-/**
- * @deprecated Use extractFromGet, extractFromPost, etc. instead for better clarity
- */
-export async function extractFromURL(context, config, requestConfig, customFormatters = {}) {
-    const { url, method = 'GET', ...otherConfig } = requestConfig;
-    if (!url) {
-        throw new Error('URL is required');
-    }
-
-    const options = {
-        ...otherConfig,
-        extractorConfiguration: {
-            extractions: config.extractions,
-            customFormatters,
-        },
-    };
-
-    const verbFunctions = {
-        GET: extractFromGet,
-        POST: extractFromPost,
-        PUT: extractFromPut,
-        PATCH: extractFromPatch,
-        DELETE: extractFromDelete,
-    };
-    const verbFunction = verbFunctions[method.toUpperCase()];
-
-    if (!verbFunction) {
-        throw new Error(`Unsupported HTTP method: ${method}`);
-    }
-
-    return verbFunction(context, url, options);
 }

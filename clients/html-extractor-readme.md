@@ -979,14 +979,16 @@ The `_ref` parameter allows you to maintain state across multiple elements that 
 
 ## HTTP Integration
 
-The HTML Extractor can be used to directly fetch and extract data from URLs using the `extractFromURL` function.
+The HTML Extractor provides several functions to fetch and extract data from URLs.
 
-### Basic Usage
+### extractFromGet
+
+Simplified function to fetch and extract data using GET requests:
 
 ```javascript
-import { extractFromURL } from 'foundation/clients/html-extractor.js';
+import { extractFromGet } from 'foundation/clients/html-extractor.js';
 
-const config = {
+const extractorConfig = {
     extractions: [
         {
             selector: '.product-title',
@@ -994,47 +996,74 @@ const config = {
             params: {
                 variable: 'title'
             }
+        }
+    ]
+};
+
+// Simple usage with just URL and extractor config
+const result = await extractFromGet(context, 'https://example.com/product/123', {
+    extractorConfig: extractorConfig
+});
+
+// Advanced usage with request options
+const result = await extractFromGet(context, 'https://example.com/product/123', {
+    extractorConfig: extractorConfig,
+    requestConfig: {
+        headers: {
+            'Accept': 'text/html',
+            'User-Agent': 'Custom/1.0'
         },
+        proxyThrough: 'US',
+        noCookieJar: true
+    }
+});
+```
+
+### extractFromPost
+
+Simplified function to fetch and extract data using POST requests:
+
+```javascript
+import { extractFromPost } from 'foundation/clients/html-extractor.js';
+
+const extractorConfig = {
+    extractions: [
         {
-            selector: '.product-price',
-            type: 'text',
+            selector: '.search-results .product',
+            type: 'list',
             params: {
-                variable: 'price',
-                format: 'price'
+                variable: 'products',
+                itemSelector: '.product'
             }
         }
     ]
 };
 
-const requestConfig = {
-    url: 'https://example.com/product/123',
-    headers: {
-        'Accept': 'text/html'
+// With JSON payload
+const result = await extractFromPost(context, 'https://example.com/search', {
+    extractorConfig: extractorConfig,
+    requestConfig: {
+        json: {
+            category: 'electronics',
+            page: 1
+        }
     }
-};
+});
 
-const result = await extractFromURL(context, config, requestConfig);
-// Result: { title: 'Product Name', price: { currency: 'USD', value: 99.99 } }
-```
-
-### Advanced Usage
-
-The `extractFromURL` function supports all HTTP client options:
-
-```javascript
-const result = await extractFromURL(context, config, {
-    url: 'https://example.com/products',
-    method: 'POST',
-    headers: {
-        'Accept': 'text/html',
-        'Content-Type': 'application/json'
-    },
-    json: {
-        category: 'electronics',
-        page: 1
-    },
-    proxyThrough: 'US',  // Use US proxy
-    noCookieJar: true    // Skip cookie handling
+// With form data and request options
+const result = await extractFromPost(context, 'https://example.com/search', {
+    extractorConfig: extractorConfig,
+    requestConfig: {
+        body: new URLSearchParams({
+            query: 'headphones',
+            sort: 'price_asc'
+        }),
+        headers: {
+            'Accept': 'text/html',
+            'Content-Type': 'application/x-www-form-urlencoded'
+        },
+        proxyThrough: 'US'
+    }
 });
 ```
 
@@ -1067,5 +1096,3 @@ try {
     }
 }
 ```
-
-## Built-in Formatters

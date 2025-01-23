@@ -1866,7 +1866,7 @@ describe('HTTP Integration', () => {
         createFetchMock().get('/').reply(200, mockHTML, { 'content-type': 'text/html' });
 
         const result = await extractFromGet(mockContext, 'https://awesome.site/', {
-            extractorConfiguration: {
+            extractorConfig: {
                 extractions: [
                     {
                         selector: '.product',
@@ -1940,7 +1940,13 @@ describe('HTTP Integration', () => {
         createFetchMock().post('/').reply(200, mockHTML, { 'content-type': 'text/html' });
 
         const result = await extractFromPost(mockContext, 'https://awesome.site/', {
-            extractorConfiguration: {
+            requestConfig: {
+                json: {
+                    category: 'gaming',
+                    sort: 'price',
+                },
+            },
+            extractorConfig: {
                 extractions: [
                     {
                         selector: '.product',
@@ -1995,10 +2001,6 @@ describe('HTTP Integration', () => {
                         },
                     },
                 ],
-            },
-            json: {
-                category: 'gaming',
-                sort: 'price',
             },
         });
 
@@ -2061,7 +2063,7 @@ describe('HTTP Integration', () => {
         };
 
         const result = await extractFromGet(mockContext, 'https://awesome.site/', {
-            extractorConfiguration: {
+            extractorConfig: {
                 extractions: configWithFormatters.extractions,
                 customFormatters,
             },
@@ -2082,7 +2084,7 @@ describe('HTTP Integration', () => {
 
         await expect(
             extractFromGet(mockContext, 'https://awesome.site/', {
-                extractorConfiguration: {
+                extractorConfig: {
                     extractions: [
                         {
                             selector: '.product',
@@ -2143,9 +2145,5 @@ describe('HTTP Integration', () => {
             status: 501,
             body: JSON.stringify({ success: 'not ok' }),
         });
-    });
-
-    test('validates required URL parameter', async () => {
-        await expect(extractFromURL(mockContext, {}, {})).rejects.toThrow('URL is required');
     });
 });
