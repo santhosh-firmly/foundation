@@ -37,7 +37,7 @@ class SessionStateMock {
 
 export function createContextMockWithFetch(sessionStateContents, envAttributes = {}) {
     let cachedSessionState;
-    return {
+    let context = {
         // In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
         // it is needed to add the global fetch function.
         fetch,
@@ -59,23 +59,23 @@ export function createContextMockWithFetch(sessionStateContents, envAttributes =
             ...envAttributes,
         },
     };
+
+    return context;
 }
 
 export function createContextMockWithProxyThroughtEnv(sessionStateContents) {
-    const contextMockWithFetch = createContextMockWithFetch(sessionStateContents);
-
-    return {
-        env: {
-            PROXY_KEY: '1234',
-            PROXY_SFO: 'sfo.proxy.com',
-            service_certificate: {
-                fetch: {
-                    bind: () => contextMockWithFetch.fetch.bind(contextMockWithFetch.fetch),
-                },
+    let env = {
+        PROXY_KEY: '1234',
+        PROXY_SFO: 'sfo.proxy.com',
+        service_certificate: {
+            fetch: {
+                bind: () => contextMockWithFetch.fetch.bind(contextMockWithFetch.fetch),
             },
         },
-        ...contextMockWithFetch,
     };
+    const contextMockWithFetch = createContextMockWithFetch(sessionStateContents, env);
+
+    return contextMockWithFetch;
 }
 
 export default function createContextMock(additionalAttributes = {}, envAttributes = {}) {
