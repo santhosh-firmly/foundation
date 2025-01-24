@@ -300,6 +300,7 @@ export const ShoppingCart = object({
     payment_method_options: optional(array(PaymentMethodOptions)),
     notice: optional(array(string())),
     billing_info: optional(AddressInfo),
+    attribution: optional(object()),
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
