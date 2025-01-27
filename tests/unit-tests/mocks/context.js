@@ -35,7 +35,7 @@ class SessionStateMock {
     }
 }
 
-export function createContextMockWithFetch(sessionStateContents, envAttributes = {}) {
+export function createContextMockWithFetch(sessionStateContents, envAttributes = {}, customStoreInfo = {}) {
     let cachedSessionState;
     let context = {
         // In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
@@ -46,6 +46,7 @@ export function createContextMockWithFetch(sessionStateContents, envAttributes =
             store_info: {
                 client_id: 'clientId',
                 site_id: 'siteId',
+                ...customStoreInfo,
             },
         },
         getSessionState: async () => {
