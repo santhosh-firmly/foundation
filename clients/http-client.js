@@ -9,9 +9,11 @@ const logger = getLogger('HttpClient');
 // Secret headers from env vars follow the pattern 'SECRET_HEADERS_<hostname>'
 // Format in env vars should be JSON array of {name, value} objects
 function addSecretHeaders(context, url, headers) {
-    const hostName = new URL(url).hostname;
-    const headersEnv = context.env?.[`SECRET_HEADERS_${hostName}`];
-
+    let headersEnv = getSecretHeader(url, context);
+    const newUrl = context.shopConfig?.store_info?.api_url;
+    if (!headersEnv && newUrl) {
+        headersEnv = getSecretHeader(newUrl, context);
+    }
     if (headersEnv) {
         try {
             const secretHeaders = JSON.parse(headersEnv);
@@ -24,6 +26,10 @@ function addSecretHeaders(context, url, headers) {
             logger.error('addSecretHeaders', 'Failed to parse secret headers', e);
         }
     }
+}
+
+export function getSecretHeader(url, context) {
+    return context.env?.[`SECRET_HEADERS_${new URL(url).hostname}`];
 }
 
 /**

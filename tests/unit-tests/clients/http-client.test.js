@@ -831,5 +831,30 @@ describe('http-client', () => {
             expect(fetchMock).toHaveBeenCalledTimes(1);
             expect(fetchMock.mock.calls[0][1].headers['x-firmly-auth']).toBeUndefined();
         });
+
+        it('should add secret headers to the request by storeConfig object from D1', async () => {
+            // Prepare
+            const context = createContextMockWithFetch(
+                {},
+                {},
+                {
+                    api_url: 'https://api.awesome.site',
+                },
+            );
+            context.env = {
+                'SECRET_HEADERS_api.awesome.site': '[{"name": "x-firmly-auth", "value": "my-secret-auth-token"}]',
+            };
+            // Mock
+            createFetchMock('https://awesome.site', { reqheaders: { 'x-firmly-auth': 'my-secret-auth-token' } })
+                .get('/')
+                .reply(200, 'body');
+
+            // Run
+            const result = await get(context, 'https://awesome.site/');
+
+            // Assert
+            expect(result.statusCode).toEqual(200);
+            expect(result.body).toEqual('body');
+        });
     });
 });
