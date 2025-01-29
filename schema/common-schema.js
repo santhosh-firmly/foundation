@@ -85,6 +85,10 @@ export const Amount = object({
 export const ImageObject = object({
     url: uri(),
     alt: optional(uri()),
+    type: optional(string()),
+    aspect_ratio: optional(number()),
+    width: optional(integer()),
+    height: optional(integer()),
     large: optional(uri()),
     grande: optional(uri()),
     medium: optional(uri()),
@@ -93,25 +97,65 @@ export const ImageObject = object({
 });
 
 export const VariantOptionValue = object({
-    handle: string(),
-    title: optional(string()),
-    image: optional(ImageObject),
+    display_name: string(),
+    value: string(),
+    available: boolean(),
+    description: optional(string()),
+    highlights: optional(array(string())),
+    swatch: optional(object({
+        url: optional(string()),
+        rgb: optional(string())
+    })),
+    images: optional(array(ImageObject))
 });
 
 export const VariantOptionValues = object({
     option_values: array(VariantOptionValue),
-    option_name: string(),
+    display_name: string(),
+    primary_accessor: string(),
+    position: integer(),
+});
+
+export const Reviews = object({
+    total_reviews: integer(),
+    average_rating: number(),
+    review_list_url: optional(string()),
+    review_list: optional(array(object({
+        reviewer_name: optional(string()),
+        review_date: optional(isoDate()),
+        rating: optional(integer()),
+        review_title: optional(string()),
+        review_text: optional(string()),
+        verified_purchase: optional(boolean()),
+        helpful_votes: optional(integer())
+    }))),
+    rating_list: optional(array(object({
+        rating: integer(),
+        count: integer(),
+        percentage: number()
+    })),
 });
 
 export const ProductVariant = object({
     handle: string(),
-    title: string(),
+    display_name: string(),
+    title: string(), 
     sku: string(),
+    available: boolean(),
+    price: object({
+        number: integer(),
+        value: number(),
+        currency: string(),
+        symbol: optional(string())
+    }),
+    msrp: object({
+        number: integer(),
+        value: number(), 
+        currency: string(),
+        symbol: optional(string())
+    }),
     variant_option_list: array(string()),
     image: optional(ImageObject),
-    price: Amount,
-    msrp: optional(Amount),
-    available: boolean(),
     requires_shipping: boolean(),
     taxable: boolean(),
     weight: optional(number()),
@@ -126,17 +170,18 @@ export const ProductProperties = object({
 
 export const ProductDetails = object({
     base_sku: string(),
-    variant_option_values_list: array(VariantOptionValues),
-    variants: array(ProductVariant),
     title: string(),
-    description: optional(string()),
     handle: string(),
-    images: optional(array(ImageObject)),
-    price: optional(Amount),
-    msrp: optional(Amount),
+    description: optional(string()),
+    short_description: optional(string()),
     tags: optional(array(string())),
     product_type: optional(string()),
+    pdp_url: optional(string()),
+    images: optional(array(ImageObject)),
+    variant_option_values_list: array(VariantOptionValues),
+    variants: array(ProductVariant),
     properties: optional(ProductProperties),
+    reviews: optional(Reviews),
 });
 
 export const LineItemId = uuid();
