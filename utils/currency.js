@@ -13,10 +13,5 @@ export default function toCurrency(currency, amount) {
 }
 
 export function getCurrencySymbol(currency, locale = 'en-US') {
-    return (0).toLocaleString(
-        locale, 
-        { style: 'currency', 
-         currency: currency, 
-         minimumFractionDigits: 0, 
-         maximumFractionDigits: 0 }).replace(/\d/g, '').trim();
+    return (0).toLocaleString(locale, { style: 'currency', currency: currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).replace(/\d/g, '').trim();
 }

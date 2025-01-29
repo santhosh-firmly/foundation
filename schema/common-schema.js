@@ -102,11 +102,13 @@ export const VariantOptionValue = object({
     available: boolean(),
     description: optional(string()),
     highlights: optional(array(string())),
-    swatch: optional(object({
-        url: optional(string()),
-        rgb: optional(string())
-    })),
-    images: optional(array(ImageObject))
+    swatch: optional(
+        object({
+            url: optional(string()),
+            rgb: optional(string()),
+        }),
+    ),
+    images: optional(array(ImageObject)),
 });
 
 export const VariantOptionValues = object({
@@ -120,39 +122,47 @@ export const Reviews = object({
     total_reviews: integer(),
     average_rating: number(),
     review_list_url: optional(string()),
-    review_list: optional(array(object({
-        reviewer_name: optional(string()),
-        review_date: optional(isoDate()),
-        rating: optional(integer()),
-        review_title: optional(string()),
-        review_text: optional(string()),
-        verified_purchase: optional(boolean()),
-        helpful_votes: optional(integer())
-    }))),
-    rating_list: optional(array(object({
-        rating: integer(),
-        count: integer(),
-        percentage: number()
-    })),
+    review_list: optional(
+        array(
+            object({
+                reviewer_name: optional(string()),
+                review_date: optional(isoDate()),
+                rating: optional(integer()),
+                review_title: optional(string()),
+                review_text: optional(string()),
+                verified_purchase: optional(boolean()),
+                helpful_votes: optional(integer()),
+            }),
+        ),
+    ),
+    rating_list: optional(
+        array(
+            object({
+                rating: integer(),
+                count: integer(),
+                percentage: number(),
+            }),
+        ),
+    ),
 });
 
 export const ProductVariant = object({
     handle: string(),
     display_name: string(),
-    title: string(), 
+    title: string(),
     sku: string(),
     available: boolean(),
     price: object({
         number: integer(),
         value: number(),
         currency: string(),
-        symbol: optional(string())
+        symbol: optional(string()),
     }),
     msrp: object({
         number: integer(),
-        value: number(), 
+        value: number(),
         currency: string(),
-        symbol: optional(string())
+        symbol: optional(string()),
     }),
     variant_option_list: array(string()),
     image: optional(ImageObject),
