@@ -162,7 +162,7 @@ export const ProductVariant = object({
         symbol: optional(string()),
     }),
     variant_option_list: array(string()),
-    image: optional(ImageObject),
+    images: optional(array(ImageObject)),
     requires_shipping: optional(boolean()),
     taxable: optional(boolean()),
     weight: optional(number()),
