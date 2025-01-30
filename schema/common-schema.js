@@ -300,6 +300,15 @@ export const DiscountsBreakdown = object({
     discount: Amount,
 });
 
+export const Product = object({
+    loc: string(),
+    image: optional(ImageObject),
+    handle: string(),
+    title: string(),
+});
+
+export const ProductCollection = array(Product);
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     display_name: optional(string()),
