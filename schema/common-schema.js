@@ -82,19 +82,22 @@ export const Amount = object({
     value: number(),
 });
 
-export const ImageObject = object({
+export const BaseImageObject = object({
     url: uri(),
     alt: optional(uri()),
-    type: optional(string()),
+    type: defaulted(enums(['preview', 'small', 'medium', 'large','default']), () => 'default'),
     aspect_ratio: optional(number()),
     width: optional(integer()),
     height: optional(integer()),
-    large: optional(uri()),
-    grande: optional(uri()),
-    medium: optional(uri()),
-    compact: optional(uri()),
-    small: optional(uri()),
 });
+
+export const ImageObject = assign(
+    BaseImageObject,
+    object({
+        position: optional(integer()),
+        srcset: optional(array(BaseImageObject)),
+    }),
+);
 
 export const VariantOptionValue = object({
     display_name: string(),
@@ -104,7 +107,9 @@ export const VariantOptionValue = object({
             url: optional(string()),
             rgb: optional(string()),
         }),
-    )
+    ),
+    available: optional(boolean()),
+    images: optional(array(ImageObject)),
 });
 
 export const VariantOptionValues = object({
