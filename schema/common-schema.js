@@ -85,7 +85,7 @@ export const Amount = object({
 export const BaseImageObject = object({
     url: uri(),
     alt: optional(uri()),
-    type: defaulted(enums(['preview', 'small', 'medium', 'large','default']), () => 'default'),
+    type: defaulted(enums(['preview', 'small', 'medium', 'large', 'default']), () => 'default'),
     aspect_ratio: optional(number()),
     width: optional(integer()),
     height: optional(integer()),
