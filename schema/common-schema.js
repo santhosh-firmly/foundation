@@ -99,16 +99,12 @@ export const ImageObject = object({
 export const VariantOptionValue = object({
     display_name: string(),
     value: string(),
-    available: boolean(),
-    description: optional(string()),
-    highlights: optional(array(string())),
     swatch: optional(
         object({
             url: optional(string()),
             rgb: optional(string()),
         }),
-    ),
-    images: optional(array(ImageObject)),
+    )
 });
 
 export const VariantOptionValues = object({
@@ -152,6 +148,7 @@ export const ProductVariant = object({
     title: string(),
     sku: string(),
     available: boolean(),
+    highlights: optional(array(string())),
     price: object({
         number: integer(),
         value: number(),
