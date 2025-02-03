@@ -1,4 +1,4 @@
-import { array, boolean, enums, number, object, optional, string } from './definitions.js';
+import { array, boolean, number, object, optional, string } from './definitions.js';
 import { uri } from './common.js';
 
 export const MerchantSchema = object({
@@ -14,31 +14,31 @@ export const MerchantSchema = object({
     presentation: object({
         name: string(),
         slogan: optional(string()),
-        colors: object({
+        colors: optional(object({
             primary: string(),
             action: string(),
             secondary: optional(string()),
             background: optional(string()),
-        }),
-        terms_of_service_url: uri(),
-        privacy_policy_url: uri(),
-        logo_url: uri(),
-        icon_url: uri(),
+        })),
+        terms_of_service_url: optional(uri()),
+        privacy_policy_url: optional(uri()),
+        logo_url: optional(uri()),
+        icon_url: optional(uri()),
         support_email: optional(string()),
         support_phone: optional(string()),
     }),
 
     // DOM selectors for key actions
-    css_selectors: object({
+    css_selectors: optional(object({
         checkout_action: string(),
         buy_now_action: string(),
         add_to_cart: optional(string()),
         cart_icon: optional(string()),
         price_element: optional(string()),
-    }),
+    })),
 
     // Page configurations
-    pages: object({
+    pages: optional(object({
         pdp: object({
             path: string(),
             pattern: string(), // RegExp not directly supported, using string
@@ -67,10 +67,10 @@ export const MerchantSchema = object({
             path: string(),
             pattern: string(), // RegExp not directly supported, using string
         })),
-    }),
+    })),
 
     // Monitoring configuration
-    monitoring: object({
+    monitoring: optional(object({
         enabled: boolean(),
         interval: string(),
         type: string(),
@@ -87,7 +87,7 @@ export const MerchantSchema = object({
             slack: uri(),
             threshold: number(),
         })),
-    }),
+    })),
 
     // Optional additional configurations
     features: optional(object({
