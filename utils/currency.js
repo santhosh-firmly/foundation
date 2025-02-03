@@ -25,7 +25,7 @@ export function toCurrencyLocale(currency, amount) {
     return {
         currency,
         value: +(value || 0.0).toFixed(2),
-        number: value * 100 ,
+        number: value * 100,
         symbol: getSymbolFromCurrency(currency),
     };
 }
