@@ -15,18 +15,8 @@ export default function toCurrency(currency, amount) {
 }
 
 export function toCurrencyLocale(currency, amount) {
-    let value;
-    if (typeof amount === 'string') {
-        value = parseFloat(amount);
-    } else {
-        value = amount;
-    }
-    value = +(value || 0.0).toFixed(2);
-
-    return {
-        currency,
-        value,
-        number: +(value * 100).toFixed(0),
-        symbol: getSymbolFromCurrency(currency) || currency,
-    };
+    let value = toCurrency(currency, amount);
+    value.number = +(value.value * 100).toFixed(0);
+    value.symbol = getSymbolFromCurrency(currency) || currency;
+    return value;
 }
