@@ -33,23 +33,22 @@ describe('toCurrency', () => {
     });
 });
 
-
 describe('toCurrencyLocale', () => {
     it('should return a currency formatted object with locale info', () => {
         expect(toCurrencyLocale('USD', 10)).toEqual({
             currency: 'USD',
             value: 10,
             number: 1000,
-            symbol: '$'
+            symbol: '$',
         });
     });
 
     it('should convert string representation of number to float', () => {
         expect(toCurrencyLocale('EUR', '12.99')).toEqual({
-            currency: 'EUR', 
+            currency: 'EUR',
             value: 12.99,
             number: 1299,
-            symbol: '€'
+            symbol: '€',
         });
     });
 
@@ -58,7 +57,7 @@ describe('toCurrencyLocale', () => {
             currency: 'GBP',
             value: 0,
             number: 0,
-            symbol: '£'
+            symbol: '£',
         });
     });
 
@@ -67,7 +66,7 @@ describe('toCurrencyLocale', () => {
             currency: 'USD',
             value: 5625.89,
             number: 562589,
-            symbol: '$'
+            symbol: '$',
         });
     });
 
@@ -76,27 +75,25 @@ describe('toCurrencyLocale', () => {
             currency: 'XXX',
             value: 5625.89,
             number: 562589,
-            symbol: 'XXX'
+            symbol: 'XXX',
         });
     });
 
     it('should round to 2 decimal places', () => {
         expect(toCurrencyLocale('USD', 10.999)).toEqual({
             currency: 'USD',
-            value: 11.00,
+            value: 11.0,
             number: 1100,
-            symbol: '$'
+            symbol: '$',
         });
     });
 
     it('should round to 2 decimal places', () => {
         expect(toCurrencyLocale('USD', 10.99661111)).toEqual({
             currency: 'USD',
-            value: 11.00,
+            value: 11.0,
             number: 1100,
-            symbol: '$'
+            symbol: '$',
         });
     });
 });
-
-
