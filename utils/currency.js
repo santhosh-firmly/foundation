@@ -1,3 +1,5 @@
+import getSymbolFromCurrency from 'currency-symbol-map';
+
 export default function toCurrency(currency, amount) {
     let value;
     if (typeof amount === 'string') {
@@ -12,6 +14,18 @@ export default function toCurrency(currency, amount) {
     };
 }
 
-export function getCurrencySymbol(currency, locale = 'en-US') {
-    return (0).toLocaleString(locale, { style: 'currency', currency: currency, minimumFractionDigits: 0, maximumFractionDigits: 0 }).replace(/\d/g, '').trim();
+export function toCurrencyLocale(currency, amount) {
+    let value;
+    if (typeof amount === 'string') {
+        value = parseFloat(amount);
+    } else {
+        value = amount;
+    }
+
+    return {
+        currency,
+        value: +(value || 0.0).toFixed(2),
+        number: value * 100 ,
+        symbol: getSymbolFromCurrency(currency),
+    };
 }

@@ -28,6 +28,7 @@
     "author": "",
     "license": "ISC",
     "dependencies": {
+        "currency-symbol-map": "^5.1.0",
         "html-entities": "^2.4.0",
         "itty-router": "^5.0.4",
         "jose": "^5.9.2",
