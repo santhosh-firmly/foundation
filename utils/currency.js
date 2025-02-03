@@ -21,13 +21,12 @@ export function toCurrencyLocale(currency, amount) {
     } else {
         value = amount;
     }
+    value = +(value || 0.0).toFixed(2);
 
     return {
         currency,
-        value: +(value || 0.0).toFixed(2),
-        number: +(+(value || 0.0).toFixed(2) * 100).toFixed(0),
+        value,
+        number: +(value * 100).toFixed(0),
         symbol: getSymbolFromCurrency(currency) || currency,
     };
 }
-
-
