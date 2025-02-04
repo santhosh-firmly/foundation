@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import toCurrency from '../../../utils/currency.js';
-import {toCurrencyLocale} from '../../../utils/currency.js';
+import { toCurrencyLocale } from '../../../utils/currency.js';
 
 describe('toCurrency', () => {
     it('should return a currency formatted object', () => {
@@ -82,7 +82,7 @@ describe('toCurrencyLocale', () => {
     it('should round to 2 decimal places', () => {
         expect(toCurrencyLocale('USD', 10.999)).toEqual({
             currency: 'USD',
-            value: 11.00,
+            value: 11.0,
             number: 1100,
             symbol: '$',
         });
@@ -91,7 +91,7 @@ describe('toCurrencyLocale', () => {
     it('should round to 2 decimal places', () => {
         expect(toCurrencyLocale('USD', 10.99661111)).toEqual({
             currency: 'USD',
-            value: 11.00,
+            value: 11.0,
             number: 1100,
             symbol: '$',
         });
