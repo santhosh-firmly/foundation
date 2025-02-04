@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import toCurrency from '../../../utils/currency.js';
-import toCurrencyLocale from '../../../utils/currency.js';
+import {toCurrencyLocale} from '../../../utils/currency.js';
 
 describe('toCurrency', () => {
     it('should return a currency formatted object', () => {
