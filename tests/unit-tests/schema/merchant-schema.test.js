@@ -31,5 +31,7 @@ it('Should validate a valid merchant config', async () => {
     } catch (err) {
         error = err;
     }
-    expect(error).toBeTruthy();
+    expect(error.key).toBe('domain');
+    expect(error.message).toBe('At path: domain -- Expected a string, but received: undefined');
+
 });
