@@ -195,16 +195,10 @@ export default function toCurrency(currency, amount) {
     } else {
         value = amount;
     }
-
     return {
         currency,
         value: +(value || 0.0).toFixed(2),
+        number: +((value || 0.0) * 100).toFixed(0),
+        symbol: CURRENCY_SYMBOLS[currency] || currency,
     };
-}
-
-export function toCurrencyLocale(currency, amount) {
-    let value = toCurrency(currency, amount);
-    value.number = +(value.value * 100).toFixed(0);
-    value.symbol = CURRENCY_SYMBOLS[currency] || currency;
-    return value;
 }
