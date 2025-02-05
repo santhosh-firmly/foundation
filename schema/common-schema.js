@@ -1,5 +1,5 @@
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { array, assign, boolean, defaulted, enums, float, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
 
 export const optionalPhone = object({
     phone: optional(nonempty(phoneNumber())),
@@ -121,7 +121,7 @@ export const VariantOptionValues = object({
 
 export const Reviews = object({
     total_reviews: integer(),
-    average_rating: float(),
+    average_rating: number(),
     review_list_url: optional(string()),
     review_list: optional(
         array(
