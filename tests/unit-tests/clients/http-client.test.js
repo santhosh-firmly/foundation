@@ -93,6 +93,26 @@ describe('http-client', () => {
 
             expect(result.json).toEqual({ hello: 'response' });
         });
+        it('should use access client id and secret if passing proxyThrough', async () => {
+            const context = createContextMockWithProxyThroughtEnv();
+
+            createFetchMock('https://sfo.proxy.com', {
+                reqheaders: { 'cf-access-client-id': '123', 'cf-access-client-secret': '456' },
+            })
+                .post('/')
+                .reply(200, { hello: 'response' });
+
+            const result = await request(context, {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+                proxyThrough: 'SFO',
+            });
+
+            expect(result.json).toEqual({ hello: 'response' });
+        });
         it('should fallback to other proxies if the API call fails before giving up', async () => {
             const context = createContextMockWithProxyThroughtEnv();
             context.env.PROXY_SFO = 'sfo.proxy.com';
