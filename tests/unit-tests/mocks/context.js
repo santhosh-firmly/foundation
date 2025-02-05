@@ -68,6 +68,8 @@ export function createContextMockWithProxyThroughtEnv(sessionStateContents) {
     let env = {
         PROXY_KEY: '1234',
         PROXY_SFO: 'sfo.proxy.com',
+        CF_ACCESS_CLIENT_ID: '123',
+        CF_ACCESS_CLIENT_SECRET: '456',
         service_certificate: {
             fetch: {
                 bind: () => contextMockWithFetch.fetch.bind(contextMockWithFetch.fetch),

@@ -48,6 +48,8 @@ async function useProxy(context, url, headers, opts, action) {
         const urlObj = new URL(url);
         headers['x-firmly-host'] = urlObj.host;
         headers['x-firmly-key'] = context.env.PROXY_KEY;
+        headers['cf-access-client-id'] = context.env.CF_ACCESS_CLIENT_ID;
+        headers['cf-access-client-secret'] = context.env.CF_ACCESS_CLIENT_SECRET;
 
         // HTTP is not allowed by firmly policies.
         urlObj.protocol = 'https:';
