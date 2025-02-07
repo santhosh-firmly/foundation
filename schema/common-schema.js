@@ -117,7 +117,7 @@ export const VariantOptionValue = object({
 export const VariantOptionValues = object({
     option_values: array(VariantOptionValue),
     display_name: string(),
-    primary_accessor: string(),
+    property_accessor: string(),
     position: integer(),
 });
 
