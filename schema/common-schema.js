@@ -197,7 +197,7 @@ export const ProductDetails = object({
     product_type: optional(string()),
     pdp_url: optional(string()),
     images: optional(array(ImageObject)),
-    variant_option_values_list: array(VariantOptionValues),
+    variant_option_values: array(VariantOptionValues),
     variants: array(ProductVariant),
     properties: optional(ProductProperties),
     reviews: optional(Reviews),
