@@ -12,6 +12,7 @@ import { validateSchema } from '../schema/schema-validate.js';
 import { isEmpty } from '../utils/dash.js';
 import { getLogger } from '../utils/log.js';
 
+import { asyncWrapper } from './async.js';
 import wrapRequest from './metrics.js';
 import { contextStore } from './stores.js';
 
@@ -120,6 +121,16 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
     return context;
 };
 
+const executeRequest = async (context, route, handler) => {
+    const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
+    return await cacheWrapper(context, async () => {
+        const returnValue = await handler(context);
+        replySuccess(context, returnValue);
+        validateOutput(context, route.schema?.output, returnValue);
+        return formatResponse(context);
+    });
+};
+
 const handleRequestProcessing = async (context, route, handler) => {
     await route.corsStrategy?.process?.(context, route);
     await route?.auth?.(context);
@@ -128,15 +139,14 @@ const handleRequestProcessing = async (context, route, handler) => {
         device_id: context.authInfo?.deviceid,
         partner: context.authInfo?.sub,
     });
+    await validateInput(context, route.schema?.input);
 
-    const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
-    return await cacheWrapper(context, async () => {
-        await validateInput(context, route.schema?.input);
-        const returnValue = await handler(context);
-        replySuccess(context, returnValue);
-        validateOutput(context, route.schema?.output, returnValue);
-        return formatResponse(context);
-    });
+    return asyncWrapper(
+        context,
+        route,
+        () => executeRequest(context, route, handler),
+        (err) => handleError(context, err, route),
+    );
 };
 
 const handleUnexpectedError = (context, e) => {
@@ -204,7 +214,7 @@ function processRequest(route, handler, appVersion, appName) {
                 logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
                 return await handleError(context, e, route);
             } finally {
-                contextStore.exit(() => {});
+                contextStore.exit(() => { });
             }
         });
     };
