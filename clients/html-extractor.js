@@ -562,7 +562,7 @@ function registerHandlers(rewriter, extraction, handler) {
     }
 
     if (extraction.type === EXTRACTION_TYPES.TABLE) {
-        registerTableHandlers(rewriter, extraction, handler, extraction.selector);
+        registerTableHandlers(rewriter, extraction, handler);
     }
 }
 
