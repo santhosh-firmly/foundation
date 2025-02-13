@@ -49,11 +49,6 @@ export class Tracer extends Span {
             return;
         }
 
-        // Check if console is already wrapped
-        if (globalThis.isConsoleWrapped) {
-            return;
-        }
-
         console.log = this.wrapConsole('log');
         console.info = this.wrapConsole('info');
         console.debug = this.wrapConsole('debug');
