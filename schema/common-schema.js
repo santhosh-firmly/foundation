@@ -314,6 +314,7 @@ export const Product = object({
     image: optional(ImageObject),
     handle: string(),
     title: string(),
+    pdp_url: optional(string()),
 });
 
 export const ProductCollection = array(Product);
