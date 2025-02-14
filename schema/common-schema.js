@@ -80,14 +80,14 @@ export const PaymentInfo = object({
 export const Amount = object({
     currency: size(string(), 3, 3),
     value: number(),
-    number : optional(number()),
-    symbol : optional(string())
+    number: optional(number()),
+    symbol: optional(string()),
 });
 
 export const BaseImageObject = object({
     url: uri(),
     alt: optional(string()),
-    type: defaulted(enums(['preview', 'small', 'medium', 'large', 'default','video']), () => 'default'),
+    type: defaulted(enums(['preview', 'small', 'medium', 'large', 'default', 'video']), () => 'default'),
     aspect_ratio: optional(number()),
     width: optional(integer()),
     height: optional(integer()),

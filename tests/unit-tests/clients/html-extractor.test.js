@@ -146,12 +146,16 @@ describe('HTML Extractor', () => {
                             {
                                 selector: 'td:nth-child(1)',
                                 type: 'text',
-                                variable: 'name',
+                                params: {
+                                    variable: 'name',
+                                },
                             },
                             {
                                 selector: 'td:nth-child(2)',
                                 type: 'text',
-                                variable: 'age',
+                                params: {
+                                    variable: 'age',
+                                },
                             },
                         ],
                     },
@@ -1841,10 +1845,176 @@ describe('HTML Extractor', () => {
             },
         ]);
     });
+
+    test('should extract data from table with specific selector', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: true });
+        const html = `
+            <div id="table805907288" class="table section customer-service-table border-black "> 
+                <div> 
+                <table width="100%" cellspacing="0" cellpadding="1" border="1"> 
+                <tbody> 
+                    <tr> 
+                    <th style="text-align: center;">ORDER TOTAL<br /> </th> 
+                    <th style="text-align: center;">STANDARD SHIPPING<br /> Arrives in 4-5 Business Days<br /> Personalized items add 2 days</th> 
+                    <th style="text-align: center;">NEXT DAY SHIPPING<br /> +$26 to Standard Fee<br /> Order by 4pm PT Mon-Fri</th> 
+                    </tr> 
+                    <tr> 
+                    <td>Up to $15<br /> </td> 
+                    <td style="text-align: center;">$5.95</td> 
+                    <td style="text-align: center;">$31.95<br /> </td> 
+                    </tr> 
+                    <tr> 
+                    <td>$15.01-$25.00<br /> </td> 
+                    <td style="text-align: center;">$7.00</td> 
+                    <td style="text-align: center;">$33.00<br /> </td> 
+                    </tr> 
+                    <tr> 
+                    <td>$25.01-$45.00<br /> </td> 
+                    <td style="text-align: center;">$9.50</td> 
+                    <td style="text-align: center;">$35.50<br /> </td> 
+                    </tr> 
+                    <tr> 
+                    <td>$45.01-$65.00</td> 
+                    <td style="text-align: center;">$12.95</td> 
+                    <td style="text-align: center;">$38.95</td> 
+                    </tr> 
+                    <tr> 
+                    <td>$65.01-$90.00</td> 
+                    <td style="text-align: center;">$16.00</td> 
+                    <td style="text-align: center;">$42.00<br /> </td> 
+                    </tr> 
+                    <tr> 
+                    <td>$90.01-$125.00</td> 
+                    <td style="text-align: center;">$19.00</td> 
+                    <td style="text-align: center;">$45.00</td> 
+                    </tr> 
+                    <tr> 
+                    <td>$125.01-$200.00</td> 
+                    <td style="text-align: center;">$24.00</td> 
+                    <td style="text-align: center;">$50.00<br /> </td> 
+                    </tr> 
+                    <tr> 
+                    <td>$200.01-$300.00</td> 
+                    <td style="text-align: center;">$29.00</td> 
+                    <td style="text-align: center;">$55.00</td> 
+                    </tr> 
+                    <tr> 
+                    <td>$300.01 and over</td> 
+                    <td style="text-align: center;">add 10% of merchandise total<br /> </td> 
+                    <td style="text-align: center;">add 10% of merchandise total + $26.00</td> 
+                    </tr> 
+                </tbody> 
+                </table> 
+                </div> 
+            </div> 
+            <!-- table118628672 (To ensure that the table with different class is not picked up) -->
+            <div id="table1186286725" class="table section customer-service-table  "> 
+            <div> 
+            <table cellspacing="0" cellpadding="1" border="1" width="100%"> 
+            <tbody> 
+                <tr> 
+                <td><b>DESTINATION&nbsp;</b><br /> </td> 
+                <td><b>STANDARD SHIPPING</b></td> 
+                <td><b>ARRIVES</b></td> 
+                </tr> 
+                <tr> 
+                <td>Alaska</td> 
+                <td>Add $20 to standard rate</td> 
+                <td>5 business days</td> 
+                </tr> 
+                <tr> 
+                <td>Hawaii</td> 
+                <td>Add $20 to standard rate<br /> </td> 
+                <td>5 business days</td> 
+                </tr> 
+                <tr> 
+                <td>U.S. Territories</td> 
+                <td>Add $20 to standard rate</td> 
+                <td>10-15 business days</td> 
+                </tr> 
+            </tbody> 
+            </table> 
+            </div> 
+            </div> 
+        `;
+
+        const config = {
+            extractions: [
+                {
+                    selector: '#table805907288 > div > table',
+                    type: 'table',
+                    params: {
+                        variable: 'tableData',
+                        headers: [
+                            {
+                                selector: 'tbody tr:first-child th',
+                                type: 'text',
+                                params: {
+                                    format: 'trim',
+                                },
+                            },
+                        ],
+                        rowSelector: 'tbody tr:not(:first-child)',
+                        columns: [
+                            {
+                                selector: 'td:nth-child(1)',
+                                type: 'text',
+                                params: {
+                                    variable: 'orderTotal',
+                                    format: 'trim',
+                                },
+                            },
+                            {
+                                selector: 'td:nth-child(2)',
+                                type: 'text',
+                                params: {
+                                    variable: 'standardShipping',
+                                    format: 'trim',
+                                },
+                            },
+                            {
+                                selector: 'td:nth-child(3)',
+                                type: 'text',
+                                params: {
+                                    variable: 'nextDayShipping',
+                                    format: 'trim',
+                                },
+                            },
+                        ],
+                    },
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+        expect(results).toHaveLength(1);
+        expect(results[0]).toEqual({
+            tableData: {
+                headers: [
+                    'ORDER TOTAL',
+                    'STANDARD SHIPPING Arrives in 4-5 Business Days Personalized items add 2 days',
+                    'NEXT DAY SHIPPING +$26 to Standard Fee Order by 4pm PT Mon-Fri',
+                ],
+                rows: [
+                    { orderTotal: 'Up to $15', standardShipping: '$5.95', nextDayShipping: '$31.95' },
+                    { orderTotal: '$15.01-$25.00', standardShipping: '$7.00', nextDayShipping: '$33.00' },
+                    { orderTotal: '$25.01-$45.00', standardShipping: '$9.50', nextDayShipping: '$35.50' },
+                    { orderTotal: '$45.01-$65.00', standardShipping: '$12.95', nextDayShipping: '$38.95' },
+                    { orderTotal: '$65.01-$90.00', standardShipping: '$16.00', nextDayShipping: '$42.00' },
+                    { orderTotal: '$90.01-$125.00', standardShipping: '$19.00', nextDayShipping: '$45.00' },
+                    { orderTotal: '$125.01-$200.00', standardShipping: '$24.00', nextDayShipping: '$50.00' },
+                    { orderTotal: '$200.01-$300.00', standardShipping: '$29.00', nextDayShipping: '$55.00' },
+                    { orderTotal: '$300.01 and over', standardShipping: 'add 10% of merchandise total', nextDayShipping: 'add 10% of merchandise total + $26.00' },
+                ],
+            },
+        });
+    });
 });
 
 describe('HTTP Integration', () => {
-    const mockContext = createContextMockWithFetch({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: true });
+    const mockContext = createContextMockWithFetch({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
     const mockHTML = `
         <div class="product">
             <h1 class="title">Gaming Mouse</h1>
