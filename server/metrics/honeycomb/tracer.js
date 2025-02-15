@@ -54,9 +54,6 @@ export class Tracer extends Span {
         console.debug = this.wrapConsole('debug');
         console.warn = this.wrapConsole('warn');
         console.error = this.wrapConsole('error');
-
-        // Mark console as wrapped
-        globalThis.isConsoleWrapped = true;
     }
 
     getTimestamp() {
