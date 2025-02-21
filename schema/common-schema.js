@@ -333,6 +333,8 @@ export const ShoppingCart = object({
                     clientId: optional(string()),
                     merchantId: optional(string()),
                     express_enabled: optional(boolean()),
+                    sandbox: optional(boolean()),
+                    integration_version: optional(string()),
                 }),
             ),
             place_order_vault: optional(boolean()),
