@@ -1,37 +1,42 @@
 import { createContext } from '../../../../platforms/cloudflare/router.js';
+import { wrapConsole } from '../../../../utils/log.js';
+import { interceptFunctionByName } from '../../../../utils/proxy.js';
 import { DurableObjectTracer } from '../durable-obj-tracer.js';
 import { TraceContext } from '../trace-context.js';
 import { Tracer } from '../tracer.js';
 
+import { contextStore } from './../../../stores.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
+import { wrapCtx, wrapEnv } from './module-wrapper.js';
 
-function addTraceContext(tracer, span, args) {
+function addTraceContext(span, args) {
     if (typeof args?.[args.length - 1] === 'object') {
         const traceHeaders = span.eventMeta.trace.getHeaders();
 
-        args[args.length - 1].__traceContext = {
-            headers: {
+        args.push({
+            __traceContext: {
                 traceparent: traceHeaders.traceparent,
                 tracestate: traceHeaders.tracestate,
             },
-        };
+        });
     }
 }
 
-function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget) {
+export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget) {
     return async (...args) => {
-        const span = tracer.startChildSpan(`DO RPC ${doPropName}`, bindingName);
+        const span = tracer.startChildSpan(`do-rpc-${doPropName}`, bindingName);
         span.addData({
-            'durable_object.id': id.toString(),
-            'durable_object.name': id.name,
+            durable_object: {
+                id: id.toString(),
+                name: id.name,
+            },
             binding_name: bindingName,
             method_name: doPropName,
             args_length: args.length,
         });
-        addTraceContext(tracer, span, args);
+        addTraceContext(span, args);
         try {
-            const result = await Reflect.apply(prop, doTarget, args);
-            return result;
+            return await Reflect.apply(prop, doTarget, args);
         } catch (error) {
             span.addData({
                 exception: error,
@@ -84,6 +89,7 @@ function getData(prop, args) {
     let data = {};
     const argumentsList = structuredClone(args);
     // TODO add transaction and sync
+    data.operation = prop;
     switch (prop) {
         case 'delete':
         case 'get': {
@@ -121,28 +127,28 @@ function getData(prop, args) {
             break;
         }
         default: {
-            data = { arguments: [...argumentsList] };
+            data.arguments = argumentsList;
             break;
         }
     }
     return data;
 }
 
-function wrapStateStorage(context, ttlMs) {
-    const CreatedDate = 'created_date';
-    const LastAccessedDate = 'last_accessed_date';
+export function wrapStateStorage(context, ttlMs) {
+    const createdDate = 'created_date';
+    const lastAccessedDate = 'last_accessed_date';
 
     const { storage } = context;
     const unwrappedPut = storage.put.bind(storage);
     const updateLastAccessDate = (childspan) => {
         const currentTimestamp = new Date().toISOString();
-        if (storage.get(CreatedDate)) {
+        if (storage.get(createdDate)) {
             childspan.log('accessing Old Durable Object');
         } else {
             childspan.log('accessing New Durable Object');
-            unwrappedPut(CreatedDate, currentTimestamp);
+            unwrappedPut(createdDate, currentTimestamp);
         }
-        unwrappedPut(LastAccessedDate, currentTimestamp);
+        unwrappedPut(lastAccessedDate, currentTimestamp);
     };
     return new Proxy(
         {},
@@ -190,14 +196,102 @@ function wrapStateStorage(context, ttlMs) {
     );
 }
 
+export function wrapSql(sql) {
+    return interceptFunctionByName(sql, 'exec', (targetObject, originalFunction, thisArg, args) => {
+        const tracer = contextStore.getStore()?.tracer;
+        if (!tracer) {
+            return Reflect.apply(originalFunction, targetObject, args);
+        }
+
+        const childSpan = tracer.startChildSpan('sql-exec', 'durable-object-sql');
+        const data = {
+            sql: {
+                type: 'do-sql',
+                query: args[0],
+            },
+        };
+        try {
+            const cursor = originalFunction.bind(targetObject).apply(thisArg, args);
+            data.sql.success = true;
+            data.sql.rows_read = cursor.rowsRead;
+            data.sql.rows_written = cursor.rowsWritten;
+            return cursor;
+        } catch (e) {
+            tracer.setError(e);
+            data.sql.success = false;
+            throw e;
+        } finally {
+            childSpan.addData(data);
+            childSpan.finish();
+        }
+    });
+}
+
+async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor) {
+    const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
+    const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, name, durableObjectTarget.ctx.id, traceContext);
+    const env = wrapEnv(tracer, durableObjectTarget.env);
+    const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
+    const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
+    context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
+
+    return contextStore.run(context, async () => {
+        wrapConsole();
+        try {
+            const result = await executor();
+            context.tracer.finish(result);
+            return result;
+        } catch (err) {
+            context.tracer.finish(undefined, err);
+            throw err;
+        } finally {
+            // NOTE: This waitUntil is not wrapped.
+            durableObjectTarget.state.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
+        }
+    });
+}
+
+function wrapServerDurableRPC(durableObj) {
+    return new Proxy(durableObj, {
+        get: (durableObjectTarget, propertyName) => {
+            if (propertyName === 'sql') {
+                return wrapSql(durableObjectTarget[propertyName]);
+            }
+
+            if (typeof durableObjectTarget[propertyName] === 'function') {
+                return new Proxy(Reflect.get(durableObjectTarget, propertyName), {
+                    apply: async (originalMethod, thisContext, args) => {
+                        if (propertyName !== 'fetch') {
+                            const traceParent = args[args.length - 1]?.__traceContext?.traceparent;
+                            if (!traceParent) {
+                                return originalMethod.apply(thisContext, args);
+                            }
+
+                            // This is an RPC from an instrument service
+                            args.pop();
+
+                            if (durableObjectTarget.skipTrace) {
+                                return Reflect.apply(originalMethod, thisContext, args);
+                            }
+
+                            return await instrumentAndExecute(traceParent, durableObjectTarget, propertyName, () => Reflect.apply(originalMethod, thisContext, args));
+                        }
+                        return originalMethod.apply(thisContext, args);
+                    },
+                });
+            }
+
+            return durableObjectTarget[propertyName];
+        },
+    });
+}
+
 export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
-        constructor(state, env) {
-            super(state, env);
+        constructor(ctx, env) {
+            super(ctx, env);
             this.serviceName = config.serviceName;
             this.version = config.data.version;
-
-            // TODO: wrap env and instrument state
 
             this.tracerConfig = {
                 ...config,
@@ -206,50 +300,53 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
             };
 
             this.skipTrace = !this.tracerConfig.apiKey || !this.tracerConfig.dataset;
+
+            return wrapServerDurableRPC(this);
         }
 
         async fetch(request) {
-            const context = await createContext(request, this.env, this.state, this.version);
+            request.tracer = request.tracer || new DurableObjectTracer(request, this.tracerConfig, name, this.ctx.id);
+            const context = await createContext(request, this.env, this.ctx, this.version);
             if (this.skipTrace) {
                 return super.fetch(request, context);
             }
 
-            context.tracer = new DurableObjectTracer(request, this.tracerConfig, name, this.state.id.toString());
             context.storage = wrapStateStorage(context, this.ttlMs);
-
-            request.tracer = context.tracer;
 
             // TODO/FIXME: caches cannot be wrapped for every request.
             // TODO: wrap the dependencies, but support concurrent requests?
             // globalThis.caches = wrapCaches(tracer);
             // const wrappedEnv = wrapEnv(tracer, this.env);
 
-            try {
-                const result = await super.fetch(request, context);
-                context.tracer.finish(result);
-                return result;
-            } catch (err) {
-                context.tracer.finish(undefined, err);
-                throw err;
-            } finally {
-                // NOTE: This waitUntil is not wrapped.
-                this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
-            }
+            return contextStore.run(context, async () => {
+                wrapConsole();
+                try {
+                    const result = await super.fetch(request, context);
+                    context.tracer.finish(result);
+                    return result;
+                } catch (err) {
+                    context.tracer.finish(undefined, err);
+                    throw err;
+                } finally {
+                    // NOTE: This waitUntil is not wrapped.
+                    this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
+                }
+            });
         }
 
         async alarm() {
-            const context = await createContext(null, this.env, this.state);
             if (this.skipTrace) {
+                const context = await createContext(null, this.env, this.state);
                 return super.alarm(context);
             }
 
             const config2 = {
                 serviceName: 'durable-object-alarm',
-                data: { durable_object_id: this.state.id.toString() },
+                data: { durable_object: { id: this.ctx.id.toString(), name: this.ctx.name } },
                 apiKey: this.env.HONEYCOMB_API_KEY,
                 dataset: this.env.HONEYCOMB_DATASET,
             };
-            context.tracer = new Tracer(
+            const tracer = new Tracer(
                 {
                     name: `alarm`,
                     trace_context: TraceContext.newTraceContext(),
@@ -259,18 +356,22 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 },
                 config2,
             );
+            const context = await createContext({ tracer }, this.env, this.state);
             context.storage = wrapStateStorage(context, this.ttlMs);
-            try {
-                const result = await super.alarm(context);
-                context.tracer.finish();
-                return result;
-            } catch (err) {
-                context.tracer.finish(undefined, err);
-                throw err;
-            } finally {
-                // NOTE: This waitUntil is not wrapped.
-                this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
-            }
+            return contextStore.run(context, async () => {
+                wrapConsole();
+                try {
+                    const result = await super.alarm(context);
+                    context.tracer.finish();
+                    return result;
+                } catch (err) {
+                    context.tracer.finish(undefined, err);
+                    throw err;
+                } finally {
+                    // NOTE: This waitUntil is not wrapped.
+                    this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
+                }
+            });
         }
     };
 }
