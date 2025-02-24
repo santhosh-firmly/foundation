@@ -27,6 +27,24 @@ describe('HTML Extractor', () => {
 
         expect(results).toEqual([{ title: 'HELLO WORLD' }]);
     });
+    test('extracts if element exists', async () => {
+        const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
+        const html = '<div class="title">Hello World</div>';
+        const config = {
+            extractions: [
+                {
+                    selector: '.title',
+                    type: 'exists',
+                },
+            ],
+        };
+
+        const results = [];
+        const extractor = await createHTMLExtractor(context, config, (result) => results.push(result));
+        await extractor.process(new Response(html));
+
+        expect(results).toEqual([{ exists: true }]);
+    });
 
     test('extracts nested object properties', async () => {
         const context = createContextMock({}, { ENABLE_HTML_REWRITER_DEBUG_LOGGING: false });
