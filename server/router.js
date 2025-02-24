@@ -214,7 +214,7 @@ function processRequest(route, handler, appVersion, appName) {
                 logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
                 return await handleError(context, e, route);
             } finally {
-                contextStore.exit(() => { });
+                contextStore.exit(() => {});
             }
         });
     };
