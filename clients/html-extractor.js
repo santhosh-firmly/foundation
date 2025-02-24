@@ -15,6 +15,7 @@ const EXTRACTION_TYPES = {
     LIST: 'list',
     TABLE: 'table',
     CUSTOM: 'custom',
+    EXISTS: 'exists',
 };
 
 const FORMAT_TYPES = {
@@ -96,6 +97,20 @@ function formatValue(context, value, format, customFormatters = {}) {
         default:
             return value;
     }
+}
+function createExistsHandler(extraction, callback) {
+    return {
+        element(element) {
+            logger.debug('Exists handler: element found', { selector: extraction.selector });
+            element.onEndTag(() => {
+                if (extraction.params?.variable) {
+                    callback({ [extraction.params.variable]: true });
+                } else {
+                    callback({ exists: true });
+                }
+            });
+        },
+    };
 }
 
 function createTextHandler(context, extraction, callback, customFormatters = {}) {
@@ -435,6 +450,8 @@ function createHandler(context, extraction, callback, customFormatters = {}) {
             return createTableHandler(context, extraction, callback, customFormatters);
         case EXTRACTION_TYPES.CUSTOM:
             return createCustomHandler(context, extraction, callback, customFormatters);
+        case EXTRACTION_TYPES.EXISTS:
+            return createExistsHandler(extraction, callback);
         default:
             throw new Error(`Unknown extraction type: ${extraction.type}`);
     }
