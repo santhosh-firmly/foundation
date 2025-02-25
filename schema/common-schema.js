@@ -29,6 +29,8 @@ export const ShippingRates = array(
         price: object({
             currency: string(),
             value: number(),
+            number: optional(number()),
+            symbol: optional(string()),
         }),
         estimated_delivery: optional(string()),
     }),
