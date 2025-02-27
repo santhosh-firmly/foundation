@@ -2,6 +2,9 @@
 
 import { AlertTypes } from '../alerts/common.js';
 import { ErrorNotMapped, ErrorUnexpected, FirmlyError } from '../errors.js';
+import { contextStore } from '../server/stores.js';
+
+import { interceptAllFunctions } from './proxy.js';
 /**
  * Helper class that wraps all logs.
  * With this helper class, it is possible to format, enhance, transform or clean the logs in the future.
@@ -10,11 +13,9 @@ class Logger {
     /**
      * Contructor for the Logger class
      * @param {string} scope File's name from where the logger is being created.
-     * @param {string} version Version that it is running.
      */
-    constructor(scope, version) {
+    constructor(scope) {
         this.scope = scope;
-        this.version = version ? `v${version}` : '';
     }
 
     /**
@@ -24,7 +25,7 @@ class Logger {
      * method's name.
      */
     debug(...args) {
-        console.debug(new Date().toISOString(), `${this.version}#${this.scope}`, ...args);
+        console.debug(new Date().toISOString(), `${this.scope}`, ...args);
     }
 
     /**
@@ -34,7 +35,7 @@ class Logger {
      * method's name.
      */
     info(...args) {
-        console.info(new Date().toISOString(), `${this.version}#${this.scope}`, ...args);
+        console.info(new Date().toISOString(), `${this.scope}`, ...args);
     }
 
     /**
@@ -44,7 +45,7 @@ class Logger {
      * method's name.
      */
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.version}#${this.scope}`, ...args);
+        console.warn(new Date().toISOString(), `${this.scope}`, ...args);
     }
 
     /**
@@ -54,7 +55,7 @@ class Logger {
      * method's name.
      */
     error(...args) {
-        console.error(new Date().toISOString(), `${this.version}#${this.scope}`, ...args);
+        console.error(new Date().toISOString(), `${this.scope}`, ...args);
     }
 
     /**
@@ -74,7 +75,7 @@ class Logger {
 
         const errorObj = errorThrown?.error || errorThrown;
 
-        const firstPart = `${new Date().toISOString()} ${this.version}#${this.scope}`;
+        const firstPart = `${new Date().toISOString()} ${this.scope}`;
         const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorObj}; Message: ${message}`;
         // if the log is too long, it won't show properly, so we are persisting it on the tracer to not lose the content.
         if (firstPart.length + secondPart.length >= 110) {
@@ -104,8 +105,23 @@ class Logger {
 
 /**
  * @param {string} scope File's name from where the logger is being created.
- * @param {string} version Version that it is running.
  */
-export function getLogger(scope, version) {
-    return new Logger(scope, version);
+export function getLogger(scope) {
+    return new Logger(scope);
+}
+
+export function wrapConsole() {
+    globalThis.originalConsole = globalThis.originalConsole || globalThis.console;
+
+    globalThis.console = interceptAllFunctions(globalThis.originalConsole, (targetObject, originalFunction, thisArg, propName, args) => {
+        contextStore.getStore()?.tracer?.log?.(...args);
+        return globalThis.originalConsole[propName](...args);
+    });
+}
+
+export function unwrapConsole() {
+    if (globalThis.originalConsole) {
+        globalThis.console = globalThis.originalConsole;
+        delete globalThis.originalConsole;
+    }
 }

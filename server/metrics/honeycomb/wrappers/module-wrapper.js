@@ -40,7 +40,7 @@ export function wrapEnv(tracer, env) {
     return wrappedEnv;
 }
 
-function wrapCtx(tracer, ctx) {
+export function wrapCtx(tracer, ctx) {
     return {
         ...ctx,
         waitUntil: async (promise) => {

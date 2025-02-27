@@ -10,7 +10,7 @@ import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { isEmpty } from '../utils/dash.js';
-import { getLogger } from '../utils/log.js';
+import { getLogger, wrapConsole } from '../utils/log.js';
 
 import { asyncWrapper } from './async.js';
 import wrapRequest from './metrics.js';
@@ -110,7 +110,6 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
 
     if (context.tracer) {
         context.tracer.setName(route.name);
-        context.tracer.addLogTracer();
         context.tracer?.addData?.({
             route: route.path,
             instance: getInstanceId(),
@@ -203,11 +202,11 @@ const handleError = async (context, e, route) => {
 
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
-        logger.info('Started route', route.name);
-
         const context = await initializeContext(request, env, ctx, route, appVersion, appName);
 
         return contextStore.run(context, async () => {
+            logger.info('processRequest', 'Started route', { routeName: route.name });
+            wrapConsole();
             try {
                 return await handleRequestProcessing(context, route, handler);
             } catch (e) {

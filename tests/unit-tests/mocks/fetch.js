@@ -29,17 +29,28 @@ class FetchMock {
         }
 
         const interceptedObject = {
+            times(n) {
+                interceptedObject.repeat = n;
+                return interceptedObject;
+            },
+            twice() {
+                return interceptedObject.times(2);
+            },
             query: (query) => {
                 options.path += `?${new URLSearchParams(query).toString()}`;
                 return interceptedObject;
             },
             reply: (statusCode, body, headers) => {
-                this.mockAgent.intercept({ ...options, headers: this.additionalOpts?.reqheaders }).reply(statusCode, body, {
+                const intercepted = this.mockAgent.intercept({ ...options, headers: this.additionalOpts?.reqheaders }).reply(statusCode, body, {
                     headers: {
                         ...(typeof body === 'object' ? { 'content-type': 'application/json' } : {}),
                         ...headers,
                     },
                 });
+
+                if (this.repeat ?? interceptedObject.repeat) {
+                    intercepted.times(this.repeat ?? interceptedObject.repeat);
+                }
 
                 return this.proxy;
             },
