@@ -63,6 +63,27 @@ export function createContextMockWithFetch(sessionStateContents, envAttributes =
 
     return context;
 }
+export function createContextMockWithFetchAndNoCookieJar(envAttributes = {}, customStoreInfo = {}) {
+    let context = {
+        // In order to run code written for CloudFlare (Which uses Service Worker API) to run in node.js,
+        // it is needed to add the global fetch function.
+        fetch,
+        shopConfig: {
+            base_url: 'https://demandwarewebsite.com',
+            store_info: {
+                client_id: 'clientId',
+                site_id: 'siteId',
+                ...customStoreInfo,
+            },
+        },
+        getSessionState: undefined,
+        env: {
+            ...envAttributes,
+        },
+    };
+
+    return context;
+}
 
 export function createContextMockWithProxyThroughtEnv(sessionStateContents) {
     let env = {
