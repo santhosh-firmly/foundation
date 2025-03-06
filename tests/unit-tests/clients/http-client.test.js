@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { request, get, post, put, del, patch, head } from '../../../clients/http-client.js';
-import { createContextMockWithFetch, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
+import { createContextMockWithFetch, createContextMockWithFetchAndNoCookieJar, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
 vi.mock('../../../utils/log.js', async (importOriginal) => ({ ...(await importOriginal()) }));
@@ -192,6 +192,23 @@ describe('http-client', () => {
             createFetchMock('https://awesome.site', { reqheaders: { cookie: 'hello=world' } })
                 .post('/')
                 .reply(200, htmlResponse);
+            const options = {
+                url: 'https://awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+                noCookieJar: false,
+            };
+            const result = await request(context, options);
+            expect(result.body).toEqual(htmlResponse);
+            expect(result.statusCode).toEqual(200);
+        });
+        it('should not pass cookies if it doesnt have session state', async () => {
+            const context = createContextMockWithFetchAndNoCookieJar({
+                external_cart_id: 'external_cart_id',
+            });
+            createFetchMock('https://awesome.site').post('/').reply(200, htmlResponse);
             const options = {
                 url: 'https://awesome.site/',
                 method: 'POST',
