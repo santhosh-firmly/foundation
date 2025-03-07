@@ -54,6 +54,12 @@ export const ErrorProductNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Product not found.',
 });
 
+export const ErrorProductNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 412,
+    error: 'ProductNotSupported',
+    description: 'Product not supported.',
+});
+
 export const ErrorItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'ItemNotFound',
