@@ -1,4 +1,4 @@
-import { compactDecrypt } from 'jose';
+import { compactDecrypt, decodeProtectedHeader } from 'jose';
 
 import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
@@ -154,14 +154,12 @@ export async function decryptBase64DataUsingPrivateKey(context, data, keyName) {
 export async function decryptJWEPayload(context, jweToken, keyName = 'VaultPrivateKey') {
     try {
         // Parse the JWE token to get the protected header
-        const [headerBase64] = jweToken.split('.');
-        const headerText = atob(headerBase64);
-        const header = JSON.parse(headerText);
+        const header = decodeProtectedHeader(jweToken);
 
         // Get the key version from the header
         const keyVersion = header.kid;
         // Get the private key for this version
-        const { key: privateKey } = await importRsaPrivateKey(context, keyName, keyVersion);
+        const { key: privateKey } = await importRsaPrivateKey(context, keyName, keyVersion, { hash: 'SHA-256' });
         // Decrypt the JWE
         const { plaintext } = await compactDecrypt(jweToken, privateKey);
 

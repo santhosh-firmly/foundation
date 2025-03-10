@@ -14,9 +14,9 @@ beforeEach(() => {
 
 // Generate an RSA key pair for testing JWE encryption/decryption
 async function generateTestKeyPair() {
-    const { publicKey, privateKey } = await generateKeyPair('RSA-OAEP', {
+    const { publicKey, privateKey } = await generateKeyPair('RSA-OAEP-256', {
         extractable: true,
-        hash: 'SHA-1',
+        hash: 'SHA-256',
     });
 
     // Export private key to PKCS8 format
@@ -287,7 +287,7 @@ describe('Decryption Manager', () => {
                         key: await crypto.subtle.importKey(
                             'pkcs8',
                             new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
-                            { name: 'RSA-OAEP', hash: 'SHA-1' },
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
                             false,
                             ['decrypt'],
                         ),
@@ -300,7 +300,7 @@ describe('Decryption Manager', () => {
                 const decryptor = await import('../../../crypto/decryptor.js');
 
                 // First encrypt some data with a key ID
-                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP', enc: 'A256GCM' });
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
 
                 // Decrypt the token
                 const decrypted = await decryptor.decryptJWEPayload(context, jweToken);
@@ -321,7 +321,7 @@ describe('Decryption Manager', () => {
                 const decryptor = await import('../../../crypto/decryptor.js');
 
                 // Encrypt with a key ID
-                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP', enc: 'A256GCM' });
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
 
                 // Attempt to decrypt should throw
                 await expect(decryptor.decryptJWEPayload(context, jweToken)).rejects.toThrow();
@@ -344,7 +344,7 @@ describe('Decryption Manager', () => {
                         key: await crypto.subtle.importKey(
                             'pkcs8',
                             new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
-                            { name: 'RSA-OAEP', hash: 'SHA-1' },
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
                             false,
                             ['decrypt'],
                         ),
@@ -357,7 +357,7 @@ describe('Decryption Manager', () => {
                 const decryptor = await import('../../../crypto/decryptor.js');
 
                 // Encrypt complex data
-                const jweToken = await encryptor.encryptJWEPayloadWithKey(complexData, publicKey, { kid: 'v1', alg: 'RSA-OAEP', enc: 'A256GCM' });
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(complexData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
 
                 // Decrypt the token
                 const decrypted = await decryptor.decryptJWEPayload(context, jweToken);
@@ -383,7 +383,7 @@ describe('Decryption Manager', () => {
                         key: await crypto.subtle.importKey(
                             'pkcs8',
                             new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
-                            { name: 'RSA-OAEP', hash: 'SHA-1' },
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
                             false,
                             ['decrypt'],
                         ),

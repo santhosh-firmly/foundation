@@ -14,9 +14,9 @@ beforeEach(() => {
 
 // Generate an RSA key pair for testing JWE encryption/decryption
 async function generateTestKeyPair() {
-    const { publicKey, privateKey } = await generateKeyPair('RSA-OAEP', {
+    const { publicKey, privateKey } = await generateKeyPair('RSA-OAEP-256', {
         extractable: true,
-        hash: 'SHA-1',
+        hash: 'SHA-256',
     });
 
     // Export private key to PKCS8 format
@@ -168,7 +168,7 @@ describe('Encryption Manager', () => {
                 const encryptor = await import('../../../crypto/encryptor.js');
 
                 // Encrypt the data with the public key
-                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { alg: 'RSA-OAEP', enc: 'A256GCM' });
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { alg: 'RSA-OAEP-256', enc: 'A256GCM' });
 
                 // Verify it's a string with JWE structure (5 parts)
                 expect(typeof jweToken).toBe('string');
@@ -185,7 +185,7 @@ describe('Encryption Manager', () => {
                 // Encrypt the data with options including kid
                 const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, {
                     kid: 'test-key-id',
-                    alg: 'RSA-OAEP',
+                    alg: 'RSA-OAEP-256',
                     enc: 'A256GCM',
                 });
 
@@ -207,7 +207,7 @@ describe('Encryption Manager', () => {
 
                 // Encrypt complex data
                 const jweToken = await encryptor.encryptJWEPayloadWithKey(complexData, publicKey, {
-                    alg: 'RSA-OAEP',
+                    alg: 'RSA-OAEP-256',
                     enc: 'A256GCM',
                 });
 

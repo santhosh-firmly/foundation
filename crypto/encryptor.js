@@ -110,7 +110,7 @@ export async function encryptJWEPayload(payload, context, keyName = 'VaultPublic
 
         // Set encryption options with key version
         const encryptionOptions = {
-            alg: options.alg || 'RSA-OAEP', // Not using 256 because we're using SHA-1 for the hash
+            alg: options.alg || 'RSA-OAEP-256',
             enc: options.enc || 'A256GCM',
             kid: keyVersion, // Include key version in header
         };
@@ -143,7 +143,7 @@ export async function encryptJWEPayloadWithKey(payload, publicKey, options = {})
 
         // Set encryption options
         const encryptionOptions = {
-            alg: options.alg || 'RSA-OAEP', // Not using 256 because we're using SHA-1 for the hash
+            alg: options.alg || 'RSA-OAEP-256',
             enc: options.enc || 'A256GCM',
         };
 
