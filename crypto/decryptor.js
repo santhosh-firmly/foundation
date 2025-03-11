@@ -1,3 +1,5 @@
+import { compactDecrypt, decodeProtectedHeader } from 'jose';
+
 import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
@@ -138,6 +140,33 @@ export async function decryptBase64DataUsingPrivateKey(context, data, keyName) {
         throw ErrorUnprocessableEntity;
     } catch (e) {
         logger.error('Unable to decrypt data', e);
+        throw ErrorUnprocessableEntity;
+    }
+}
+
+/**
+ * Decrypts a JWE-encrypted payload using the version-specific private key
+ * @param {object} context - Request context
+ * @param {string} jweToken - JWE-encrypted data
+ * @param {string} keyName - Base name of the private key in environment variables
+ * @returns {Promise<object>} Decrypted payload as a JavaScript object
+ */
+export async function decryptJWEPayload(context, jweToken, keyName = 'VaultPrivateKey') {
+    try {
+        // Parse the JWE token to get the protected header
+        const header = decodeProtectedHeader(jweToken);
+
+        // Get the key version from the header
+        const keyVersion = header.kid;
+        // Get the private key for this version
+        const { key: privateKey } = await importRsaPrivateKey(context, keyName, keyVersion, { hash: 'SHA-256' });
+        // Decrypt the JWE
+        const { plaintext } = await compactDecrypt(jweToken, privateKey);
+
+        // Parse the payload
+        return JSON.parse(new TextDecoder().decode(plaintext));
+    } catch (error) {
+        logger.error('decryptJWEPayload', { message: 'Unable to decrypt JWE payload', error: error.toString() });
         throw ErrorUnprocessableEntity;
     }
 }

@@ -1,10 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../../../crypto/key-manager.js', async (importOriginal) => ({ ...(await importOriginal()) }));
+import { generateKeyPair, exportPKCS8 } from '../../../auth/jwt.js';
+
+// Only partially mock key-manager.js to keep most real functionality
+vi.mock('../../../crypto/key-manager.js', async (importOriginal) => ({
+    ...(await importOriginal()),
+    // We'll explicitly implement only the methods we need to override in specific tests
+}));
 
 beforeEach(() => {
     vi.resetModules();
 });
+
+// Generate an RSA key pair for testing JWE encryption/decryption
+async function generateTestKeyPair() {
+    const { publicKey, privateKey } = await generateKeyPair('RSA-OAEP-256', {
+        extractable: true,
+        hash: 'SHA-256',
+    });
+
+    // Export private key to PKCS8 format
+    const exportedAsString = await exportPKCS8(privateKey);
+    // Extract the base64 part (remove header/footer)
+    const pemHeader = '-----BEGIN PRIVATE KEY-----';
+    const pemFooter = '-----END PRIVATE KEY-----';
+    const pemContents = exportedAsString.substring(pemHeader.length, exportedAsString.length - pemFooter.length - 1);
+
+    return {
+        publicKey,
+        privateKey: pemContents,
+    };
+}
 
 describe('Decryption Manager', () => {
     describe('ksmDecrypt', () => {
@@ -145,7 +171,6 @@ describe('Decryption Manager', () => {
             const getAESKeyMock = vi.fn().mockResolvedValue({ key });
             const keymanagerMock = await import('../../../crypto/key-manager.js');
             keymanagerMock.importRsaPrivateKey = vi.fn();
-            keymanagerMock.importRsaPrivateKey = vi.fn();
             keymanagerMock.getPrivateKeyById = vi.fn();
             keymanagerMock.getAESKey = getAESKeyMock;
 
@@ -210,6 +235,196 @@ describe('Decryption Manager', () => {
                 code: 422,
                 error: 'UnprocessableEntity',
                 description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
+            });
+        });
+    });
+
+    describe('JWE Decryption', () => {
+        // Test data
+        const testData = {
+            number: '4111111111111111',
+            name: 'John Smith',
+            verification_value: '123',
+            month: '08',
+            year: '2030',
+        };
+
+        // More complex test data
+        const complexData = {
+            number: '4111111111111111',
+            name: "O'Neill Smith-Jones",
+            verification_value: '123',
+            month: '08',
+            year: '2030',
+            billing: {
+                address1: '123 Main St.',
+                address2: 'Apt #42',
+                city: 'New York',
+                state: 'NY',
+                postal_code: '10001',
+            },
+            metadata: {
+                source: 'Web',
+                sessionId: 'abcd1234-efgh5678',
+                special: '!@#$%^&*()',
+            },
+        };
+
+        describe('decryptJWEPayload', () => {
+            it('should decrypt a JWE token using the key ID in the header', async () => {
+                // Generate a real key pair for testing
+                const { publicKey, privateKey } = await generateTestKeyPair();
+
+                // Mock context with private key
+                const context = {
+                    env: {
+                        VaultPrivateKey_v1: privateKey,
+                    },
+                };
+                const keymanagerMock = await import('../../../crypto/key-manager.js');
+                keymanagerMock.importRsaPrivateKey = vi.fn().mockImplementation(async () => {
+                    return {
+                        key: await crypto.subtle.importKey(
+                            'pkcs8',
+                            new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
+                            false,
+                            ['decrypt'],
+                        ),
+                        version: 'v1',
+                    };
+                });
+
+                // Import the encryptor and decryptor
+                const encryptor = await import('../../../crypto/encryptor.js');
+                const decryptor = await import('../../../crypto/decryptor.js');
+
+                // First encrypt some data with a key ID
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
+
+                // Decrypt the token
+                const decrypted = await decryptor.decryptJWEPayload(context, jweToken);
+
+                // Verify the decrypted data matches the original
+                expect(decrypted).toEqual(testData);
+            });
+
+            it('should throw an error if the private key is not found', async () => {
+                // Generate a real key pair for testing
+                const { publicKey } = await generateTestKeyPair();
+
+                // Mock context with no private key
+                const context = { env: {} };
+
+                // Import encryptor and decryptor
+                const encryptor = await import('../../../crypto/encryptor.js');
+                const decryptor = await import('../../../crypto/decryptor.js');
+
+                // Encrypt with a key ID
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(testData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
+
+                // Attempt to decrypt should throw
+                await expect(decryptor.decryptJWEPayload(context, jweToken)).rejects.toThrow();
+            });
+
+            it('should handle complex nested objects correctly', async () => {
+                // Generate a real key pair for testing
+                const { publicKey, privateKey } = await generateTestKeyPair();
+
+                // Mock context with private key
+                const context = {
+                    env: {
+                        VaultPrivateKey_v1: privateKey,
+                    },
+                };
+
+                const keymanagerMock = await import('../../../crypto/key-manager.js');
+                keymanagerMock.importRsaPrivateKey = vi.fn().mockImplementation(async () => {
+                    return {
+                        key: await crypto.subtle.importKey(
+                            'pkcs8',
+                            new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
+                            false,
+                            ['decrypt'],
+                        ),
+                        version: 'v1',
+                    };
+                });
+
+                // Import encryptor and decryptor
+                const encryptor = await import('../../../crypto/encryptor.js');
+                const decryptor = await import('../../../crypto/decryptor.js');
+
+                // Encrypt complex data
+                const jweToken = await encryptor.encryptJWEPayloadWithKey(complexData, publicKey, { kid: 'v1', alg: 'RSA-OAEP-256', enc: 'A256GCM' });
+
+                // Decrypt the token
+                const decrypted = await decryptor.decryptJWEPayload(context, jweToken);
+
+                // Verify the decrypted data matches the original, including nested properties
+                expect(decrypted).toEqual(complexData);
+            });
+        });
+
+        describe('JWE complete round-trip', () => {
+            it('should maintain data integrity through encryption and decryption', async () => {
+                // Generate a real key pair for testing
+                const { publicKey, privateKey } = await generateTestKeyPair();
+
+                // Mock the key manager functions
+                const keyManagerMock = await import('../../../crypto/key-manager.js');
+                keyManagerMock.getNewestPublicKey = vi.fn().mockResolvedValue({
+                    data: publicKey,
+                    id: 'v1',
+                });
+                keyManagerMock.importRsaPrivateKey = vi.fn().mockImplementation(async () => {
+                    return {
+                        key: await crypto.subtle.importKey(
+                            'pkcs8',
+                            new Uint8Array(Array.from(atob(privateKey), (c) => c.charCodeAt(0))).buffer,
+                            { name: 'RSA-OAEP', hash: 'SHA-256' },
+                            false,
+                            ['decrypt'],
+                        ),
+                        version: 'v1',
+                    };
+                });
+
+                // Create context for both encryption and decryption
+                const context = {
+                    env: {
+                        VaultPrivateKey_v1: privateKey,
+                    },
+                };
+
+                // Import encryptor and decryptor
+                const encryptor = await import('../../../crypto/encryptor.js');
+                const decryptor = await import('../../../crypto/decryptor.js');
+
+                // Create mixed test data
+                const mixedData = {
+                    string: 'Hello World',
+                    number: 12345,
+                    boolean: true,
+                    nullValue: null,
+                    array: [1, 2, 3, 'four', { five: 5 }],
+                    nestedObject: {
+                        a: 1,
+                        b: 'two',
+                        c: [3, 4, 5],
+                    },
+                    date: new Date().toISOString(),
+                };
+
+                // Encrypt using context-based key retrieval
+                const jweToken = await encryptor.encryptJWEPayload(mixedData, context);
+
+                // Decrypt the token
+                const decrypted = await decryptor.decryptJWEPayload(context, jweToken);
+
+                // Verify the decrypted data matches the original
+                expect(decrypted).toEqual(mixedData);
             });
         });
     });
