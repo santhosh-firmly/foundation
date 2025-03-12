@@ -189,6 +189,11 @@ export const ProductProperties = object({
     product_family: optional(string()),
 });
 
+export const UiHints = object({
+    no_variants: optional(boolean()),
+    no_options: optional(boolean()),
+});
+
 export const ProductDetails = object({
     base_sku: string(),
     title: string(),
@@ -203,6 +208,7 @@ export const ProductDetails = object({
     variants: array(ProductVariant),
     properties: optional(ProductProperties),
     reviews: optional(Reviews),
+    ui_hints: optional(UiHints),
 });
 
 export const LineItemId = uuid();
