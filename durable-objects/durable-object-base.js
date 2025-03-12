@@ -1,9 +1,13 @@
+import { DurableObject } from 'cloudflare:workers';
+
 import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('BaseDurableObject');
 
-export class BaseDurableObject {
+export class BaseDurableObject extends DurableObject {
     constructor(state, env, ttlMs) {
+        super(state, env);
+
         this.state = state;
         this.env = env;
         // This configuration emulates the TTL behavior. Once the time is reached, the entire durable object

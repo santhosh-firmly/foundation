@@ -23,47 +23,6 @@ export class Tracer extends Span {
         });
     }
 
-    wrapConsole(logFunc) {
-        const me = this;
-        const original = console[logFunc].bind(console);
-        // save the original log function for logging without generating span logs
-        globalThis.originalConsole = globalThis.originalConsole || {};
-        globalThis.originalConsole[logFunc] = globalThis.originalConsole[logFunc] || console[logFunc].bind(console);
-        return (...args) => {
-            original(...args);
-            me.log(args);
-        };
-    }
-
-    unwrapConsole() {
-        console.log = globalThis.originalConsole.log;
-        console.info = globalThis.originalConsole.info;
-        console.debug = globalThis.originalConsole.debug;
-        console.warn = globalThis.originalConsole.warn;
-        console.error = globalThis.originalConsole.error;
-        globalThis.isConsoleWrapped = false;
-    }
-
-    addLogTracer() {
-        if (!this.log) {
-            return;
-        }
-
-        // Check if console is already wrapped
-        if (globalThis.isConsoleWrapped) {
-            return;
-        }
-
-        console.log = this.wrapConsole('log');
-        console.info = this.wrapConsole('info');
-        console.debug = this.wrapConsole('debug');
-        console.warn = this.wrapConsole('warn');
-        console.error = this.wrapConsole('error');
-
-        // Mark console as wrapped
-        globalThis.isConsoleWrapped = true;
-    }
-
     getTimestamp() {
         return this.eventMeta.timestamp;
     }

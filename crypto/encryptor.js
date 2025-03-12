@@ -1,8 +1,10 @@
+import { CompactEncrypt } from 'jose';
+
 import { ErrorUnprocessableEntity } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
 import { concat } from './common.js';
-import { getAESKey } from './key-manager.js';
+import { getAESKey, getNewestPublicKey } from './key-manager.js';
 
 const logger = getLogger('Encryptor');
 
@@ -74,4 +76,86 @@ export async function ksmEncrypt(plain, jwkPublicKey) {
         data: btoa(String.fromCharCode.apply(null, new Uint8Array(data))),
         metadata: `${version}|${b64Encrypted}`,
     };
+}
+
+/**
+ * Encrypts a payload object as a JWE token using the current version of the specified key
+ * @param {object} payload - The data to encrypt (JavaScript object)
+ * @param {object} context - Request context containing environment variables
+ * @param {string} keyName - Base name of the public key in environment variables
+ * @param {object} [options] - Encryption options
+ * @param {string} [options.alg='RSA-OAEP-256'] - The algorithm to use for key encryption
+ * @param {string} [options.enc='A256GCM'] - The algorithm to use for content encryption
+ * @returns {Promise<string>} JWE-encrypted token as a string
+ */
+export async function encryptJWEPayload(payload, context, keyName = 'VaultPublicKey', options = {}) {
+    try {
+        // Get the newest public key version
+        const publicKeyInfo = await getNewestPublicKey(context, keyName, 'JWK');
+
+        if (!publicKeyInfo) {
+            throw new Error(`Public key ${keyName} not found`);
+        }
+
+        // Extract key and version
+        const publicKey = publicKeyInfo.data;
+        const keyVersion = publicKeyInfo.id;
+
+        // Convert the payload to a string
+        const payloadString = JSON.stringify(payload);
+
+        // Convert string to Uint8Array
+        const encoder = new TextEncoder();
+        const payloadBytes = encoder.encode(payloadString);
+
+        // Set encryption options with key version
+        const encryptionOptions = {
+            alg: options.alg || 'RSA-OAEP-256',
+            enc: options.enc || 'A256GCM',
+            kid: keyVersion, // Include key version in header
+        };
+
+        // Encrypt the payload
+        return new CompactEncrypt(payloadBytes).setProtectedHeader(encryptionOptions).encrypt(publicKey);
+    } catch (error) {
+        logger.error('encryptJWEPayload', { message: 'Unable to encrypt JWE payload', error: error.toString() });
+        throw ErrorUnprocessableEntity;
+    }
+}
+
+/**
+ * Encrypts a payload object as a JWE token using the provided public key
+ * @param {object} payload - The data to encrypt (JavaScript object)
+ * @param {CryptoKey} publicKey - The public key to use for encryption
+ * @param {object} [options] - Encryption options
+ * @param {string} [options.alg='RSA-OAEP-256'] - The algorithm to use for key encryption
+ * @param {string} [options.enc='A256GCM'] - The algorithm to use for content encryption
+ * @param {string} [options.kid] - Optional key ID to include in the header
+ * @returns {Promise<string>} JWE-encrypted token as a string
+ */
+export async function encryptJWEPayloadWithKey(payload, publicKey, options = {}) {
+    try {
+        // Convert the payload to a string
+        const payloadString = JSON.stringify(payload);
+
+        // Convert string to Uint8Array
+        const payloadBytes = new TextEncoder().encode(payloadString);
+
+        // Set encryption options
+        const encryptionOptions = {
+            alg: options.alg || 'RSA-OAEP-256',
+            enc: options.enc || 'A256GCM',
+        };
+
+        // Add key ID if provided
+        if (options.kid) {
+            encryptionOptions.kid = options.kid;
+        }
+
+        // Encrypt the payload
+        return new CompactEncrypt(payloadBytes).setProtectedHeader(encryptionOptions).encrypt(publicKey);
+    } catch (error) {
+        logger.error('encryptJWEPayloadWithKey', { message: 'Unable to encrypt JWE payload with key', error: error.toString() });
+        throw ErrorUnprocessableEntity;
+    }
 }

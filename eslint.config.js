@@ -89,7 +89,7 @@ export default [
             'import/prefer-default-export': 'off',
             'import/no-cycle': 'off',
             'import/extensions': ['error', 'always'],
-            'import/no-unresolved': ['error', { ignore: ['cloudflare:test'] }],
+            'import/no-unresolved': ['error', { ignore: ['cloudflare:test', 'cloudflare:workers'] }],
             'no-console': 'warn',
             'import/order': [
                 'error',

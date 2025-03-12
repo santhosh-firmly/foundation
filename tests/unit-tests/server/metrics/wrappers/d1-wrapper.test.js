@@ -40,12 +40,13 @@ describe('D1 Wrapper', () => {
         });
 
         expect(spans[0].addData).toHaveBeenCalledWith({
-            d1: {
+            sql: {
                 duration: 100,
                 results_length: 5,
                 rows_read: 10,
                 rows_written: 0,
                 success: true,
+                type: 'd1',
                 query: 'SELECT info FROM d1Name WHERE num=?1 AND wet=?2',
             },
         });
@@ -79,12 +80,63 @@ describe('D1 Wrapper', () => {
             },
         });
         expect(spans[0].addData).toHaveBeenCalledWith({
-            d1: {
+            sql: {
                 duration: 100,
                 success: true,
                 query: 'SELECT info FROM d1Name WHERE num=?1',
+                type: 'd1',
             },
         });
+        expect(spans[0].finish).toHaveBeenCalledTimes(1);
+    });
+    it('Should handle unsuccessful D1 requests and set error in tracer', async () => {
+        const spans = [];
+        const tracer = createTracerMock(spans);
+
+        const FakeAllMthd = vi.fn().mockResolvedValue({
+            results: null,
+            success: false,
+            meta: {
+                duration: 50,
+                rows_read: 0,
+                rows_written: 0,
+            },
+        });
+
+        const FakeD1 = {
+            prepare: () => ({
+                bind: () => ({
+                    all: FakeAllMthd,
+                }),
+            }),
+        };
+
+        const WrappedD1 = wrapD1(tracer, 'd1Name', FakeD1);
+        const resp = await WrappedD1.prepare('SELECT * FROM table WHERE id=?1').bind(1).all();
+
+        expect(resp).toEqual({
+            results: null,
+            success: false,
+            meta: {
+                duration: 50,
+                rows_read: 0,
+                rows_written: 0,
+            },
+        });
+
+        expect(spans[0].addData).toHaveBeenCalledWith({
+            sql: {
+                duration: 50,
+                rows_read: 0,
+                results_length: 0,
+                rows_written: 0,
+                success: false,
+                type: 'd1',
+                query: 'SELECT * FROM table WHERE id=?1',
+            },
+        });
+        expect(spans[0].log).toHaveBeenCalledWith('Unsuccessful Request');
+        expect(tracer.setError).toHaveBeenCalledWith(new Error('Unsuccessful Request to D1'));
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
     });
 });

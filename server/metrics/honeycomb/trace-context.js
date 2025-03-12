@@ -52,8 +52,17 @@ export class TraceContext {
         }
     }
 
+    static newTraceContextFromParentHeader(traceParent) {
+        let parentInfo;
+
+        if (traceParent) {
+            parentInfo = parseTraceParentHeader(traceParent);
+        }
+
+        return new TraceContext(parentInfo);
+    }
+
     static newTraceContext(request) {
-        const cfRay = request?.headers?.get?.('cf-ray');
         const traceParent = request?.headers?.get?.('traceparent');
         let parentInfo;
 
@@ -61,7 +70,7 @@ export class TraceContext {
             parentInfo = parseTraceParentHeader(traceParent);
         }
 
-        return new TraceContext(parentInfo, cfRay);
+        return new TraceContext(parentInfo);
     }
 
     getChildContext() {

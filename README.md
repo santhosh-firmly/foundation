@@ -16,3 +16,7 @@
 [![Vulnerabilities](https://sonar.firmly.tools/api/project_badges/measure?project=foundation-edge&metric=vulnerabilities&token=sqb_0a84280c2ecc77201443cba3579ff7c30887fc7a)](https://sonar.firmly.tools/dashboard?id=foundation-edge)
 [![Security Hotspots](https://sonar.firmly.tools/api/project_badges/measure?project=foundation-edge&metric=security_hotspots&token=sqb_0a84280c2ecc77201443cba3579ff7c30887fc7a)](https://sonar.firmly.tools/dashboard?id=foundation-edge)
 [![Sqale Index](https://sonar.firmly.tools/api/project_badges/measure?project=foundation-edge&metric=sqale_index&token=sqb_0a84280c2ecc77201443cba3579ff7c30887fc7a)](https://sonar.firmly.tools/dashboard?id=foundation-edge)
+
+## Docs
+
+- [Server Related Docs](server/README.md)

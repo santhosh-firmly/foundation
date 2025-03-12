@@ -15,6 +15,7 @@ const EXTRACTION_TYPES = {
     LIST: 'list',
     TABLE: 'table',
     CUSTOM: 'custom',
+    EXISTS: 'exists',
 };
 
 const FORMAT_TYPES = {
@@ -96,6 +97,20 @@ function formatValue(context, value, format, customFormatters = {}) {
         default:
             return value;
     }
+}
+function createExistsHandler(extraction, callback) {
+    return {
+        element(element) {
+            logger.debug('Exists handler: element found', { selector: extraction.selector });
+            element.onEndTag(() => {
+                if (extraction.params?.variable) {
+                    callback({ [extraction.params.variable]: true });
+                } else {
+                    callback({ exists: true });
+                }
+            });
+        },
+    };
 }
 
 function createTextHandler(context, extraction, callback, customFormatters = {}) {
@@ -335,7 +350,7 @@ function createTableHandler(context, extraction, callback, customFormatters = {}
                 (value) => {
                     logger.debug('Table handler: column', { selector: column.selector, value });
                     if (currentRow) {
-                        currentRow[column.variable] = value;
+                        currentRow = { ...currentRow, ...value };
                     }
                 },
                 customFormatters,
@@ -435,6 +450,8 @@ function createHandler(context, extraction, callback, customFormatters = {}) {
             return createTableHandler(context, extraction, callback, customFormatters);
         case EXTRACTION_TYPES.CUSTOM:
             return createCustomHandler(context, extraction, callback, customFormatters);
+        case EXTRACTION_TYPES.EXISTS:
+            return createExistsHandler(extraction, callback);
         default:
             throw new Error(`Unknown extraction type: ${extraction.type}`);
     }
@@ -511,27 +528,32 @@ const registerTableHandlers = (rewriter, extraction, handler) => {
         logger.debug('Registering table header handlers', {
             selector: extraction.selector,
             headers: handler.headerHandler.map((h) => h.selector),
+            headerSelectors: handler.headerHandler.map((h) => `${extraction.selector} ${h.selector}`),
         });
         handler.headerHandler.forEach((header) => {
-            rewriter.on(header.selector, header.handler);
+            const headerSelector = `${extraction.selector} ${header.selector}`;
+            rewriter.on(headerSelector, header.handler);
         });
     }
 
     if (handler.rowHandler) {
         logger.debug('Registering table row handler', {
             selector: extraction.selector,
-            rowSelector: handler.rowHandler.selector,
+            rowSelector: `${extraction.selector} ${handler.rowHandler.selector}`,
         });
-        rewriter.on(handler.rowHandler.selector, handler.rowHandler.handler);
+        const rowSelector = `${extraction.selector} ${handler.rowHandler.selector}`;
+        rewriter.on(rowSelector, handler.rowHandler.handler);
     }
 
     if (handler.columnHandlers) {
         logger.debug('Registering table column handlers', {
             selector: extraction.selector,
             columns: handler.columnHandlers.map((c) => c.selector),
+            columnSelectors: handler.columnHandlers.map((c) => `${extraction.selector} ${handler.rowHandler.selector} ${c.selector}`),
         });
         handler.columnHandlers.forEach((column) => {
-            rewriter.on(column.selector, column.handler);
+            const columnSelector = `${extraction.selector} ${handler.rowHandler.selector} ${column.selector}`;
+            rewriter.on(columnSelector, column.handler);
         });
     }
 };

@@ -29,6 +29,8 @@ export const ShippingRates = array(
         price: object({
             currency: string(),
             value: number(),
+            number: optional(number()),
+            symbol: optional(string()),
         }),
         estimated_delivery: optional(string()),
     }),
@@ -80,14 +82,14 @@ export const PaymentInfo = object({
 export const Amount = object({
     currency: size(string(), 3, 3),
     value: number(),
-    number : optional(number()),
-    symbol : optional(string())
+    number: optional(number()),
+    symbol: optional(string()),
 });
 
 export const BaseImageObject = object({
     url: uri(),
     alt: optional(string()),
-    type: defaulted(enums(['preview', 'small', 'medium', 'large', 'default','video']), () => 'default'),
+    type: defaulted(enums(['preview', 'small', 'medium', 'large', 'default', 'video']), () => 'default'),
     aspect_ratio: optional(number()),
     width: optional(integer()),
     height: optional(integer()),
@@ -320,6 +322,7 @@ export const Product = object({
     image: optional(ImageObject),
     handle: string(),
     title: string(),
+    pdp_url: optional(string()),
 });
 
 export const ProductCollection = array(Product);
@@ -338,6 +341,8 @@ export const ShoppingCart = object({
                     clientId: optional(string()),
                     merchantId: optional(string()),
                     express_enabled: optional(boolean()),
+                    sandbox: optional(boolean()),
+                    integration_version: optional(string()),
                 }),
             ),
             place_order_vault: optional(boolean()),

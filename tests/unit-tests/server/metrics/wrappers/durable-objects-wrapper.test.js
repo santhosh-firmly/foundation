@@ -1,80 +1,549 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { wrapDurableObject, cloudflareDurableObjectWrapper } from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
+import {
+    wrapDurableObject,
+    cloudflareDurableObjectWrapper,
+    wrapDurableObjectRPC,
+    wrapStateStorage,
+    wrapSql,
+} from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
 import { contextStore } from '../../../../../server/stores.js';
+import { createFetchMock } from '../../../mocks/fetch.js';
 import { createTracerMock } from '../../../mocks/tracer.js';
 
-describe('Durable Objects Accessor Wrapper', () => {
-    it('Should wrap the idFromName and get functions and report success', async () => {
-        const spans = [];
-        const tracer = createTracerMock(spans);
+vi.mock('../../../../platforms/cloudflare/router.js', () => ({
+    createContext: async (request, env, ctx, version) => ({
+        tracer: request?.tracer,
+        storage: createMockStorage(), // Use our helper function
+        env,
+        ctx,
+        version,
+    }),
+}));
 
-        const originalDO = {
-            get: vi.fn().mockReturnValue({ fetch: vi.fn() }),
-            idFromName: vi.fn().mockReturnValue({ toString: () => 'id', name: 'name' }),
-        };
-        const wrappedAccessor = wrapDurableObject(tracer, 'doName', originalDO);
-        const id = wrappedAccessor.idFromName('foo');
-        const obj = await wrappedAccessor.get(id);
-        await obj.fetch(new Request('http://someUrl'));
+function createTestContext(spanOverrides = {}) {
+    const spans = [];
+    return {
+        tracer: createTracerMock(spans),
+        storage: createMockStorage(),
+        spans,
+        id: { toString: () => 'test-id', name: 'test-name' },
+        waitUntil: vi.fn(),
+        ...spanOverrides,
+    };
+}
 
-        expect(originalDO.idFromName).toHaveBeenCalledTimes(1);
-        expect(originalDO.idFromName).toHaveBeenCalledWith('foo');
-        expect(spans[0].addData).toHaveBeenCalledWith({ durable_object: { id: 'id', name: 'name' } });
-        expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
-        expect(spans).toHaveLength(1);
-        expect(spans[0].finish).toHaveBeenCalledTimes(1);
+function createTestDO(methods = {}) {
+    return {
+        get: vi.fn().mockReturnValue({ fetch: vi.fn(), ...methods }),
+        idFromName: vi.fn().mockReturnValue({ toString: () => 'id', name: 'name' }),
+    };
+}
+
+describe('Client', () => {
+    describe('wrapDurableObject', () => {
+        it('Should wrap the idFromName and get functions and report success', async () => {
+            const { tracer, spans } = createTestContext();
+            const originalDO = createTestDO();
+
+            const wrappedAccessor = wrapDurableObject(tracer, 'doName', originalDO);
+            const id = wrappedAccessor.idFromName('foo');
+            const obj = await wrappedAccessor.get(id);
+            await obj.fetch(new Request('http://someUrl'));
+
+            expect(originalDO.idFromName).toHaveBeenCalledTimes(1);
+            expect(originalDO.idFromName).toHaveBeenCalledWith('foo');
+            expect(spans[0].addData).toHaveBeenCalledWith({ durable_object: { id: 'id', name: 'name' } });
+            expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
+            expect(spans).toHaveLength(1);
+            expect(spans[0].finish).toHaveBeenCalledTimes(1);
+        });
+
+        it('should wrap all methods of the durable object target', async () => {
+            const { tracer, spans } = createTestContext();
+            const mockInstanceMethods = {
+                fetch: vi.fn(),
+                method1: vi.fn(),
+                method2: vi.fn(),
+            };
+            const mockDO = createTestDO(mockInstanceMethods);
+
+            const wrapped = wrapDurableObject(tracer, 'testBinding', mockDO);
+            const instance = await wrapped.get({ toString: () => 'id', name: 'name' });
+
+            await instance.method1();
+            await instance.method2();
+            await instance.fetch(new Request('http://test.com'));
+
+            // Verify original methods were called
+            expect(mockInstanceMethods.method1).toHaveBeenCalled();
+            expect(mockInstanceMethods.method2).toHaveBeenCalled();
+            expect(mockInstanceMethods.fetch).toHaveBeenCalled();
+            expect(spans).toHaveLength(3); // One span for each method call
+        });
+    });
+
+    describe('wrapDurableObjectRPC', () => {
+        it('should add the tracer context as an additional parameter', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+            const mockFunction = vi.fn();
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+            await wrapped({ someArg: 'value' });
+
+            expect(spans[0].eventMeta.trace.getHeaders).toHaveBeenCalled();
+            expect(mockFunction).toHaveBeenCalledWith({ someArg: 'value' }, { __traceContext: expect.objectContaining({ traceparent: expect.any(String) }) });
+        });
+
+        it('should add exception to the trace in case of failure', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+            const error = new Error('Test error');
+            const mockFunction = vi.fn().mockRejectedValue(error);
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+            await expect(wrapped()).rejects.toThrow(error);
+
+            expect(spans[0].addData).toHaveBeenCalledWith({ exception: error });
+        });
     });
 });
 
-// TODO: Finish durable objects class metrics wrapper
-describe('Durable Objects Class Wrapper', () => {
-    it('Should wrap the Durable Objects class and instrument the fetch method', async () => {
-        const spans = [];
-        const mockCtx = {
-            tracer: createTracerMock(spans),
-        };
-        //we need a class that has the following
-        /*
-         * a fetch method
-         * a this.storage that has a
-         *   get
-         *   put
-         *   delete
-         *   deleteAll
-         *   list
-         *   getAlarm
-         *   setAlarm
-         *   deleteAlarm
-         *  TODO: implement transaction and sync as well
-         */
-        let fakeStorage = {
-            get: vi.fn(),
-            put: vi.fn(),
-            delete: vi.fn(),
-            deleteAll: vi.fn(),
-            list: vi.fn(),
-            getAlarm: vi.fn(),
-            setAlarm: vi.fn(),
-            deleteAlarm: vi.fn(),
-        };
-        class fakeDO {
-            constructor() {
-                this.state = {};
-                this.state.storage = fakeStorage;
-            }
-            async fetch(request) {
-                await this.state.storage.get(request);
-            }
+function createMockStorage(overrides = {}) {
+    return {
+        get: vi.fn().mockResolvedValue(undefined),
+        put: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(undefined),
+        list: vi.fn().mockResolvedValue({ keys: [] }),
+        ...overrides,
+    };
+}
+
+describe('Server', () => {
+    describe('wrapStateStorage', () => {
+        function createFullMockStorage(overrides = {}) {
+            const storage = {
+                get: vi.fn(),
+                put: vi.fn(),
+                delete: vi.fn(),
+                deleteAll: vi.fn(),
+                list: vi.fn().mockResolvedValue({ keys: [] }),
+                setAlarm: vi.fn(),
+                deleteAlarm: vi.fn(),
+            };
+            // Bind all methods to the storage object
+            Object.keys(storage).forEach((key) => {
+                storage[key] = storage[key].bind(storage);
+            });
+            return { ...storage, ...overrides };
         }
-        let config = {
-            apiKey: 'NotAPIKey',
-            dataset: 'NotDataSet',
-        };
-        let wrappedFakeDO = cloudflareDurableObjectWrapper(config, fakeDO, 'fakeDOTest');
-        contextStore.run(mockCtx, async () => {
-            let instance = new wrappedFakeDO({}, {});
-            await instance.fetch({});
+
+        it('should wrap the storage from a context', async () => {
+            const mockContext = createTestContext();
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.get('testKey');
+
+            expect(mockContext.spans[0].addData).toHaveBeenCalledWith(expect.objectContaining({ key: 'testKey' }));
+        });
+
+        it('should update the alarm for TTL expiration if configured to do so', async () => {
+            const spans = [];
+            const mockStorage = {
+                get: vi.fn(),
+                put: vi.fn(),
+                setAlarm: vi.fn(),
+            };
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext, 1000);
+            await wrapped.put('key', 'value');
+
+            expect(mockStorage.setAlarm).toHaveBeenCalledWith(expect.any(Number));
+        });
+
+        it('should add the exception information to the trace in case of storage failure', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const error = new Error('Storage error');
+            const mockStorage = createMockStorage({
+                get: vi.fn().mockRejectedValue(error),
+            });
+            const mockContext = {
+                tracer,
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await expect(wrapped.get('key')).rejects.toThrow(error);
+
+            expect(spans[0].log).toHaveBeenCalledWith('Unsuccessful Durable Object Request');
+            expect(tracer.setError).toHaveBeenCalledWith(error);
+        });
+
+        it('should wrap delete operation and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage();
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.delete('testKey');
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    key: 'testKey',
+                    operation: 'delete',
+                }),
+            );
+        });
+
+        it('should wrap deleteAll operation and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage();
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.deleteAll(['file1', 'file2']);
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    operation: 'deleteAll',
+                    arguments: ['file1', 'file2'],
+                }),
+            );
+        });
+
+        it('should wrap list operation and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage({
+                list: vi.fn().mockResolvedValue({ keys: ['key1', 'key2'] }),
+            });
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.list();
+
+            expect(spans[0].addData).toHaveBeenCalledWith(expect.objectContaining({ operation: 'list' }));
+        });
+
+        it('should wrap deleteAlarm operation and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage();
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.deleteAlarm();
+
+            expect(spans[0].addData).toHaveBeenCalledWith(expect.objectContaining({ operation: 'deleteAlarm' }));
+        });
+
+        it('should wrap setAlarm operation and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage({
+                setAlarm: vi.fn(),
+            });
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            vi.useFakeTimers().setSystemTime(new Date('2025-02-22T03:04:49.829Z'));
+            const timestamp = 1740204289829;
+            await wrapped.setAlarm(timestamp);
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    operation: 'setAlarm',
+                    alarm_time: 1740204289829,
+                    alarm_time_iso: '2025-02-22T06:04:49.829Z',
+                    arguments: {},
+                    relative_alarm_time: 10800000,
+                }),
+            );
+        });
+
+        it('should wrap put operation with object input and add data to span', async () => {
+            const spans = [];
+            const mockStorage = createFullMockStorage({
+                put: vi.fn(),
+            });
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            const objectToStore = { key1: 'value1', key2: 'value2' };
+            const options = { expiration: 3600 };
+            await wrapped.put(objectToStore, options);
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    operation: 'put',
+                    keys: ['key1', 'key2'],
+                    arguments: { expiration: 3600 },
+                }),
+            );
+        });
+
+        it('should handle custom operation by adding arguments to span data', async () => {
+            const spans = [];
+            const customMethod = vi.fn();
+            const mockStorage = createFullMockStorage({
+                customMethod,
+            });
+            const mockContext = {
+                tracer: createTracerMock(spans),
+                storage: mockStorage,
+            };
+
+            const wrapped = wrapStateStorage(mockContext);
+            await wrapped.customMethod('test', { option: 'value' });
+
+            // Verify the method was called and span was created with arguments
+            expect(customMethod).toHaveBeenCalledWith('test', { option: 'value' });
+            expect(spans).toHaveLength(1);
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    operation: 'customMethod',
+                    arguments: ['test', { option: 'value' }],
+                }),
+            );
+        });
+    });
+
+    describe('wrapSql', () => {
+        it('should wrap the sql accessor of durable object', async () => {
+            const spans = [];
+            const mockCursor = { rowsRead: 5, rowsWritten: 2 };
+            const mockSql = {
+                exec: vi.fn().mockReturnValue(mockCursor),
+            };
+            const mockContext = {
+                tracer: createTracerMock(spans),
+            };
+            contextStore.run(mockContext, () => {
+                const wrapped = wrapSql(mockSql);
+                wrapped.exec('SELECT * FROM table');
+            });
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    sql: expect.objectContaining({
+                        query: 'SELECT * FROM table',
+                        success: true,
+                        rows_read: 5,
+                        rows_written: 2,
+                    }),
+                }),
+            );
+        });
+
+        it('should mark failed SQL statements trace', async () => {
+            const spans = [];
+            const mockSql = {
+                exec: vi.fn().mockImplementation(() => {
+                    throw new Error('SQL error');
+                }),
+            };
+            const mockContext = {
+                tracer: createTracerMock(spans),
+            };
+
+            await contextStore.run(mockContext, async () => {
+                const wrapped = wrapSql(mockSql);
+                expect(() => wrapped.exec('BAD SQL')).toThrow();
+            });
+
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    sql: expect.objectContaining({
+                        type: 'do-sql',
+                        query: 'BAD SQL',
+                        success: false,
+                    }),
+                }),
+            );
+        });
+    });
+
+    describe('cloudflareDurableObjectWrapper', () => {
+        it('should wrap and instrument the fetch method', async () => {
+            const tracer = createTracerMock();
+            const mockCtx = {
+                id: { toString: () => 'test-id', name: 'test-name' },
+                storage: createMockStorage(),
+                waitUntil: vi.fn(),
+            };
+
+            class fakeDO {
+                constructor(ctx, env) {
+                    this.ctx = ctx;
+                    this.env = env;
+                    this.state = {
+                        storage: createMockStorage(),
+                        waitUntil: vi.fn(),
+                    };
+                }
+                async fetch() {
+                    return new Response('ok');
+                }
+            }
+
+            let wrappedFakeDO = cloudflareDurableObjectWrapper(
+                {
+                    serviceName: 'test-service',
+                    data: { version: '1.0' },
+                    apiKey: 'test-key',
+                    dataset: 'test-dataset',
+                },
+                fakeDO,
+                'fakeDOTest',
+            );
+
+            await contextStore.run(mockCtx, async () => {
+                let instance = new wrappedFakeDO(mockCtx, {});
+                const request = new Request('http://test.com');
+                request.tracer = tracer;
+                const response = await instance.fetch(request);
+
+                expect(response.status).toBe(200);
+                expect(tracer.finish).toHaveBeenCalledTimes(1);
+            });
+        });
+
+        it('should wrap the durable object class itself', async () => {
+            const spans = [];
+            const mockCtx = {
+                tracer: createTracerMock(spans),
+                id: { toString: () => 'test-id', name: 'test-name' },
+            };
+
+            class TestDO {
+                async customMethod() {
+                    return 'result';
+                }
+            }
+
+            const Wrapped = cloudflareDurableObjectWrapper(
+                {
+                    apiKey: 'test',
+                    dataset: 'test',
+                    data: { version: '1.0' },
+                },
+                TestDO,
+                'TestDO',
+            );
+
+            const instance = new Wrapped(mockCtx, {});
+            expect(instance).toBeInstanceOf(TestDO);
+        });
+
+        it('should only create traces if the last function argument has a trace context', async () => {
+            const mockStorage = createMockStorage();
+            const mockCtx = {
+                id: { toString: () => 'test-id', name: 'test-name' },
+                waitUntil: vi.fn(),
+                storage: mockStorage,
+            };
+            const mockEnv = {
+                HONEYCOMB_API_KEY: 'test-key',
+                HONEYCOMB_DATASET: 'test-dataset',
+            };
+
+            class TestDO {
+                constructor(ctx, env) {
+                    this.ctx = ctx;
+                    this.env = env;
+                    this.state = ctx;
+                }
+                async customMethod() {
+                    return 'result';
+                }
+            }
+
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test-dataset').reply(200);
+
+            const Wrapped = cloudflareDurableObjectWrapper(
+                {
+                    apiKey: 'test',
+                    dataset: 'test',
+                    serviceName: 'test-service',
+                    data: { version: '1.0' },
+                },
+                TestDO,
+                'TestDO',
+            );
+
+            const instance = new Wrapped(mockCtx, mockEnv);
+
+            // Without trace context
+            await instance.customMethod();
+
+            // With trace context
+            await instance.customMethod({
+                __traceContext: {
+                    traceparent: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+                },
+            });
+
+            expect(mockCtx.waitUntil).toHaveBeenCalled();
+        });
+
+        it('should not wrap fetch requests using the proxy', async () => {
+            const mockCtx = {
+                id: { toString: () => 'test-id', name: 'test-name' },
+                storage: createMockStorage(),
+                waitUntil: vi.fn(),
+            };
+
+            class TestDO {
+                constructor(ctx, env) {
+                    this.ctx = ctx;
+                    this.state = ctx;
+                    this.env = env;
+                }
+
+                async fetch() {
+                    return new Response('ok');
+                }
+            }
+
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test').reply(200);
+
+            const Wrapped = cloudflareDurableObjectWrapper(
+                {
+                    apiKey: 'test',
+                    dataset: 'test',
+                    data: { version: '1.0' },
+                },
+                TestDO,
+                'TestDO',
+            );
+
+            const instance = new Wrapped(mockCtx, {});
+            const request = new Request('http://test.com');
+
+            const response = await instance.fetch(request);
+            expect(response.status).toBe(200);
         });
     });
 });

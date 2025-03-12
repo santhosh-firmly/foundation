@@ -240,17 +240,23 @@ Configuration:
             {
                 selector: 'td:nth-child(1)',
                 type: 'text',
-                variable: 'name'
+                params: {
+                    variable: 'name'
+                }
             },
             {
                 selector: 'td:nth-child(2)',
                 type: 'text',
-                variable: 'age'
+                params: {
+                    variable: 'age'
+                }
             },
             {
                 selector: 'td:nth-child(3)',
                 type: 'text',
-                variable: 'city'
+                params: {
+                    variable: 'city'
+                }
             }
         ]
     }

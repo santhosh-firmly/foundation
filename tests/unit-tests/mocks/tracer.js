@@ -23,5 +23,7 @@ export function createTracerMock(spans) {
             return span;
         }),
         setError: vi.fn(),
+        executeWaitUntil: vi.fn(),
+        finish: vi.fn(),
     };
 }

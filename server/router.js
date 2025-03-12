@@ -10,8 +10,9 @@ import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { isEmpty } from '../utils/dash.js';
-import { getLogger } from '../utils/log.js';
+import { getLogger, wrapConsole } from '../utils/log.js';
 
+import { asyncWrapper } from './async.js';
 import wrapRequest from './metrics.js';
 import { contextStore } from './stores.js';
 
@@ -109,7 +110,6 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
 
     if (context.tracer) {
         context.tracer.setName(route.name);
-        context.tracer.addLogTracer();
         context.tracer?.addData?.({
             route: route.path,
             instance: getInstanceId(),
@@ -120,6 +120,16 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
     return context;
 };
 
+const executeRequest = async (context, route, handler) => {
+    const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
+    return await cacheWrapper(context, async () => {
+        const returnValue = await handler(context);
+        replySuccess(context, returnValue);
+        validateOutput(context, route.schema?.output, returnValue);
+        return formatResponse(context);
+    });
+};
+
 const handleRequestProcessing = async (context, route, handler) => {
     await route.corsStrategy?.process?.(context, route);
     await route?.auth?.(context);
@@ -128,15 +138,14 @@ const handleRequestProcessing = async (context, route, handler) => {
         device_id: context.authInfo?.deviceid,
         partner: context.authInfo?.sub,
     });
+    await validateInput(context, route.schema?.input);
 
-    const cacheWrapper = route.cacheStrategy || ((c, supplier) => supplier());
-    return await cacheWrapper(context, async () => {
-        await validateInput(context, route.schema?.input);
-        const returnValue = await handler(context);
-        replySuccess(context, returnValue);
-        validateOutput(context, route.schema?.output, returnValue);
-        return formatResponse(context);
-    });
+    return asyncWrapper(
+        context,
+        route,
+        () => executeRequest(context, route, handler),
+        (err) => handleError(context, err, route),
+    );
 };
 
 const handleUnexpectedError = (context, e) => {
@@ -193,11 +202,11 @@ const handleError = async (context, e, route) => {
 
 function processRequest(route, handler, appVersion, appName) {
     return async (request, env, ctx) => {
-        logger.info('Started route', route.name);
-
         const context = await initializeContext(request, env, ctx, route, appVersion, appName);
 
         return contextStore.run(context, async () => {
+            logger.info('processRequest', 'Started route', { routeName: route.name });
+            wrapConsole();
             try {
                 return await handleRequestProcessing(context, route, handler);
             } catch (e) {

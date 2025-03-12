@@ -263,14 +263,14 @@ export async function request(context, opts) {
         const followRedirect = opts.followRedirect ?? true;
         return followRedirectWrapper(context, followRedirect, 10, opts, async (url, method, headers, body) => {
             // Construct cookie header for the request. It may have changed during the redirect.
-            if (!opts.noCookieJar) {
+            if (context.getSessionState && !opts.noCookieJar) {
                 headers.cookie = await buildCookieHeader(context, url);
             }
 
             const response = await fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount);
 
             // Save the cookies from the response. It needs to be done before processing redirects.
-            if (!opts.noCookieJar && updateCookieJar) {
+            if (context.getSessionState && !opts.noCookieJar && updateCookieJar) {
                 await updateJar(context, response, url);
             }
 

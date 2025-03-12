@@ -52,7 +52,7 @@ export async function getNewestPublicKey(context, name, format = 'JWK') {
     return null;
 }
 
-export async function importRsaPrivateKey(context, name, version = 'current') {
+export async function importRsaPrivateKey(context, name, version = 'current', options = {}) {
     const privateKeys = Object.keys(context.env)
         .filter((k) => k.startsWith(`${name}_`))
         .sort((a, b) => a.localeCompare(b))
@@ -69,7 +69,7 @@ export async function importRsaPrivateKey(context, name, version = 'current') {
             privateKeyArrayBuffer,
             {
                 name: 'RSA-OAEP',
-                hash: { name: 'SHA-1' },
+                hash: options.hash || { name: 'SHA-1' },
             },
             false,
             ['decrypt'],
@@ -87,7 +87,7 @@ export async function importRsaPrivateKey(context, name, version = 'current') {
                 privateKeyArrayBuffer,
                 {
                     name: 'RSA-OAEP',
-                    hash: { name: 'SHA-1' },
+                    hash: options.hash || { name: 'SHA-1' },
                 },
                 false,
                 ['decrypt'],
