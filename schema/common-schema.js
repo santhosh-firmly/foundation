@@ -201,6 +201,12 @@ export const ProductDetails = object({
     variants: array(ProductVariant),
     properties: optional(ProductProperties),
     reviews: optional(Reviews),
+    ui_hints: optional(UiHints),
+});
+
+export const UiHints = object({
+    no_variants: optional(boolean()),
+    no_options: optional(boolean()),
 });
 
 export const LineItemId = uuid();
