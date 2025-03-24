@@ -343,6 +343,7 @@ export const ShoppingCart = object({
                     express_enabled: optional(boolean()),
                     sandbox: optional(boolean()),
                     integration_version: optional(string()),
+                    intent: optional(string())
                 }),
             ),
             place_order_vault: optional(boolean()),
