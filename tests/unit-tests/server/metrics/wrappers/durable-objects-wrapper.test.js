@@ -97,6 +97,36 @@ describe('Client', () => {
             expect(mockFunction).toHaveBeenCalledWith({ someArg: 'value' }, { __traceContext: expect.objectContaining({ traceparent: expect.any(String) }) });
         });
 
+        it('should add trace context to non-object arguments', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+            const mockFunction = vi.fn();
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+
+            // Call with primitive arguments (string, number)
+            await wrapped('string-arg', 123);
+
+            expect(spans[0].eventMeta.trace.getHeaders).toHaveBeenCalled();
+            expect(mockFunction).toHaveBeenCalledWith('string-arg', 123, { __traceContext: expect.objectContaining({ traceparent: expect.any(String) }) });
+        });
+
+        it('should add trace context when called with no arguments', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+            const mockFunction = vi.fn();
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+
+            // Call with no arguments
+            await wrapped();
+
+            expect(spans[0].eventMeta.trace.getHeaders).toHaveBeenCalled();
+            expect(mockFunction).toHaveBeenCalledWith({ __traceContext: expect.objectContaining({ traceparent: expect.any(String) }) });
+        });
+
         it('should add exception to the trace in case of failure', async () => {
             const spans = [];
             const tracer = createTracerMock(spans);

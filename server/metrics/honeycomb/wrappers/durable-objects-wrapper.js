@@ -10,16 +10,14 @@ import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapCtx, wrapEnv } from './module-wrapper.js';
 
 function addTraceContext(span, args) {
-    if (typeof args?.[args.length - 1] === 'object') {
-        const traceHeaders = span.eventMeta.trace.getHeaders();
+    const traceHeaders = span.eventMeta.trace.getHeaders();
 
-        args.push({
-            __traceContext: {
-                traceparent: traceHeaders.traceparent,
-                tracestate: traceHeaders.tracestate,
-            },
-        });
-    }
+    args.push({
+        __traceContext: {
+            traceparent: traceHeaders.traceparent,
+            tracestate: traceHeaders.tracestate,
+        },
+    });
 }
 
 export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget) {
