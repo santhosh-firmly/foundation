@@ -182,7 +182,7 @@ export function sendRpcToDebugger(context, bindingName, id, method, args, result
                     'x-parent-id': context.tracer?.getTraceId(),
                     'content-type': 'application/json',
                     'x-binding-name': bindingName,
-                    'x-do-id': id?.toString?.() || id,
+                    'x-do-id': id?.toString?.(),
                 },
                 body: sanitizedArgs,
             };
@@ -198,7 +198,7 @@ export function sendRpcToDebugger(context, bindingName, id, method, args, result
             };
 
             // Use addRequestToDebugger helper
-            await addRequestToDebugger(context, {
+            await addRequestToDebugStore(context, {
                 request_context: {
                     debug_session_id: debugSessionId,
                     headers: {},
@@ -211,11 +211,4 @@ export function sendRpcToDebugger(context, bindingName, id, method, args, result
             getLogger('DebugUtils').error('rpcRequest', 'Error storing RPC call in Durable Object', e instanceof Error ? JSON.stringify(e, Object.getOwnPropertyNames(e)) : e);
         }
     });
-}
-
-// Helper function to avoid code duplication
-async function addRequestToDebugger(context, data) {
-    const id = await context.env.DEBUG_STORE.idFromName('firmly');
-    const stub = await context.env.DEBUG_STORE.get(id);
-    await stub.addRequest({ data });
 }
