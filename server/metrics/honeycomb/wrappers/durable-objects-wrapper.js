@@ -1,4 +1,5 @@
 import { createContext } from '../../../../platforms/cloudflare/router.js';
+import { sendRpcToDebugger } from '../../../../utils/debug-utils.js';
 import { wrapConsole } from '../../../../utils/log.js';
 import { interceptFunctionByName } from '../../../../utils/proxy.js';
 import { DurableObjectTracer } from '../durable-obj-tracer.js';
@@ -35,6 +36,7 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
             args_length: args.length,
         });
         addTraceContext(span, args);
+
         try {
             return await Reflect.apply(prop, doTarget, args);
         } catch (error) {
@@ -227,7 +229,7 @@ export function wrapSql(sql) {
     });
 }
 
-async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor) {
+async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor, args) {
     const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, name, durableObjectTarget.ctx.id, traceContext);
     const env = wrapEnv(tracer, durableObjectTarget.env);
@@ -237,12 +239,20 @@ async function instrumentAndExecute(traceParent, durableObjectTarget, name, exec
 
     return contextStore.run(context, async () => {
         wrapConsole();
+        const startTime = Date.now();
+
         try {
             const result = await executor();
             context.tracer.finish(result);
+
+            // Debug instrumentation
+            const duration = Date.now() - startTime;
+            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, name, args, result, duration);
             return result;
         } catch (err) {
+            const duration = Date.now() - startTime;
             context.tracer.finish(undefined, err);
+            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, name, args, err, duration);
             throw err;
         } finally {
             // NOTE: This waitUntil is not wrapped.
@@ -274,7 +284,14 @@ function wrapServerDurableRPC(durableObj) {
                                 return Reflect.apply(originalMethod, thisContext, args);
                             }
 
-                            return await instrumentAndExecute(traceParent, durableObjectTarget, propertyName, () => Reflect.apply(originalMethod, thisContext, args));
+                            // Pass the args to instrumentAndExecute for debugging
+                            return await instrumentAndExecute(
+                                traceParent,
+                                durableObjectTarget,
+                                propertyName,
+                                () => Reflect.apply(originalMethod, thisContext, args),
+                                args, // Pass args for debugging
+                            );
                         }
                         return originalMethod.apply(thisContext, args);
                     },
@@ -290,6 +307,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
         constructor(ctx, env) {
             super(ctx, env);
+            this.name = name;
             this.serviceName = config.serviceName;
             this.version = config.data.version;
 
