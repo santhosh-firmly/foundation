@@ -141,6 +141,11 @@ export async function formatResponse(context) {
     }
 
     if (res.body instanceof Response) {
+        const response = res.body;
+        Array.from(res.rawHeaders).forEach(([key, value]) => {
+            response.headers.set(key, value);
+        });
+
         return res.body;
     }
 

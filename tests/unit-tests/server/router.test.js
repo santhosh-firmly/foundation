@@ -39,7 +39,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -83,7 +83,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -233,7 +233,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(rawContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -310,7 +310,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(rawContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -387,7 +387,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(rawContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -462,7 +462,7 @@ describe('Router', () => {
                 VALIDATE_OUTPUT_SCHEMA: true,
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -530,7 +530,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -599,7 +599,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -670,7 +670,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -721,7 +721,7 @@ describe('Router', () => {
                 waitUntil: waitUntilFunction,
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -782,7 +782,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -971,7 +971,7 @@ describe('Router', () => {
                 headers: {},
             },
         });
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1041,7 +1041,7 @@ describe('Router', () => {
             tracer.unwrapConsole();
         });
 
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
 
         const { default: Router } = await import('../../../server/router.js');
         const router = new Router('name', 'version');
@@ -1105,7 +1105,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
         (await import('../../../alerts/teams.js')).postAlertToTeams = vi.fn();
@@ -1154,7 +1154,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1191,7 +1191,7 @@ describe('Router', () => {
         };
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(rawContext);
-        cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1243,7 +1243,7 @@ describe('Router', () => {
     describe('Cors Module', () => {
         it('Should correctly allow all domains', async () => {
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1276,7 +1276,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1289,7 +1289,7 @@ describe('Router', () => {
 
         it('Should correctly allow only certain domains', async () => {
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1320,7 +1320,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://allowed.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1333,7 +1333,7 @@ describe('Router', () => {
 
         it('Should block if the domain is not in the list', async () => {
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1379,7 +1379,7 @@ describe('Router', () => {
                     headers: {},
                 },
             });
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1419,7 +1419,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                         'Access-Control-Allow-Methods': 'GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1441,7 +1441,7 @@ describe('Router', () => {
                     headers: {},
                 },
             });
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1486,7 +1486,7 @@ describe('Router', () => {
 
         it('Should be returned for authentication errors', async () => {
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1523,7 +1523,7 @@ describe('Router', () => {
             expect(response).toBe('Response');
             expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
             expect(Object.fromEntries(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders.entries())).toEqual({
-                'access-control-allow-headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                'access-control-allow-headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                 'access-control-allow-methods': 'GET',
                 'access-control-allow-origin': 'https://origin.com',
                 'access-control-allow-credentials': 'true',
@@ -1534,7 +1534,7 @@ describe('Router', () => {
 
         it('Should merge multiple routes', async () => {
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = vi.fn().mockReturnValue('Response');
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1579,7 +1579,7 @@ describe('Router', () => {
                 res: {
                     status: 204,
                     headers: {
-                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                        'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                         'Access-Control-Allow-Methods': 'POST, PUT, GET',
                         'Access-Control-Allow-Origin': 'https://origin.com',
                         'Access-Control-Allow-Credentials': 'true',
@@ -1593,7 +1593,7 @@ describe('Router', () => {
         it('Should merge multiple routes with multiple paths', async () => {
             const formatResponseMock = vi.fn().mockReturnValue('Response');
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
-            cloudflareRouterMock.formatResponse = formatResponseMock;
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockImplementation(formatResponseMock);
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
 
@@ -1631,7 +1631,7 @@ describe('Router', () => {
             expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.status).toEqual(204);
             expect(cloudflareRouterMock.formatResponse.mock.calls[0][0].res.rawHeaders).toEqual(
                 new Headers({
-                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type',
+                    'Access-Control-Allow-Headers': 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
                     'Access-Control-Allow-Methods': 'PUT, GET',
                     'Access-Control-Allow-Origin': 'https://origin.com',
                     'Access-Control-Allow-Credentials': 'true',
@@ -1639,6 +1639,44 @@ describe('Router', () => {
                     Vary: 'Origin, Accept-Encoding',
                 }),
             );
+        });
+
+        it('Should work when returning a JS-native Response object', async () => {
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+
+            const corsModule = await import('../../../server/cors.js');
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const handler = vi.fn().mockReturnValue(new Response('Hello, world!'));
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    corsStrategy: corsModule.allowAllDomains(),
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+                headers: new Map([['origin', 'https://origin.com']]),
+            };
+            const response = await router.handler.fetch(request, {}, {});
+
+            expect(response).toBeInstanceOf(Response);
+            expect(response.status).toEqual(200);
+            await expect(response.text()).resolves.toEqual('Hello, world!');
+            expect(response.headers.get('Access-Control-Allow-Headers')).toEqual(
+                'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host',
+            );
+            expect(response.headers.get('Access-Control-Allow-Methods')).toEqual('GET');
+            expect(response.headers.get('Access-Control-Allow-Origin')).toEqual('https://origin.com');
+            expect(response.headers.get('Access-Control-Allow-Credentials')).toEqual('true');
+            expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
+            expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
     });
 });
