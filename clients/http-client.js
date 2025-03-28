@@ -32,13 +32,53 @@ export function getSecretHeader(url, context) {
     return context.env?.[`SECRET_HEADERS_${new URL(url).hostname}`];
 }
 
+function appendProxyHeaders(context, url, headers) {
+    const urlObj = new URL(url);
+    headers['x-firmly-host'] = urlObj.host;
+    headers['x-firmly-key'] = context.env.PROXY_KEY;
+    headers['x-firmly-env'] = context.env.FIRMLY_ENV;
+}
+
+async function callProxyV2(context, url, headers, action) {
+    appendProxyHeaders(context, url, headers);
+    if (context.env.firmlyProxy) {
+        logger.info('Calling proxyV2 via service binding');
+        const fetcher = (url, opts) => {
+            const request = new Request(url, {
+                method: opts.method,
+                body: opts.body,
+                headers: headers,
+            });
+
+            return context.env.firmlyProxy.fetch(request);
+        };
+        return action(fetcher, url, headers);
+    }
+
+    if (context.env.EGRESS_URL) {
+        logger.info('Calling proxyV2 via url');
+        const urlObj = new URL(url);
+        urlObj.protocol = 'https:';
+        urlObj.host = context.env.EGRESS_URL;
+        return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+    }
+
+    logger.warn('Tried using proxyV2, but no URL or service binding found');
+}
+
 /**
  * Handles proxy routing for HTTP requests. We use fixed IP proxies when merchants require IP allowlisting
  * for their services. Multiple proxy locations around the world provide redundancy in case of regional failures.
  * The proxy destination is randomly selected from available PROXY_ environment variables.
  */
 async function useProxy(context, url, headers, opts, action) {
+    const proxyV2 = context.proxyV2 || opts.proxyV2;
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
+
+    if (proxyV2) {
+        return callProxyV2(context, url, headers, action);
+    }
+
     if (proxyThrough) {
         const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
         const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
@@ -46,11 +86,9 @@ async function useProxy(context, url, headers, opts, action) {
 
         let proxy = randomSortedProxies.shift();
         const urlObj = new URL(url);
-        headers['x-firmly-host'] = urlObj.host;
-        headers['x-firmly-key'] = context.env.PROXY_KEY;
+        appendProxyHeaders(context, url, headers);
         headers['cf-access-client-id'] = context.env.CF_ACCESS_CLIENT_ID;
         headers['cf-access-client-secret'] = context.env.CF_ACCESS_CLIENT_SECRET;
-
         // HTTP is not allowed by firmly policies.
         urlObj.protocol = 'https:';
 
