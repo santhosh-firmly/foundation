@@ -1,6 +1,6 @@
 import { formatResponse } from '../platforms/cloudflare/router.js';
 
-const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type';
+const allowedHeaders = 'origin, x-requested-with, x-firmly-authorization, x-firmly-app-id, authorization, content-type, x-firmly-host';
 const exposedHeaders = 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count';
 
 /**
