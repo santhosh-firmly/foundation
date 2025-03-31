@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { isDebugModeEnabled, normalizeHeaders, sendFetchToDebugger, sendTraceParentToDebugger } from '../../../utils/debug-utils.js';
+import { isDebugModeEnabled, normalizeHeaders, sendFetchToDebugger, sendRpcToDebugger, sendTraceParentToDebugger } from '../../../utils/debug-utils.js';
 
 vi.mock('../../../utils/log.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
@@ -200,6 +200,169 @@ describe('debug-utils', () => {
 
         it('should handle undefined', () => {
             expect(normalizeHeaders(undefined)).toEqual(undefined);
+        });
+    });
+
+    describe('sendRpcToDebugger', () => {
+        it('should store RPC call data in debug store', async () => {
+            const { waitUntil, executeWaitUntil } = mockWaitUntil();
+            const mockAddRequest = vi.fn();
+            const context = {
+                env: {
+                    FIRMLY_ENV: 'dev',
+                    DEBUG_STORE: {
+                        idFromName: vi.fn().mockResolvedValue('test-id'),
+                        get: vi.fn().mockResolvedValue({ addRequest: mockAddRequest }),
+                    },
+                },
+                tracer: {
+                    getTraceId: () => 'trace-456',
+                },
+                ctx: {
+                    waitUntil,
+                },
+            };
+
+            const bindingName = 'TestService';
+            const id = { toString: () => 'test-do-id', name: 'TestDO' };
+            const method = 'getData';
+            const args = [{ key: 'value' }];
+            const result = { success: true, data: [1, 2, 3] };
+            const duration = 123; // milliseconds
+
+            sendRpcToDebugger(context, bindingName, id, method, args, result, duration);
+
+            await executeWaitUntil();
+
+            expect(mockAddRequest).toHaveBeenCalledWith({
+                data: expect.objectContaining({
+                    request_context: expect.objectContaining({
+                        debug_session_id: 'trace-456',
+                        is_rpc_call: true,
+                    }),
+                    request: expect.objectContaining({
+                        method: 'RPC',
+                        url: 'durableobject://TestService/test-do-id/getData',
+                        body: JSON.stringify(args),
+                    }),
+                    response: expect.objectContaining({
+                        status: 200,
+                        body: JSON.stringify(result),
+                        headers: expect.objectContaining({
+                            'x-rpc-duration-ms': '123',
+                        }),
+                    }),
+                }),
+            });
+        });
+
+        it('should handle error results and mark with 500 status', async () => {
+            const { waitUntil, executeWaitUntil } = mockWaitUntil();
+            const mockAddRequest = vi.fn();
+            const context = {
+                env: {
+                    FIRMLY_ENV: 'dev',
+                    DEBUG_STORE: {
+                        idFromName: vi.fn().mockResolvedValue('test-id'),
+                        get: vi.fn().mockResolvedValue({ addRequest: mockAddRequest }),
+                    },
+                },
+                tracer: {
+                    getTraceId: () => 'trace-456',
+                },
+                ctx: {
+                    waitUntil,
+                },
+            };
+
+            const bindingName = 'TestService';
+            const id = { toString: () => 'test-do-id', name: 'TestDO' };
+            const method = 'getData';
+            const args = [{ key: 'value' }];
+            const error = new Error('Test error');
+            const duration = 45; // milliseconds
+
+            sendRpcToDebugger(context, bindingName, id, method, args, error, duration);
+
+            await executeWaitUntil();
+
+            // Verify the status is 500 for error results
+            expect(mockAddRequest).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({
+                        response: expect.objectContaining({
+                            status: 500,
+                        }),
+                    }),
+                }),
+            );
+        });
+
+        it('should not process when debug mode is disabled', async () => {
+            const { waitUntil, executeWaitUntil } = mockWaitUntil();
+            const mockAddRequest = vi.fn();
+
+            // Context with prod environment (debug disabled)
+            const context = {
+                env: {
+                    FIRMLY_ENV: 'prod', // Not a debug environment
+                    DEBUG_STORE: {
+                        idFromName: vi.fn().mockResolvedValue('test-id'),
+                        get: vi.fn().mockResolvedValue({ addRequest: mockAddRequest }),
+                    },
+                },
+                tracer: {
+                    getTraceId: () => 'trace-456',
+                },
+                ctx: {
+                    waitUntil,
+                },
+            };
+
+            sendRpcToDebugger(context, 'TestService', 'id', 'method', [], {}, 10);
+
+            await executeWaitUntil();
+
+            // Verify the debug store was never called
+            expect(context.env.DEBUG_STORE.idFromName).not.toHaveBeenCalled();
+            expect(mockAddRequest).not.toHaveBeenCalled();
+        });
+
+        it('should handle non-serializable arguments', async () => {
+            const { waitUntil, executeWaitUntil } = mockWaitUntil();
+            const mockAddRequest = vi.fn();
+            const context = {
+                env: {
+                    FIRMLY_ENV: 'dev',
+                    DEBUG_STORE: {
+                        idFromName: vi.fn().mockResolvedValue('test-id'),
+                        get: vi.fn().mockResolvedValue({ addRequest: mockAddRequest }),
+                    },
+                },
+                tracer: {
+                    getTraceId: () => 'trace-456',
+                },
+                ctx: {
+                    waitUntil,
+                },
+            };
+
+            // Create circular reference that can't be serialized
+            const circular = {};
+            circular.self = circular;
+
+            sendRpcToDebugger(context, 'TestService', 'id', 'method', circular, {}, 10);
+
+            await executeWaitUntil();
+
+            // Verify it handled the serialization error gracefully
+            expect(mockAddRequest).toHaveBeenCalledWith({
+                data: expect.objectContaining({
+                    request: expect.objectContaining({
+                        body: expect.stringContaining('Cannot serialize arguments'),
+                    }),
+                }),
+            });
         });
     });
 });

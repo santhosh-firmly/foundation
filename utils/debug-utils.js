@@ -130,3 +130,85 @@ export function sendFetchToDebugger(context, method, url, headers, body, respons
 export async function sendTraceParentToDebugger(context, request, response) {
     return sendFetchToDebugger(context, request.method, request.url, request.headers, request.body, response, true);
 }
+
+/**
+ * Sends RPC call information to the debugger when debug mode is enabled
+ *
+ * Records method calls, arguments, results, and timing information for Durable Object RPC calls
+ * to help with debugging. This function is integrated with the instrumentAndExecute flow to
+ * provide consistent debugging across all RPC operations.
+ *
+ * @param {Object} context - The execution context with tracer and environment
+ * @param {string} bindingName - The binding name of the durable object (usually serviceName)
+ * @param {Object} id - The ID of the target durable object
+ * @param {string} method - The method name being called
+ * @param {Object} args - Arguments passed to the method
+ * @param {Object} result - Result from the method (or error if the call failed)
+ * @param {number} duration - Duration of the call in milliseconds
+ */
+export function sendRpcToDebugger(context, bindingName, id, method, args, result, duration) {
+    if (!isDebugModeEnabled(context)) {
+        return; // Skip if debug mode is not enabled
+    }
+
+    context.ctx.waitUntil(async () => {
+        try {
+            // Get trace ID from context
+            const debugSessionId = context.request?.headers?.get('x-firmly-debug-id') || context.tracer?.getTraceId();
+
+            // Prepare sanitized args (to avoid circular references)
+            let sanitizedArgs;
+            try {
+                sanitizedArgs = JSON.stringify(args);
+            } catch (e) {
+                sanitizedArgs = JSON.stringify({ error: 'Cannot serialize arguments' });
+            }
+
+            // Prepare sanitized result
+            let sanitizedResult;
+            try {
+                sanitizedResult = JSON.stringify(result);
+            } catch (e) {
+                sanitizedResult = JSON.stringify({ error: 'Cannot serialize result' });
+            }
+
+            // Format data similarly to fetch calls for consistency
+            const requestData = {
+                timestamp: Date.now() - duration, // Start time
+                method: 'RPC',
+                url: `durableobject://${bindingName}/${id}/${method}`,
+                headers: {
+                    'x-trace-id': context.tracer?.getTraceId(),
+                    'x-parent-id': context.tracer?.getTraceId(),
+                    'content-type': 'application/json',
+                    'x-binding-name': bindingName,
+                    'x-do-id': id?.toString?.(),
+                },
+                body: sanitizedArgs,
+            };
+
+            const responseData = {
+                timestamp: Date.now(),
+                status: result instanceof Error ? 500 : 200,
+                headers: {
+                    'content-type': 'application/json',
+                    'x-rpc-duration-ms': duration.toString(),
+                },
+                body: sanitizedResult,
+            };
+
+            // Use addRequestToDebugger helper
+            await addRequestToDebugStore(context, {
+                request_context: {
+                    debug_session_id: debugSessionId,
+                    headers: {},
+                    is_rpc_call: true,
+                },
+                request: requestData,
+                response: responseData,
+            });
+        } catch (e) {
+            getLogger('DebugUtils').error('rpcRequest', 'Error storing RPC call in Durable Object', e instanceof Error ? JSON.stringify(e, Object.getOwnPropertyNames(e)) : e);
+        }
+    });
+}
