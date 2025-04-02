@@ -63,7 +63,7 @@ describe('Stream module', () => {
             
             // Verify the output
             expect(result).toEqual(['first', 'second', { key: 'value' }]);
-        }, 1000); // Added timeout
+        });
 
         it('should handle empty stream', async () => {
             const { readable, writer } = createArrayStream();
@@ -79,6 +79,6 @@ describe('Stream module', () => {
 
             const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
             expect(result).toEqual([]);
-        }, 1000); // Added timeout
+        });
     });
 });
