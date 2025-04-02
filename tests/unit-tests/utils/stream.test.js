@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { tryConsume } from '../../../utils/stream.js';
+import { tryConsume, createArrayStream } from '../../../utils/stream.js';
 
 async function verifyIfClosed(readableStream) {
     let closed = false;
