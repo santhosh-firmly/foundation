@@ -43,25 +43,34 @@ describe('Stream module', () => {
         it('should create a stream that outputs array format', async () => {
             const { readable, writer } = createArrayStream();
             
-            // Write some test data
-            await writer.write('first');
-            await writer.write('second');
-            await writer.write({ key: 'value' });
-            await writer.close();
+            // Write test data and close immediately
+            await Promise.all([
+                writer.write('first'),
+                writer.write('second'),
+                writer.write({ key: 'value' }),
+                writer.close()
+            ]);
 
-            // Read the stream
+            // Read the stream with a timeout
             const reader = readable.getReader();
             const chunks = [];
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                chunks.push(value);
+            const timeout = setTimeout(() => {
+                reader.cancel();
+            }, 5000); // 5 second timeout
+
+            try {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                }
+            } finally {
+                clearTimeout(timeout);
+                await reader.releaseLock();
             }
 
             // Convert chunks to string and parse
             const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
-            
-            // Verify the output
             expect(result).toEqual(['first', 'second', { key: 'value' }]);
         });
 
@@ -71,10 +80,19 @@ describe('Stream module', () => {
 
             const reader = readable.getReader();
             const chunks = [];
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                chunks.push(value);
+            const timeout = setTimeout(() => {
+                reader.cancel();
+            }, 5000); // 5 second timeout
+
+            try {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                }
+            } finally {
+                clearTimeout(timeout);
+                await reader.releaseLock();
             }
 
             const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
