@@ -14,7 +14,7 @@ async function verifyIfClosed(readableStream) {
     return closed;
 }
 
-describe('Steam module', () => {
+describe('Stream module', () => {
     describe('tryConsume', () => {
         it('should drain the stream information', async () => {
             const readableStream = new ReadableStream({
@@ -27,32 +27,58 @@ describe('Steam module', () => {
             await tryConsume(readableStream);
             await expect(verifyIfClosed(readableStream)).resolves.toBe(true);
         });
+
+        it('should handle errors during stream consumption', async () => {
+            const errorStream = new ReadableStream({
+                start(controller) {
+                    controller.error(new Error('Test error'));
+                },
+            });
+
+            await expect(tryConsume(errorStream)).rejects.toThrow('Test error');
+        });
     });
-});
 
-describe('createArrayStream', () => {
-    it('should create a stream that outputs array format', async () => {
-        const { readable, writer } = createArrayStream();
-        
-        // Write some test data
-        await writer.write('first');
-        await writer.write('second');
-        await writer.write({ key: 'value' });
-        await writer.close();
+    describe('createArrayStream', () => {
+        it('should create a stream that outputs array format', async () => {
+            const { readable, writer } = createArrayStream();
+            
+            // Write some test data
+            await writer.write('first');
+            await writer.write('second');
+            await writer.write({ key: 'value' });
+            await writer.close();
 
-        // Read the stream
-        const reader = readable.getReader();
-        const chunks = [];
-        while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            chunks.push(value);
-        }
+            // Read the stream
+            const reader = readable.getReader();
+            const chunks = [];
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+            }
 
-        // Convert chunks to string and parse
-        const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
-        
-        // Verify the output
-        expect(result).toEqual(['first', 'second', { key: 'value' }]);
+            // Convert chunks to string and parse
+            const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
+            
+            // Verify the output
+            expect(result).toEqual(['first', 'second', { key: 'value' }]);
+        });
+
+        it('should handle empty stream', async () => {
+            const { readable, writer } = createArrayStream();
+            await writer.close();
+
+            const reader = readable.getReader();
+            const chunks = [];
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+            }
+
+            const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
+            expect(result).toEqual([]);
+        });
     });
 });
