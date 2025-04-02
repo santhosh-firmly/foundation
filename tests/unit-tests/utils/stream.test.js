@@ -29,3 +29,30 @@ describe('Steam module', () => {
         });
     });
 });
+
+describe('createArrayStream', () => {
+    it('should create a stream that outputs array format', async () => {
+        const { readable, writer } = createArrayStream();
+        
+        // Write some test data
+        await writer.write('first');
+        await writer.write('second');
+        await writer.write({ key: 'value' });
+        await writer.close();
+
+        // Read the stream
+        const reader = readable.getReader();
+        const chunks = [];
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+        }
+
+        // Convert chunks to string and parse
+        const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
+        
+        // Verify the output
+        expect(result).toEqual(['first', 'second', { key: 'value' }]);
+    });
+});
