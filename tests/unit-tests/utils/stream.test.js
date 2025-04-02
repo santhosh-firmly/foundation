@@ -62,11 +62,10 @@ describe('Stream module', () => {
             } catch (error) {
                 console.error('Error reading stream:', error);
             }
+            writer.close();
             // Convert chunks to string and parse
             const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
             expect(result).toEqual(['first', 'second', { key: 'value' }]);
         }, 1000); // Add 1 second timeout
     });
-    
-    writer.close();
-});
+    });
