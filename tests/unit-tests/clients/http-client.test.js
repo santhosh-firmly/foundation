@@ -77,6 +77,61 @@ describe('http-client', () => {
     });
 
     describe('proxy', () => {
+        it('should call firmly-proxy service via binding if proxyV2 flag is set and a service binding is available', async () => {
+            const bindingMock = vi.fn().mockResolvedValue({
+                status: 200,
+                json: async () => {
+                    return { hello: 'world' };
+                },
+                headers: new Headers({
+                    'content-type': 'application/json',
+                }),
+            });
+
+            const context = createContextMockWithFetch(
+                {},
+                {
+                    firmlyProxy: {
+                        fetch: bindingMock,
+                    },
+                },
+            );
+
+            const response = await request(context, {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+                proxyV2: true,
+            });
+
+            expect(bindingMock).toHaveBeenCalled();
+            expect(response.json).toEqual({ hello: 'world' });
+        });
+
+        it('should call firmly-proxy service via url if proxyV2 flag is set and a service binding is not available', async () => {
+            const context = createContextMockWithFetch(
+                {},
+                {
+                    EGRESS_URL: 'firmlyai.org',
+                },
+            );
+
+            createFetchMock('https://firmlyai.org').post('/').reply(200, { hello: 'response' });
+
+            const response = await request(context, {
+                url: 'https://api.awesome.site/',
+                method: 'POST',
+                json: {
+                    hello: 'world',
+                },
+                proxyV2: true,
+            });
+
+            expect(response.json).toEqual({ hello: 'response' });
+        });
+
         it('should use proxy if passing proxyThrough', async () => {
             const context = createContextMockWithProxyThroughtEnv();
 
