@@ -59,11 +59,11 @@ describe('Stream module', () => {
             }
 
             // Convert chunks to string and parse
-            const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
+            const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
             
             // Verify the output
             expect(result).toEqual(['first', 'second', { key: 'value' }]);
-        });
+        }, 1000); // Added timeout
 
         it('should handle empty stream', async () => {
             const { readable, writer } = createArrayStream();
@@ -77,8 +77,8 @@ describe('Stream module', () => {
                 chunks.push(value);
             }
 
-            const result = JSON.parse(new TextDecoder().decode(chunks.join('')));
+            const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
             expect(result).toEqual([]);
-        });
+        }, 1000); // Added timeout
     });
 });
