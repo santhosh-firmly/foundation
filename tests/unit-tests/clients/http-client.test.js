@@ -77,7 +77,7 @@ describe('http-client', () => {
     });
 
     describe('proxy', () => {
-        it('should call firmly-proxy service via binding if proxyV2 flag is set and a service binding is available', async () => {
+        it('should call egress service via binding if proxyV2 flag is set and a service binding is available', async () => {
             const bindingMock = vi.fn().mockResolvedValue({
                 status: 200,
                 json: async () => {
@@ -91,7 +91,7 @@ describe('http-client', () => {
             const context = createContextMockWithFetch(
                 {},
                 {
-                    firmlyProxy: {
+                    egress: {
                         fetch: bindingMock,
                     },
                 },
@@ -110,7 +110,7 @@ describe('http-client', () => {
             expect(response.json).toEqual({ hello: 'world' });
         });
 
-        it('should call firmly-proxy service via url if proxyV2 flag is set and a service binding is not available', async () => {
+        it('should call egress service via url if proxyV2 flag is set and a service binding is not available', async () => {
             const context = createContextMockWithFetch(
                 {},
                 {
