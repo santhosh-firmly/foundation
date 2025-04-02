@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { tryConsume } from '../../../utils/stream.js';
+import { tryConsume, createArrayStream } from '../../../utils/stream.js';
 
 async function verifyIfClosed(readableStream) {
     let closed = false;
@@ -14,7 +14,7 @@ async function verifyIfClosed(readableStream) {
     return closed;
 }
 
-describe('Steam module', () => {
+describe('Stream module', () => {
     describe('tryConsume', () => {
         it('should drain the stream information', async () => {
             const readableStream = new ReadableStream({
@@ -27,5 +27,45 @@ describe('Steam module', () => {
             await tryConsume(readableStream);
             await expect(verifyIfClosed(readableStream)).resolves.toBe(true);
         });
+
+        it('should handle errors during stream consumption', async () => {
+            const errorStream = new ReadableStream({
+                start(controller) {
+                    controller.error(new Error('Test error'));
+                },
+            });
+
+            await expect(tryConsume(errorStream)).rejects.toThrow('Test error');
+        });
     });
-});
+
+    describe('createArrayStream', () => {
+        it('should create a stream that outputs array format', async () => {
+            const { readable, writer } = createArrayStream();
+            
+            // Write test data sequentially to avoid race conditions
+            await writer.write('first');
+            await writer.write('second');
+            await writer.write({ key: 'value' });
+
+
+            // Read the stream
+            const reader = readable.getReader();
+            const chunks = [];
+
+            try {
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    chunks.push(value);
+                }
+            } catch (error) {
+                console.error('Error reading stream:', error);
+            }
+            writer.close();
+            // Convert chunks to string and parse
+            const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
+            expect(result).toEqual(['first', 'second', { key: 'value' }]);
+        }, 1000); // Add 1 second timeout
+    });
+    });
