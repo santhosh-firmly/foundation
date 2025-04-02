@@ -39,31 +39,26 @@ function appendProxyHeaders(context, url, headers) {
     headers['x-firmly-env'] = context.env.FIRMLY_ENV;
 }
 
-async function callProxyV2(context, url, headers, action) {
+async function callEgress(context, url, headers, action) {
     appendProxyHeaders(context, url, headers);
-    if (context.env.firmlyProxy) {
-        logger.info('Calling proxyV2 via service binding');
+    if (context.env.egress) {
+        logger.info('Calling egress via service binding');
         const fetcher = (url, opts) => {
-            const request = new Request(url, {
-                method: opts.method,
-                body: opts.body,
-                headers: headers,
-            });
-
-            return context.env.firmlyProxy.fetch(request);
+            const request = new Request(url, opts);
+            return context.env.egress.fetch(request);
         };
         return action(fetcher, url, headers);
     }
 
     if (context.env.EGRESS_URL) {
-        logger.info('Calling proxyV2 via url');
+        logger.info('Calling egress via url');
         const urlObj = new URL(url);
         urlObj.protocol = 'https:';
         urlObj.host = context.env.EGRESS_URL;
         return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
     }
 
-    logger.warn('Tried using proxyV2, but no URL or service binding found');
+    logger.warn('Tried using egress, but no URL or service binding found');
 }
 
 /**
@@ -76,7 +71,7 @@ async function useProxy(context, url, headers, opts, action) {
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
 
     if (proxyV2) {
-        return callProxyV2(context, url, headers, action);
+        return callEgress(context, url, headers, action);
     }
 
     if (proxyThrough) {
