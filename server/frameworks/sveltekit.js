@@ -1,14 +1,6 @@
 import { RequestTracer } from '../metrics/honeycomb/request-tracer.js';
 import { wrapCtx, wrapEnv } from '../metrics/honeycomb/wrappers/module-wrapper.js';
-
-/**
- * Default configuration for request/response header redaction in tracing
- * @type {Object}
- */
-const TRACE_DEFAULT_CONFIG = {
-    redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth'],
-    redactResponseHeaders: ['set-cookie'],
-};
+import { TRACE_DEFAULT_CONFIG } from '../metrics.js';
 
 /**
  * Handles metrics collection and tracing for requests using Honeycomb

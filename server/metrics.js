@@ -1,15 +1,23 @@
 import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
+/**
+ * Default configuration for request/response header redaction in tracing
+ * @type {Object}
+ */
+export const TRACE_DEFAULT_CONFIG = {
+    redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth', 'cf-access-client-secret'],
+    redactResponseHeaders: ['set-cookie'],
+};
+
 export default function wrapRequest(serviceName, version, entryPoint) {
     // TODO: Generalize how the metrics will be collected and reported among platforms.
     // For now, using cloudflare + honeycomb or pure cloudflare.
     const config = {
+        ...TRACE_DEFAULT_CONFIG,
+        serviceName,
         data: {
             version,
         },
-        redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth', 'cf-access-client-secret'],
-        redactResponseHeaders: ['set-cookie'],
-        serviceName,
     };
 
     const wrappedFetch = cloudflareWorkerWrapper(config, entryPoint);
