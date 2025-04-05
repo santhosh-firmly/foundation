@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 
 import { tryConsume, createArrayStream } from '../../../utils/stream.js';
 
@@ -40,30 +40,26 @@ describe('Stream module', () => {
     });
 
     describe('createArrayStream', () => {
-        it.skip('should create a stream that outputs array format', async () => {
+        it('should create a stream that outputs array format', async () => {
             const { readable, writer } = createArrayStream();
 
             // Write test data sequentially to avoid race conditions
-            await writer.write('first');
-            await writer.write('second');
-            await writer.write({ key: 'value' });
+            writer.write('"first"');
+            writer.write('"second"');
+            writer.write({ key: 'value' });
+            writer.close();
 
             // Read the stream
             const reader = readable.getReader();
             const chunks = [];
 
-            try {
-                while (true) {
-                    const { done, value } = await reader.read();
-                    if (done) break;
-                    chunks.push(value);
-                }
-            } catch (error) {
-                console.error('Error reading stream:', error);
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(new TextDecoder().decode(value));
             }
-            writer.close();
             // Convert chunks to string and parse
-            const result = JSON.parse(new TextDecoder().decode(new Uint8Array(chunks)));
+            const result = JSON.parse(chunks.join(''));
             expect(result).toEqual(['first', 'second', { key: 'value' }]);
         }, 1000); // Add 1 second timeout
     });
