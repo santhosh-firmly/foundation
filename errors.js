@@ -550,7 +550,7 @@ export const ErrorInvalidEmail = /* @__PURE__ */ new FirmlyAlertableError({
     description: 'Email provided is invalid',
 });
 
-export const ErrorInvalidRedirectedUrl = /* @__PURE__ */ new FirmlyAlertableError({
+export const ErrorInvalidRedirectUrl = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidRedirectedUrl',
     description: 'The redirect URL is not valid.',
