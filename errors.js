@@ -549,3 +549,15 @@ export const ErrorInvalidEmail = /* @__PURE__ */ new FirmlyAlertableError({
     error: 'ErrorInvalidEmail',
     description: 'Email provided is invalid',
 });
+
+export const ErrorInvalidRedirectedUrl = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidRedirectedUrl',
+    description: 'The redirect URL is not valid.',
+});
+
+export const ErrorMissingRequiredParameters = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MissingRequiredParameters',
+    description: 'Some request parameters are missing.',
+});
