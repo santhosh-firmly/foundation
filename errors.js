@@ -561,3 +561,15 @@ export const ErrorMissingRequiredParameters = /* @__PURE__ */ new FirmlyAlertabl
     error: 'MissingRequiredParameters',
     description: 'Some request parameters are missing.',
 });
+
+export const ErrorMerchantNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MerchantNotSupported',
+    description: 'This merchant is not supported.',
+});
+
+export const ErrorMerchantHostNotProvided = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MerchantNotSupported',
+    description: 'This merchant host is not provided.',
+});
