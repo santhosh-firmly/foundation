@@ -292,6 +292,7 @@ export const ClientInfo = object({
 
 export const PaymentMethodOptions = object({
     type: string(),
+    pan: optional(string()),
     wallet: string(),
     art: optional(string()),
     last_four: optional(string()),
