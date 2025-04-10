@@ -19,5 +19,6 @@ export default async function appIdAuth(context, appId = getAppIdHeader(context)
         disableOrderSaving: appIdInfo.disableOrderSaving,
         saveThankYouPageContent: appIdInfo.saveThankYouPageContent,
         partnerTokenExpiration: appIdInfo.partnerTokenExpiration,
+        legoType: appIdInfo.legoType,
     };
 }
