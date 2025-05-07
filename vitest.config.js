@@ -6,7 +6,7 @@ export default defineWorkersConfig({
     test: {
         include: ['tests/unit-tests/**/*.test.js'],
         testTimeout: 60000,
-        setupFiles: ['/tests/unit-tests/setup-each.js'],
+        setupFiles: ['tests/unit-tests/setup-each.js'],
         mockReset: true,
         restoreMocks: true,
         clearMocks: true,
