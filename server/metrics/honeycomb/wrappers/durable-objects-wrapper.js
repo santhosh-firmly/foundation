@@ -279,7 +279,10 @@ function wrapServerDurableRPC(durableObj) {
                             args.pop();
 
                             if (durableObjectTarget.skipTrace) {
-                                return Reflect.apply(originalMethod, thisContext, args);
+                                const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
+                                return contextStore.run(context, async () => {
+                                    return Reflect.apply(originalMethod, thisContext, args);
+                                });
                             }
 
                             // Pass the args to instrumentAndExecute for debugging
