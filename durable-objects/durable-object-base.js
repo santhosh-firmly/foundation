@@ -5,10 +5,10 @@ import { getLogger } from '../utils/log.js';
 const logger = getLogger('BaseDurableObject');
 
 export class BaseDurableObject extends DurableObject {
-    constructor(state, env, ttlMs) {
-        super(state, env);
+    constructor(ctx, env, ttlMs) {
+        super(ctx, env);
 
-        this.state = state;
+        this.ctx = ctx;
         this.env = env;
         // This configuration emulates the TTL behavior. Once the time is reached, the entire durable object
         // will be discarded through the use of alarms.
@@ -19,7 +19,7 @@ export class BaseDurableObject extends DurableObject {
 
     async delete(context) {
         // TODO: CHECK POSSIBLE ISSUE HERE BECAUSE THIS IS NOT WRAPPED
-        logger.info('Deleting durable object', this.state.id.toString());
+        logger.info('Deleting durable object', this.ctx.id.toString());
         await context.storage.deleteAll();
         await context.storage.deleteAlarm();
     }
@@ -41,7 +41,7 @@ export class BaseDurableObject extends DurableObject {
 
     async alarm(context) {
         // Alarm triggered on the base class. All data must be delete, since the alarm is used for TTL behavior.
-        logger.info(`Alarm triggered. Deleting data from storage.`, this.state.id.toString());
+        logger.info(`Alarm triggered. Deleting data from storage.`, this.ctx.id.toString());
         return this.delete(context);
     }
 
