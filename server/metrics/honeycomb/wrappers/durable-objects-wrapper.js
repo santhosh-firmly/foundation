@@ -53,8 +53,8 @@ export function wrapDurableObject(tracer, bindingName, binding) {
         get: (target, propName) => {
             if (propName === 'get') {
                 return new Proxy(target[propName], {
-                    apply: async (innerTarget, thisArg, argArray) => {
-                        const doInstance = await Reflect.apply(innerTarget, binding, argArray);
+                    apply: (innerTarget, thisArg, argArray) => {
+                        const doInstance = Reflect.apply(innerTarget, binding, argArray);
                         const [id] = argArray;
 
                         // Create a proxy for the DO instance that traces all methods
@@ -254,7 +254,7 @@ async function instrumentAndExecute(traceParent, durableObjectTarget, name, exec
             throw err;
         } finally {
             // NOTE: This waitUntil is not wrapped.
-            durableObjectTarget.state.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
+            durableObjectTarget.ctx.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
         }
     });
 }
@@ -348,14 +348,14 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                     throw err;
                 } finally {
                     // NOTE: This waitUntil is not wrapped.
-                    this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
+                    this.ctx.waitUntil(context.tracer.executeWaitUntil(this.env));
                 }
             });
         }
 
         async alarm() {
             if (this.skipTrace) {
-                const context = await createContext(null, this.env, this.state);
+                const context = await createContext(null, this.env, this.ctx);
                 return super.alarm(context);
             }
 
@@ -375,7 +375,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 },
                 config2,
             );
-            const context = await createContext({ tracer }, this.env, this.state);
+            const context = await createContext({ tracer }, this.env, this.ctx);
             context.storage = wrapStateStorage(context, this.ttlMs);
             return contextStore.run(context, async () => {
                 wrapConsole();
@@ -388,7 +388,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                     throw err;
                 } finally {
                     // NOTE: This waitUntil is not wrapped.
-                    this.state.waitUntil(context.tracer.executeWaitUntil(this.env));
+                    this.ctx.waitUntil(context.tracer.executeWaitUntil(this.env));
                 }
             });
         }

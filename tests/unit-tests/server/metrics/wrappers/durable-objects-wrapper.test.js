@@ -468,9 +468,8 @@ describe('Server', () => {
 
             class fakeDO {
                 constructor(ctx, env) {
-                    this.ctx = ctx;
                     this.env = env;
-                    this.state = {
+                    this.ctx = ctx || {
                         storage: createMockStorage(),
                         waitUntil: vi.fn(),
                     };
