@@ -37,7 +37,12 @@ export async function buildLocalStorage(dataRequired, env, publicKey) {
 
     for (let i = 0; i < dataRequired.length; i++) {
         localStorage[dataRequired[i]] = results[i].reduce((accumulator, result) => {
-            accumulator[result.key] = JSON.parse(result.info);
+            try {
+                accumulator[result.key] = JSON.parse(result.info);
+            } catch (error) {
+                console.error(`Error parsing ${dataRequired[i]}/${result.key}. Info is not a JSON string.`);
+                throw error;
+            }
             return accumulator;
         }, {});
 
