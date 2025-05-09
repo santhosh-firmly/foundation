@@ -9,22 +9,22 @@ const exposedHeaders = 'cf-ray, x-firmly-version, x-firmly-cache, x-firmly-insta
  */
 const corsInfo = {};
 
-function processRequest(isAllowedFunc) {
+function processRequest(isAllowedFunc, { allowHeaders, exposeHeaders } = {}) {
     return (context, route) => {
         const allowed = isAllowedFunc(context.req);
         if (allowed && context.req.headers.origin) {
             const paths = route.paths || [route.path];
             context.res.headers['Access-Control-Allow-Origin'] = context.req.headers.origin;
             context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[paths[0]].methods].join(', ');
-            context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
+            context.res.headers['Access-Control-Allow-Headers'] = [allowedHeaders, allowHeaders].filter(Boolean).join(', ');
             context.res.headers['Access-Control-Allow-Credentials'] = 'true';
-            context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
+            context.res.headers['Access-Control-Expose-Headers'] = [exposedHeaders, exposeHeaders].filter(Boolean).join(', ');
             context.res.headers.Vary = 'Origin, Accept-Encoding';
         }
     };
 }
 
-function registerOptionsRequest(isAllowedFunc) {
+function registerOptionsRequest(isAllowedFunc, { allowHeaders, exposeHeaders } = {}) {
     return (router, route) => {
         const paths = route.paths || [route.path];
         for (const path of paths) {
@@ -39,9 +39,9 @@ function registerOptionsRequest(isAllowedFunc) {
                     context.res.status = 204;
                     context.res.headers['Access-Control-Allow-Origin'] = request.headers.get('origin');
                     context.res.headers['Access-Control-Allow-Methods'] = [...corsInfo[path].methods].join(', ');
-                    context.res.headers['Access-Control-Allow-Headers'] = allowedHeaders;
+                    context.res.headers['Access-Control-Allow-Headers'] = [allowedHeaders, allowHeaders].filter(Boolean).join(', ');
                     context.res.headers['Access-Control-Allow-Credentials'] = 'true';
-                    context.res.headers['Access-Control-Expose-Headers'] = exposedHeaders;
+                    context.res.headers['Access-Control-Expose-Headers'] = [exposedHeaders, exposeHeaders].filter(Boolean).join(', ');
                     context.res.headers.Vary = 'Origin, Accept-Encoding';
                 } else {
                     context.res = {
@@ -55,18 +55,18 @@ function registerOptionsRequest(isAllowedFunc) {
     };
 }
 
-export function allowAllDomains() {
+export function allowAllDomains(options = {}) {
     const isAllowedFunc = () => true;
     return {
-        register: registerOptionsRequest(isAllowedFunc),
-        process: processRequest(isAllowedFunc),
+        register: registerOptionsRequest(isAllowedFunc, options),
+        process: processRequest(isAllowedFunc, options),
     };
 }
 
-export function allowDomains(urlListPatterns) {
-    const isAllowedFunc = (request) => urlListPatterns.some((u) => u.test(request.headers.get('origin')));
+export function allowDomains(options = {}) {
+    const isAllowedFunc = (request) => options.urlListPatterns.some((u) => u.test(request.headers.get('origin')));
     return {
-        register: registerOptionsRequest(isAllowedFunc),
-        process: processRequest(isAllowedFunc),
+        register: registerOptionsRequest(isAllowedFunc, options),
+        process: processRequest(isAllowedFunc, options),
     };
 }
