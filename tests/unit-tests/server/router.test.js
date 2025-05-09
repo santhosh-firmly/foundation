@@ -1301,7 +1301,7 @@ describe('Router', () => {
                 {
                     name: 'getKeys',
                     methods: ['GET'],
-                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                    corsStrategy: corsModule.allowDomains({ urlListPatterns: [/https?:\/\/allowed.com/] }),
                     path: '/api/v1/common/discovery/keys',
                     handler,
                 },
@@ -1345,7 +1345,7 @@ describe('Router', () => {
                 {
                     name: 'getKeys',
                     methods: ['GET'],
-                    corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                    corsStrategy: corsModule.allowDomains({ urlListPatterns: [/https?:\/\/allowed.com/] }),
                     path: '/api/v1/common/discovery/keys',
                     handler,
                 },
@@ -1452,7 +1452,7 @@ describe('Router', () => {
             const routeDefinition = {
                 name: 'getKeys',
                 methods: ['GET'],
-                corsStrategy: corsModule.allowDomains([/https?:\/\/allowed.com/]),
+                corsStrategy: corsModule.allowDomains({ urlListPatterns: [/https?:\/\/allowed.com/] }),
                 path: '/api/v1/common/discovery/keys',
                 handler,
             };
