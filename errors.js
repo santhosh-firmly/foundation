@@ -120,6 +120,12 @@ export const ErrorInvalidShippingMethod = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Invalid shipping method.',
 });
 
+export const ErrorCaptchaRequired = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 403,
+    error: 'CaptchaRequired',
+    description: 'Captcha required.',
+});
+
 export const ErrorGatewayNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'GatewayNotFound',
