@@ -264,6 +264,12 @@ export const ErrorInvalidShippingInfo = /* @__PURE__ */ new FirmlyAlertableError
     description: 'The shipping info provided is not valid.',
 });
 
+export const ErrorShippingAddressNotSupported = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 409,
+    error: 'ShippingAddressNotSupported',
+    description: 'The shipping address provided is not supported.',
+});
+
 export const ErrorInvalidPhoneNumber = /* @__PURE__ */ new FirmlyAlertableError({
     code: 400,
     error: 'InvalidPhoneNumber',
