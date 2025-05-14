@@ -13,7 +13,7 @@ export default defineWorkersConfig({
         poolOptions: {
             workers: {
                 miniflare: {
-                    compatibilityFlags: ['nodejs_compat'],
+                    compatibilityFlags: ['nodejs_compat', 'set_tostring_tag'],
                     compatibilityDate: '2024-04-03',
                 },
             },
