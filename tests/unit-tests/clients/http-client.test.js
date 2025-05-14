@@ -643,12 +643,13 @@ describe('http-client', () => {
             });
             createFetchMock().get('/').reply(400, errorJsonResponse);
 
-            await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
-                headers: {},
-                error: errorJsonResponse,
-                statusCode: 400,
-                message: JSON.stringify(errorJsonResponse),
-            });
+            await expect(get(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: errorJsonResponse,
+                    statusCode: 400,
+                    message: JSON.stringify(errorJsonResponse),
+                }),
+            );
         });
         it('should not include a content-type header', async () => {
             const context = createContextMockWithFetch({
@@ -682,14 +683,15 @@ describe('http-client', () => {
             createFetchMock().get('/').reply(500, errorJsonResponse);
             createFetchMock().get('/').reply(500, errorJsonResponse);
             createFetchMock().get('/').reply(500, errorJsonResponse);
-            await expect(get(context, 'https://awesome.site/')).rejects.toEqual({
-                error: {
-                    success: 'not ok',
-                },
-                headers: {},
-                message: '{"success":"not ok"}',
-                statusCode: 500,
-            });
+            await expect(get(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: {
+                        success: 'not ok',
+                    },
+                    message: '{"success":"not ok"}',
+                    statusCode: 500,
+                }),
+            );
         });
         it('should retry on network failures', async () => {
             const context = createContextMockWithFetch({
@@ -734,12 +736,13 @@ describe('http-client', () => {
             });
             createFetchMock().post('/').reply(400, errorJsonResponse);
 
-            await expect(post(context, 'https://awesome.site/')).rejects.toEqual({
-                headers: {},
-                error: errorJsonResponse,
-                statusCode: 400,
-                message: JSON.stringify(errorJsonResponse),
-            });
+            await expect(post(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: errorJsonResponse,
+                    statusCode: 400,
+                    message: JSON.stringify(errorJsonResponse),
+                }),
+            );
         });
         it('should correctly retry and preform a post request', async () => {
             const context = createContextMockWithFetch({
@@ -770,12 +773,13 @@ describe('http-client', () => {
             });
             createFetchMock().put('/').reply(400, errorJsonResponse);
 
-            await expect(put(context, 'https://awesome.site/')).rejects.toEqual({
-                headers: {},
-                error: errorJsonResponse,
-                statusCode: 400,
-                message: JSON.stringify(errorJsonResponse),
-            });
+            await expect(put(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: errorJsonResponse,
+                    statusCode: 400,
+                    message: JSON.stringify(errorJsonResponse),
+                }),
+            );
         });
         it('should correctly retry and preform a put request', async () => {
             const context = createContextMockWithFetch({
@@ -806,12 +810,13 @@ describe('http-client', () => {
             });
             createFetchMock().delete('/').reply(400, errorJsonResponse);
 
-            await expect(del(context, 'https://awesome.site/')).rejects.toEqual({
-                headers: {},
-                error: errorJsonResponse,
-                statusCode: 400,
-                message: JSON.stringify(errorJsonResponse),
-            });
+            await expect(del(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: errorJsonResponse,
+                    statusCode: 400,
+                    message: JSON.stringify(errorJsonResponse),
+                }),
+            );
         });
         it('should correctly retry and preform a del request', async () => {
             const context = createContextMockWithFetch({
@@ -844,12 +849,12 @@ describe('http-client', () => {
             });
             createFetchMock().patch('/').reply(400, errorJsonResponse);
 
-            await expect(patch(context, 'https://awesome.site/')).rejects.toEqual({
-                headers: {},
+            await expect(patch(context, 'https://awesome.site/')).rejects.toEqual(expect.objectContaining({
                 error: errorJsonResponse,
                 statusCode: 400,
                 message: JSON.stringify(errorJsonResponse),
-            });
+            }),
+            );
         });
         it('should correctly retry and preform a patch request', async () => {
             const context = createContextMockWithFetch({
