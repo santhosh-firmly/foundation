@@ -16,11 +16,11 @@ export function getCookieValue(context, cookieName) {
 }
 
 export function extractCookieName(cookie) {
-    return cookie?.split('=')[0];
+    return cookie?.split('=')[0]?.trim();
 }
 
 export function extractCookieValue(cookie) {
-    return cookie?.split(/=([^;]+);?/s)?.[1];
+    return cookie?.split(/=([^;]+);?/s)?.[1]?.trim();
 }
 
 export function getCookieSLDomain(context) {
@@ -75,9 +75,9 @@ export function extractCookies(cookies, { required, optional = [] }, { onMissing
     const missingCookies = [];
     // Extract required cookies
     required?.forEach((requiredCookie) => {
-        const selectedCookie = cookies.find((c) => extractCookieName(c) === requiredCookie);
+        const selectedCookie = cookies.find((c) => extractCookieName(c) === requiredCookie.trim());
         if (!selectedCookie) {
-            missingCookies.push(requiredCookie);
+            missingCookies.push(requiredCookie.trim());
         } else {
             extractedCookies[extractCookieName(selectedCookie)] = extractCookieValue(selectedCookie) ?? '';
         }
@@ -95,7 +95,7 @@ export function extractCookies(cookies, { required, optional = [] }, { onMissing
     } else {
         // Extract optional cookies
         optional.forEach((optionalCookie) => {
-            const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie);
+            const cookie = cookies.find((c) => extractCookieName(c) === optionalCookie.trim());
             if (cookie) {
                 extractedCookies[extractCookieName(cookie)] = extractCookieValue(cookie) ?? '';
             }

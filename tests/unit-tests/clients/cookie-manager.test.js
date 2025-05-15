@@ -25,6 +25,14 @@ describe('Cookie Management', () => {
             expect(extractCookieValue('cart=c1-f6a3433ed72d976f011684b25d266baf')).toEqual('c1-f6a3433ed72d976f011684b25d266baf');
         });
 
+        it('Should extract the cookie properly from the complete format with leading and trailing spaces', async () => {
+            expect(extractCookieValue(' cart = c1-f6a3433ed72d976f011684b25d266baf ; Domain=www.youngrebelz.com; Path=/')).toEqual('c1-f6a3433ed72d976f011684b25d266baf');
+        });
+
+        it('Should extract the cookie properly from the short format with leading and trailing spaces', async () => {
+            expect(extractCookieValue(' cart = c1-f6a3433ed72d976f011684b25d266baf ')).toEqual('c1-f6a3433ed72d976f011684b25d266baf');
+        });
+
         it('Should extract the cookie properly from the short format 2', async () => {
             expect(extractCookieValue('cart')).toBeUndefined();
         });
@@ -144,6 +152,7 @@ describe('Cookie Management', () => {
 
             expect(onMissingRequiredCookie).toHaveBeenCalled();
         });
+
         it('Should call onMissingRequiredCookie with params', () => {
             const cookiesString = ['fortenToken=something', 'SomeOtherCookie=something'];
             const requiredCookies = ['something', 'somethingElse'];
@@ -237,6 +246,30 @@ describe('Cookie Management', () => {
             const result = extractCookies(cookiesString, { required: requiredCookies });
 
             expect(result).toEqual({ cookie: 'right' });
+        });
+
+        it('Should extract the cookies and return an object with correct keys and values when there are leading or trailing spaces', () => {
+            const cookiesString = [
+                'cookieName=cookieValue',
+                ' leadingSpaceCookieName=cookieValue',
+                'trailingSpaceCookieName =cookieValue',
+                'cookieName1= leadingSpaceCookieValue',
+                'cookieName2=trailingSpaceCookieValue ',
+                ' optionalCookieName=optionalCookieValue',
+            ];
+            const requiredCookies = ['cookieName', 'leadingSpaceCookieName', ' trailingSpaceCookieName', ' cookieName1', 'cookieName2 '];
+            const optionalCookies = ['optionalCookieName'];
+
+            const result = extractCookies(cookiesString, { required: requiredCookies, optional: optionalCookies });
+
+            expect(result).toEqual({
+                cookieName: 'cookieValue',
+                leadingSpaceCookieName: 'cookieValue',
+                trailingSpaceCookieName: 'cookieValue',
+                cookieName1: 'leadingSpaceCookieValue',
+                cookieName2: 'trailingSpaceCookieValue',
+                optionalCookieName: 'optionalCookieValue',
+            });
         });
     });
 
