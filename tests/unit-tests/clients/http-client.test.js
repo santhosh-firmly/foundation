@@ -849,11 +849,12 @@ describe('http-client', () => {
             });
             createFetchMock().patch('/').reply(400, errorJsonResponse);
 
-            await expect(patch(context, 'https://awesome.site/')).rejects.toEqual(expect.objectContaining({
-                error: errorJsonResponse,
-                statusCode: 400,
-                message: JSON.stringify(errorJsonResponse),
-            }),
+            await expect(patch(context, 'https://awesome.site/')).rejects.toEqual(
+                expect.objectContaining({
+                    error: errorJsonResponse,
+                    statusCode: 400,
+                    message: JSON.stringify(errorJsonResponse),
+                }),
             );
         });
         it('should correctly retry and preform a patch request', async () => {
