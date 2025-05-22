@@ -32,10 +32,10 @@ export function getSecretHeader(url, context) {
     return context.env?.[`SECRET_HEADERS_${new URL(url).hostname}`];
 }
 
-function appendProxyHeaders(context, url, headers) {
+function appendProxyHeaders(context, url, headers, useHomeProxy = false) {
     const urlObj = new URL(url);
     headers['x-firmly-host'] = urlObj.host;
-    headers['x-firmly-key'] = context.env.PROXY_KEY;
+    headers['x-firmly-key'] = useHomeProxy ? context.env.HOME_PROXY_KEY : context.env.PROXY_KEY;
     headers['x-firmly-env'] = context.env.FIRMLY_ENV;
 }
 
@@ -61,6 +61,21 @@ async function callEgress(context, url, headers, action) {
     logger.warn('Tried using egress, but no URL or service binding found');
 }
 
+async function callHomeProxy(context, url, headers, action) {
+    appendProxyHeaders(context, url, headers, true);
+    const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
+    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
+    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
+
+    let proxy = randomSortedProxies.shift();
+
+    const urlObj = new URL(url);
+    urlObj.protocol = 'https:';
+    urlObj.host = context.env[proxy];
+    // Add some logic here to retry using another proxy if the first one is not working
+    return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+}
+
 /**
  * Handles proxy routing for HTTP requests. We use fixed IP proxies when merchants require IP allowlisting
  * for their services. Multiple proxy locations around the world provide redundancy in case of regional failures.
@@ -69,9 +84,18 @@ async function callEgress(context, url, headers, action) {
 async function useProxy(context, url, headers, opts, action) {
     const proxyV2 = context.proxyV2 || opts.proxyV2;
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
-
+    const useHomeProxy = context.useHomeProxy || opts.useHomeProxy;
     if (proxyV2) {
         return callEgress(context, url, headers, action);
+    }
+
+    if (context.env.CF_ACCESS_CLIENT_ID && context.env.CF_ACCESS_CLIENT_SECRET) {
+        headers['cf-access-client-id'] = context.env.CF_ACCESS_CLIENT_ID;
+        headers['cf-access-client-secret'] = context.env.CF_ACCESS_CLIENT_SECRET;
+    }
+
+    if (useHomeProxy) {
+        return callHomeProxy(context, url, headers, action);
     }
 
     if (proxyThrough) {
@@ -82,8 +106,7 @@ async function useProxy(context, url, headers, opts, action) {
         let proxy = randomSortedProxies.shift();
         const urlObj = new URL(url);
         appendProxyHeaders(context, url, headers);
-        headers['cf-access-client-id'] = context.env.CF_ACCESS_CLIENT_ID;
-        headers['cf-access-client-secret'] = context.env.CF_ACCESS_CLIENT_SECRET;
+
         // HTTP is not allowed by firmly policies.
         urlObj.protocol = 'https:';
 
