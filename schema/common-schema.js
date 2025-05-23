@@ -387,6 +387,7 @@ export const ShoppingCart = object({
     notice: optional(array(string())),
     billing_info: optional(AddressInfo),
     attribution: optional(object()),
+    custom_properties: optional(object()),
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
