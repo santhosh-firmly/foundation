@@ -579,3 +579,53 @@ export const ErrorMerchantNotSupported = /* @__PURE__ */ new FirmlyAlertableErro
     error: 'MerchantNotSupported',
     description: 'This merchant is not supported.',
 });
+
+// V2 API specific errors
+
+export const ErrorShipmentNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'ShipmentNotFound',
+    description: 'The specified shipment was not found in the cart.',
+});
+
+export const ErrorInvalidFulfillmentType = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidFulfillmentType',
+    description: 'The specified fulfillment type is not valid or not supported.',
+});
+
+export const ErrorLocationNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'LocationNotFound',
+    description: 'The specified location was not found.',
+});
+
+export const ErrorInvalidAddon = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidAddon',
+    description: 'The specified addon is not valid for this cart.',
+});
+
+export const ErrorAddonNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'AddonNotFound',
+    description: 'The specified addon was not found in the cart.',
+});
+
+export const ErrorInvalidDeliveryDate = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidDeliveryDate',
+    description: 'The specified delivery date is not valid for this order.',
+});
+
+export const ErrorInvalidShipmentType = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidShipmentType',
+    description: 'The specified shipment type is not valid or not supported.',
+});
+
+export const ErrorLineItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 404,
+    error: 'LineItemNotFound',
+    description: 'The specified line item was not found in the cart.',
+});

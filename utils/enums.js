@@ -1,0 +1,5 @@
+export const ShipmentFulfillmentType = {
+    SCHEDULED_DELIVERY: 'SCHEDULED_DELIVERY',
+    PICKUP_IN_STORE: 'PICKUP_IN_STORE',
+    SHIP_TO_ADDRESS: 'SHIP_TO_ADDRESS',
+};

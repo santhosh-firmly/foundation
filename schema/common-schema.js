@@ -1,6 +1,9 @@
+import { ShipmentFulfillmentType } from '../utils/enums.js';
+
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
 
+// Basic schemas without dependencies
 export const optionalPhone = object({
     phone: optional(nonempty(phoneNumber())),
 });
@@ -8,6 +11,13 @@ export const optionalPhone = object({
 export function addFieldIntoSchema(schema, field) {
     return assign(schema, field);
 }
+
+export const Amount = object({
+    currency: size(string(), 3, 3),
+    value: number(),
+    number: optional(number()),
+    symbol: optional(string()),
+});
 
 export const Consents = array(
     object({
@@ -26,12 +36,7 @@ export const ShippingRates = array(
     object({
         sku: string(),
         description: string(),
-        price: object({
-            currency: string(),
-            value: number(),
-            number: optional(number()),
-            symbol: optional(string()),
-        }),
+        price: Amount,
         estimated_delivery: optional(string()),
     }),
 );
@@ -77,13 +82,6 @@ export const PaymentInfo = object({
     payment_type: enums(['one_time_credit_card', 'saved_credit_card']),
     different_billing_info: defaulted(boolean(), () => false),
     credit_card_info: CreditCardInfo,
-});
-
-export const Amount = object({
-    currency: size(string(), 3, 3),
-    value: number(),
-    number: optional(number()),
-    symbol: optional(string()),
 });
 
 export const BaseImageObject = object({
@@ -219,6 +217,163 @@ export const DiscountDetails = object({
     description: string(),
 });
 
+// V2 API Schema definitions
+// First define the schemas that don't depend on others
+
+export const TimeSchema = object({
+    utc: isoDate(), // Use isoDate validation for proper time format
+    local: string(),
+    local_timezone: string(),
+    display: optional(string()),
+});
+
+export const DistanceSchema = object({
+    value: number(),
+    unit: enums(['miles', 'kilometers']),
+    formatted: string(),
+});
+
+export const OperatingHoursSchema = object({
+    day: string(),
+    open_time: string(),
+    close_time: string(),
+    is_closed: optional(boolean()),
+});
+
+export const CurrencySchema = object({
+    code: string(),
+    symbol: optional(string()),
+});
+
+// Then define schemas that depend on the basic ones
+
+export const TimeSlotSchema = object({
+    slot_id: optional(string()),
+    start_time: TimeSchema,
+    end_time: TimeSchema,
+    description: optional(string()),
+    price: optional(Amount),
+});
+
+export const DeliveryOptionSchema = object({
+    date: string(),
+    time_slots: array(TimeSlotSchema),
+});
+
+export const PickupOptionSchema = object({
+    id: string(),
+    description: string(),
+    price: optional(Amount),
+});
+
+export const FulfillmentTypeSchema = object({
+    id: enums([ShipmentFulfillmentType.SHIP_TO_ADDRESS, ShipmentFulfillmentType.SCHEDULED_DELIVERY, ShipmentFulfillmentType.PICKUP_IN_STORE]),
+    name: string(),
+    description: string(),
+});
+
+export const ShippingMethod = object({
+    sku: string(),
+    price: Amount,
+    description: string(),
+    estimated_delivery_description: optional(string()),
+});
+
+export const ShippingMethodCollection = array(ShippingMethod);
+
+export const ShippingMethodV2 = object({
+    id: string(),
+    price: Amount,
+    description: string(),
+    estimated_delivery_description: optional(string()),
+});
+
+export const ShippingMethodCollectionV2 = array(ShippingMethodV2);
+
+export const ShippingMethodLineItem = assign(
+    ShippingMethod,
+    object({
+        line_item_id: optional(LineItemId),
+        applicable_line_items: optional(array(LineItemId)),
+        platform_line_item_id: optional(PlatformLineItemId),
+    }),
+);
+
+// Define schemas with nested dependencies
+
+export const AddonDefinitionSchema = object({
+    addon_id: uuid(),
+    addon_code: string(),
+    description: string(),
+    price: Amount,
+    metadata_schema: optional(object()),
+});
+
+export const AppliedAddonSchema = object({
+    addon_id: uuid(),
+    addon_code: string(),
+    description: string(),
+    price: Amount,
+    metadata: optional(object()),
+});
+
+export const PickupLocationSchema = object({
+    location_id: string(),
+    name: string(),
+    address: AddressInfo,
+    phone: optional(phoneNumber()),
+    operating_hours: optional(array(OperatingHoursSchema)),
+    distance: optional(DistanceSchema),
+    pickup_options: array(
+        object({
+            date: string(),
+            time_slots: array(TimeSlotSchema),
+        }),
+    ),
+});
+
+export const AvailableDateSchema = object({
+    date: string(),
+    description: optional(string()),
+    time_slots: optional(array(TimeSlotSchema)),
+});
+
+// Define schemas that depend on all the above
+
+export const DeliveryAvailabilitySchema = object({
+    shipment_id: uuid(),
+    fulfillment_type: FulfillmentTypeSchema,
+    available_dates: array(AvailableDateSchema),
+});
+
+export const ScheduledDeliveryAvailabilitySchema = object({
+    available_dates: array(AvailableDateSchema),
+    fulfillment_type: FulfillmentTypeSchema,
+    delivery_windows: optional(
+        array(
+            object({
+                window_id: string(),
+                name: string(),
+                description: string(),
+                price: Amount,
+                date_range: object({
+                    start_date: string(),
+                    end_date: string(),
+                }),
+            }),
+        ),
+    ),
+});
+
+export const PickupAvailabilitySchema = object({
+    shipment_id: uuid(),
+    fulfillment_type: FulfillmentTypeSchema,
+    pickup_locations: array(PickupLocationSchema),
+    pickup_options: optional(array(PickupOptionSchema)),
+});
+
+export const ShipmentAvailabilitySchema = union([DeliveryAvailabilitySchema, ScheduledDeliveryAvailabilitySchema, PickupAvailabilitySchema]);
+
 export const LineItem = object({
     line_item_id: LineItemId,
     description: optional(string()),
@@ -238,29 +393,38 @@ export const LineItem = object({
     discount: optional(Amount),
     line_discount: optional(Amount),
     requires_shipping: defaulted(boolean(), () => true),
+    requires_scheduled_delivery: optional(boolean()),
+    taxable: optional(boolean()),
     discounts: optional(array(DiscountDetails)),
     image: ImageObject,
     line_item_tax: optional(Amount),
     platform_line_item_id: optional(PlatformLineItemId),
+    available_addons: optional(array(AddonDefinitionSchema)),
+    addons: optional(array(AppliedAddonSchema)),
 });
 
-export const ShippingMethod = object({
-    sku: string(),
-    price: Amount,
-    description: string(),
-    estimated_delivery: optional(string()),
+export const ShipmentSchema = object({
+    shipment_id: uuid(),
+    fulfillment_type: FulfillmentTypeSchema,
+    fulfillment_type_options: optional(array(FulfillmentTypeSchema)),
+    line_item_ids: array(string()),
+    shipping_method_options: optional(array(ShippingMethodV2)),
+    shipping_method: optional(ShippingMethodV2),
+    selected_location: optional(PickupLocationSchema),
+    selected_date: optional(string()),
+    selected_time_slot: optional(TimeSlotSchema),
+    pickup_option: optional(PickupOptionSchema),
+    notes: optional(string()),
+    available_shipment_addons: optional(array(AddonDefinitionSchema)),
+    shipment_addons: optional(array(AppliedAddonSchema)),
 });
 
-export const ShippingMethodCollection = array(ShippingMethod);
-
-export const ShippingMethodLineItem = assign(
-    ShippingMethod,
-    object({
-        line_item_id: optional(LineItemId),
-        applicable_line_items: optional(array(LineItemId)),
-        platform_line_item_id: optional(PlatformLineItemId),
-    }),
-);
+export const CartAddonInputSchema = object({
+    addon_code: string(),
+    metadata: optional(object()),
+    shipment_id: optional(uuid()),
+    line_item_id: optional(uuid()),
+});
 
 const CreditCardSummary = object({
     payment_type: string('CreditCard'),
@@ -391,3 +555,18 @@ export const ShoppingCart = object({
 });
 
 export const ProductDetailsCollection = array(ProductDetails);
+
+// V2 Shopping Cart with multi-shipment support
+export const ShoppingCartV2 = assign(
+    ShoppingCart, // Inherit the basic fields from V1 ShoppingCart
+    object({
+        shipping_method_options: optional(ShippingMethodCollectionV2),
+        shipping_method: optional(ShippingMethodV2),
+        shipments: array(ShipmentSchema),
+        available_order_addons: optional(array(AddonDefinitionSchema)),
+        order_addons: optional(array(AppliedAddonSchema)),
+        addon_total: optional(Amount),
+        tax_total: optional(Amount),
+        schema_version: string('2.0'),
+    }),
+);
