@@ -64,16 +64,39 @@ async function callEgress(context, url, headers, action) {
 async function callHomeProxy(context, url, headers, action) {
     appendProxyHeaders(context, url, headers, true);
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
+
+    if (availableProxies.length === 0) {
+        throw new Error('ALERT: No HOME_PROXY_ environment variables configured.');
+    }
+
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
     logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
 
     let proxy = randomSortedProxies.shift();
 
-    const urlObj = new URL(url);
-    urlObj.protocol = 'https:';
-    urlObj.host = context.env[proxy];
-    // Add some logic here to retry using another proxy if the first one is not working
-    return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+    while (proxy) {
+        const urlObj = new URL(url);
+        urlObj.protocol = 'https:';
+        urlObj.host = context.env[proxy];
+        logger.info('proxyWrapper', 'Using home proxy', proxy, urlObj.host);
+
+        const response = await action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+        if (response.status >= 500) {
+            proxy = randomSortedProxies.shift();
+            logger.info('proxyWrapper', 'dequeued home proxy', proxy, urlObj.host);
+            // If the proxy is not available, we need to fallback to the next proxy.
+            if (!proxy) {
+                throw new Error('ALERT: All home proxies are down. Please check the HOME_PROXY_ environment variables.');
+            }
+
+            continue;
+        }
+
+        return response;
+    }
+
+    // This line should never be reached because of the earlier checks
+    throw new Error('ALERT: Failed to process request through home proxy.');
 }
 
 /**
