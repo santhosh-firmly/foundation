@@ -5,7 +5,7 @@ import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wra
  * @type {Object}
  */
 export const TRACE_DEFAULT_CONFIG = {
-    redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth', 'cf-access-client-secret'],
+    redactRequestHeaders: ['authorization', 'cookie', 'x-hava-alpa', 'x-firmly-authorization', 'x-firmly-key', 'x-firmly-auth', 'cf-access-client-secret', 'firmly_auth_token'],
     redactResponseHeaders: ['set-cookie'],
 };
 

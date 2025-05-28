@@ -32,10 +32,10 @@ export function getSecretHeader(url, context) {
     return context.env?.[`SECRET_HEADERS_${new URL(url).hostname}`];
 }
 
-function appendProxyHeaders(context, url, headers) {
+function appendProxyHeaders(context, url, headers, useHomeProxy = false) {
     const urlObj = new URL(url);
     headers['x-firmly-host'] = urlObj.host;
-    headers['x-firmly-key'] = context.env.PROXY_KEY;
+    headers['x-firmly-key'] = useHomeProxy ? context.env.HOME_PROXY_KEY : context.env.PROXY_KEY;
     headers['x-firmly-env'] = context.env.FIRMLY_ENV;
 }
 
@@ -61,56 +61,106 @@ async function callEgress(context, url, headers, action) {
     logger.warn('Tried using egress, but no URL or service binding found');
 }
 
+async function callHomeProxy(context, url, headers, action) {
+    appendProxyHeaders(context, url, headers, true);
+    const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
+
+    if (availableProxies.length === 0) {
+        throw new Error('ALERT: No HOME_PROXY_ environment variables configured.');
+    }
+
+    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
+    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
+
+    let proxy = randomSortedProxies.shift();
+
+    while (proxy) {
+        const urlObj = new URL(url);
+        urlObj.protocol = 'https:';
+        urlObj.host = context.env[proxy];
+        logger.info('proxyWrapper', 'Using home proxy', proxy, urlObj.host);
+
+        const response = await action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+        if (response.status >= 500) {
+            proxy = randomSortedProxies.shift();
+            logger.info('proxyWrapper', 'dequeued home proxy', proxy, urlObj.host);
+            // If the proxy is not available, we need to fallback to the next proxy.
+            if (!proxy) {
+                throw new Error('ALERT: All home proxies are down. Please check the HOME_PROXY_ environment variables.');
+            }
+
+            continue;
+        }
+
+        return response;
+    }
+
+    // This line should never be reached because of the earlier checks
+    throw new Error('ALERT: Failed to process request through home proxy.');
+}
+
 /**
- * Handles proxy routing for HTTP requests. We use fixed IP proxies when merchants require IP allowlisting
- * for their services. Multiple proxy locations around the world provide redundancy in case of regional failures.
- * The proxy destination is randomly selected from available PROXY_ environment variables.
+ * Handles proxy routing for HTTP requests based on various proxy configurations.
  */
 async function useProxy(context, url, headers, opts, action) {
     const proxyV2 = context.proxyV2 || opts.proxyV2;
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
+    const useHomeProxy = context.useHomeProxy || opts.useHomeProxy;
 
     if (proxyV2) {
         return callEgress(context, url, headers, action);
     }
 
-    if (proxyThrough) {
-        const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
-        const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-        logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
-
-        let proxy = randomSortedProxies.shift();
-        const urlObj = new URL(url);
-        appendProxyHeaders(context, url, headers);
+    if (context.env.CF_ACCESS_CLIENT_ID && context.env.CF_ACCESS_CLIENT_SECRET) {
         headers['cf-access-client-id'] = context.env.CF_ACCESS_CLIENT_ID;
         headers['cf-access-client-secret'] = context.env.CF_ACCESS_CLIENT_SECRET;
-        // HTTP is not allowed by firmly policies.
-        urlObj.protocol = 'https:';
+    }
 
-        while (proxy) {
-            urlObj.host = context.env[proxy];
-            logger.info('proxyWrapper', 'Using proxy', proxy, urlObj.host);
+    if (useHomeProxy) {
+        return callHomeProxy(context, url, headers, action);
+    }
 
-            // For the proxy we need to use mTLS for authentication.
-            const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
-
-            const response = await action(fetcher, urlObj.toString(), headers);
-            if (response.status >= 500) {
-                proxy = randomSortedProxies.shift();
-                logger.info('proxyWrapper', 'dequeued proxy', proxy, urlObj.host);
-                // If the proxy is not available, we need to fallback to the next proxy.
-                if (!proxy) {
-                    throw new Error('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
-                }
-
-                continue;
-            }
-
-            return response;
-        }
+    if (proxyThrough) {
+        return handleProxyThroughRequest(context, url, headers, action);
     }
 
     return action(context.fetch.bind(context.fetch), url, headers);
+}
+
+/**
+ * Handles proxy rotation for proxyThrough requests.
+ */
+async function handleProxyThroughRequest(context, url, headers, action) {
+    const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
+    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
+    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
+
+    let proxy = randomSortedProxies.shift();
+    const urlObj = new URL(url);
+    appendProxyHeaders(context, url, headers);
+
+    // HTTP is not allowed by firmly policies.
+    urlObj.protocol = 'https:';
+
+    while (proxy) {
+        urlObj.host = context.env[proxy];
+        logger.info('proxyWrapper', 'Using proxy', proxy, urlObj.host);
+
+        // For the proxy we need to use mTLS for authentication.
+        const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
+
+        const response = await action(fetcher, urlObj.toString(), headers);
+        if (response.status < 500) {
+            return response;
+        }
+
+        proxy = randomSortedProxies.shift();
+        logger.info('proxyWrapper', 'dequeued proxy', proxy, urlObj.host);
+
+        if (!proxy) {
+            throw new Error('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+        }
+    }
 }
 
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
