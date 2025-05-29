@@ -276,7 +276,7 @@ export const ShippingMethod = object({
     sku: string(),
     price: Amount,
     description: string(),
-    estimated_delivery_description: optional(string()),
+    estimated_delivery: optional(string()),
 });
 
 export const ShippingMethodCollection = array(ShippingMethod);
@@ -285,7 +285,7 @@ export const ShippingMethodV2 = object({
     id: string(),
     price: Amount,
     description: string(),
-    estimated_delivery_description: optional(string()),
+    estimated_delivery: optional(string()),
 });
 
 export const ShippingMethodCollectionV2 = array(ShippingMethodV2);
