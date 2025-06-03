@@ -3,7 +3,8 @@ import { ErrorInvalidAppId } from '../errors.js';
 
 import { getAppIdHeader } from './auth-utils.js';
 
-export default async function appIdAuth(context, appId = getAppIdHeader(context)) {
+export default async function appIdAuth(context, appIdParam) {
+    const appId = appIdParam || context.req.query?.appId || getAppIdHeader(context);
     if (appId && appId.length > 512) {
         throw ErrorInvalidAppId;
     }

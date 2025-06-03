@@ -84,5 +84,78 @@ describe('Auth Strategy', () => {
                 error: 'ErrorInvalidAppId',
             });
         });
+
+        it('Should correctly retrieve the App identifiers when appId is passed as query parameter', async () => {
+            const appId = 'd7d29cdf-b442-4aa8-80c0-6644025f2cdb';
+
+            const appIdAuth = (await import('../../../auth/app-id-auth.js')).default;
+
+            const context = createContextMock({
+                req: {
+                    query: {
+                        appId: appId,
+                    },
+                },
+            });
+            context.env.app_identifiers = {
+                get: vi.fn().mockReturnValue({
+                    clientId: 'clientId',
+                    subject: 'subject',
+                    disableOrderSaving: true,
+                    saveThankYouPageContent: false,
+                    partnerTokenExpiration: 3600,
+                    legoType: 'standard',
+                }),
+            };
+            await appIdAuth(context);
+            expect(context.env.app_identifiers.get).toHaveBeenCalledTimes(1);
+            expect(context.env.app_identifiers.get).toHaveBeenCalledWith(appId, { type: 'json' });
+            expect(context.authInfo).toEqual({
+                appid: 'clientId',
+                sub: 'subject',
+                disableOrderSaving: true,
+                saveThankYouPageContent: false,
+                partnerTokenExpiration: 3600,
+                legoType: 'standard',
+            });
+        });
+
+        it('Should correctly retrieve the App identifiers when appId is passed directly as parameter', async () => {
+            const appId = 'd7d29cdf-b442-4aa8-80c0-6644025f2cdb';
+
+            const appIdAuth = (await import('../../../auth/app-id-auth.js')).default;
+
+            const context = createContextMock({
+                req: {
+                    query: {
+                        // No appId in query
+                    },
+                    headers: {
+                        // No appId in headers
+                    },
+                },
+            });
+            context.env.app_identifiers = {
+                get: vi.fn().mockReturnValue({
+                    clientId: 'clientId',
+                    subject: 'subject',
+                    disableOrderSaving: true,
+                    saveThankYouPageContent: false,
+                    partnerTokenExpiration: 3600,
+                    legoType: 'standard',
+                }),
+            };
+            await appIdAuth(context, appId);
+            expect(context.env.app_identifiers.get).toHaveBeenCalledTimes(1);
+            expect(context.env.app_identifiers.get).toHaveBeenCalledWith(appId, { type: 'json' });
+            expect(context.authInfo).toEqual({
+                appid: 'clientId',
+                sub: 'subject',
+                disableOrderSaving: true,
+                saveThankYouPageContent: false,
+                partnerTokenExpiration: 3600,
+                legoType: 'standard',
+            });
+        });
     });
 });
