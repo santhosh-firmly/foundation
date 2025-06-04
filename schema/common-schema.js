@@ -1,4 +1,4 @@
-import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode } from '../utils/enums.js';
+import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode, ConsentsUiSlot, ConsentsType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
@@ -22,13 +22,14 @@ export const Amount = object({
 export const Consents = array(
     object({
         id: string(),
-        ui_slot: string(),
+        ui_slot: enums([ConsentsUiSlot.UNDER_EMAIL_INPUT, ConsentsUiSlot.ABOVE_PLACE_ORDER_BUTTON]),
         text: string(),
-        type: string(),
+        type: enums([ConsentsType.MARKETING, ConsentsType.TERMS_AND_CONDITIONS, ConsentsType.PRIVACY_POLICY, ConsentsType.OTHER]),
         explicit: boolean(),
         rich_text: boolean(),
         required: boolean(),
         revokable: boolean(),
+        signed: boolean(),
     }),
 );
 
