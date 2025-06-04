@@ -381,7 +381,7 @@ export const LineItem = object({
     discounts: optional(array(DiscountDetails)),
     image: ImageObject,
     line_item_tax: optional(Amount),
-    platform_line_item_id: optional(PlatformLineItemId)
+    platform_line_item_id: optional(PlatformLineItemId),
 });
 
 export const ShipmentSchema = object({
@@ -395,7 +395,7 @@ export const ShipmentSchema = object({
     selected_date: optional(string()),
     selected_time_slot: optional(TimeSlotSchema),
     pickup_option: optional(PickupOptionSchema),
-    notes: optional(string())
+    notes: optional(string()),
 });
 
 const CreditCardSummary = object({
@@ -538,7 +538,7 @@ export const AddonDisplaySchema = object({
 
 export const AddonConstraintsSchema = object({
     exclusive_group_id: optional(string()),
-    requires_addon_ids: optional(array(string()))
+    requires_addon_ids: optional(array(string())),
 });
 
 export let AddonOfferSchema = object({
@@ -550,11 +550,11 @@ export let AddonOfferSchema = object({
     price: Amount,
     // Enhanced pricing support for per-item offers
     line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
-    constraints: optional(AddonConstraintsSchema)
+    constraints: optional(AddonConstraintsSchema),
 });
 
 AddonOfferSchema = assign(AddonOfferSchema, {
-    child_offers: optional(array(AddonOfferSchema))
+    child_offers: optional(array(AddonOfferSchema)),
 });
 
 export const AddonSelectionSchema = object({
@@ -564,12 +564,12 @@ export const AddonSelectionSchema = object({
     // Enhanced pricing support (calculated server-side, not required in API input)
     price: optional(Amount),
     line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
-    metadata: optional(object())
+    metadata: optional(object()),
 });
 
 export const AddonsContainerSchema = object({
     offers: array(AddonOfferSchema),
-    selections: array(AddonSelectionSchema)
+    selections: array(AddonSelectionSchema),
 });
 
 // V2 Shopping Cart with multi-shipment support
