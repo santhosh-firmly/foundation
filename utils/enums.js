@@ -15,3 +15,15 @@ export const AddonCoverageMode = {
     PREDEFINED_GROUP: 'PREDEFINED_GROUP',
     FREE_GROUPING: 'FREE_GROUPING',
 };
+
+export const ConsentsUiSlot = {
+    UNDER_EMAIL_INPUT: 'UNDER_EMAIL_INPUT',
+    ABOVE_PLACE_ORDER_BUTTON: 'ABOVE_PLACE_ORDER_BUTTON',
+};
+
+export const ConsentsType = {
+    MARKETING: 'marketing',
+    TERMS_AND_CONDITIONS: 'terms_and_conditions',
+    PRIVACY_POLICY: 'privacy_policy',
+    OTHER: 'other',
+};
