@@ -1,4 +1,4 @@
-import { ShipmentFulfillmentType } from '../utils/enums.js';
+import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode, ConsentsUiSlot, ConsentsType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
@@ -22,13 +22,14 @@ export const Amount = object({
 export const Consents = array(
     object({
         id: string(),
-        ui_slot: string(),
+        ui_slot: enums([ConsentsUiSlot.UNDER_EMAIL_INPUT, ConsentsUiSlot.ABOVE_PLACE_ORDER_BUTTON]),
         text: string(),
-        type: string(),
+        html: string(),
+        type: enums([ConsentsType.MARKETING, ConsentsType.TERMS_AND_CONDITIONS, ConsentsType.PRIVACY_POLICY, ConsentsType.OTHER]),
         explicit: boolean(),
-        rich_text: boolean(),
         required: boolean(),
         revokable: boolean(),
+        signed: boolean(),
     }),
 );
 
@@ -169,6 +170,7 @@ export const ProductVariant = object({
         symbol: optional(string()),
     }),
     variant_option_list: array(string()),
+    add_to_cart_payload: object(),
     option1: optional(string()),
     option2: optional(string()),
     option3: optional(string()),
@@ -299,24 +301,6 @@ export const ShippingMethodLineItem = assign(
     }),
 );
 
-// Define schemas with nested dependencies
-
-export const AddonDefinitionSchema = object({
-    addon_id: uuid(),
-    addon_code: string(),
-    description: string(),
-    price: Amount,
-    metadata_schema: optional(object()),
-});
-
-export const AppliedAddonSchema = object({
-    addon_id: uuid(),
-    addon_code: string(),
-    description: string(),
-    price: Amount,
-    metadata: optional(object()),
-});
-
 export const PickupLocationSchema = object({
     location_id: string(),
     name: string(),
@@ -399,8 +383,6 @@ export const LineItem = object({
     image: ImageObject,
     line_item_tax: optional(Amount),
     platform_line_item_id: optional(PlatformLineItemId),
-    available_addons: optional(array(AddonDefinitionSchema)),
-    addons: optional(array(AppliedAddonSchema)),
 });
 
 export const ShipmentSchema = object({
@@ -415,15 +397,6 @@ export const ShipmentSchema = object({
     selected_time_slot: optional(TimeSlotSchema),
     pickup_option: optional(PickupOptionSchema),
     notes: optional(string()),
-    available_shipment_addons: optional(array(AddonDefinitionSchema)),
-    shipment_addons: optional(array(AppliedAddonSchema)),
-});
-
-export const CartAddonInputSchema = object({
-    addon_code: string(),
-    metadata: optional(object()),
-    shipment_id: optional(uuid()),
-    line_item_id: optional(uuid()),
 });
 
 const CreditCardSummary = object({
@@ -556,6 +529,50 @@ export const ShoppingCart = object({
 
 export const ProductDetailsCollection = array(ProductDetails);
 
+export const AddonDisplaySchema = object({
+    name: string(),
+    description: optional(string()),
+    long_description: optional(string()),
+    image_url: optional(uri()),
+    links: optional(array(string())),
+});
+
+export const AddonConstraintsSchema = object({
+    exclusive_group_id: optional(string()),
+    requires_addon_ids: optional(array(string())),
+});
+
+export let AddonOfferSchema = object({
+    addon_id: string(),
+    display: AddonDisplaySchema,
+    scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART]),
+    coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
+    eligible_line_item_ids: optional(array(string())),
+    price: Amount,
+    // Enhanced pricing support for per-item offers
+    line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+    constraints: optional(AddonConstraintsSchema),
+});
+
+AddonOfferSchema = assign(AddonOfferSchema, {
+    child_offers: optional(array(AddonOfferSchema)),
+});
+
+export const AddonSelectionSchema = object({
+    addon_id: string(),
+    selected_line_item_ids: optional(array(string())),
+    selected_child_ids: optional(array(string())),
+    // Enhanced pricing support (calculated server-side, not required in API input)
+    price: optional(Amount),
+    line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+    metadata: optional(object()),
+});
+
+export const AddonsContainerSchema = object({
+    offers: array(AddonOfferSchema),
+    selections: array(AddonSelectionSchema),
+});
+
 // V2 Shopping Cart with multi-shipment support
 export const ShoppingCartV2 = assign(
     ShoppingCart, // Inherit the basic fields from V1 ShoppingCart
@@ -563,8 +580,7 @@ export const ShoppingCartV2 = assign(
         shipping_method_options: optional(ShippingMethodCollectionV2),
         shipping_method: optional(ShippingMethodV2),
         shipments: array(ShipmentSchema),
-        available_order_addons: optional(array(AddonDefinitionSchema)),
-        order_addons: optional(array(AppliedAddonSchema)),
+        addons: optional(AddonsContainerSchema),
         addon_total: optional(Amount),
         tax_total: optional(Amount),
         schema_version: string('2.0'),
