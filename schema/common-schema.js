@@ -24,7 +24,7 @@ export const Consents = array(
         id: string(),
         ui_slot: enums([ConsentsUiSlot.UNDER_EMAIL_INPUT, ConsentsUiSlot.ABOVE_PLACE_ORDER_BUTTON]),
         text: string(),
-        html: string(),
+        html: optional(string()),
         type: enums([ConsentsType.MARKETING, ConsentsType.TERMS_AND_CONDITIONS, ConsentsType.PRIVACY_POLICY, ConsentsType.OTHER]),
         explicit: boolean(),
         required: boolean(),
