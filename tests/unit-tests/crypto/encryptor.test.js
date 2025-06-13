@@ -217,4 +217,56 @@ describe('Encryption Manager', () => {
             });
         });
     });
+
+    describe('generateHmacSha256', () => {
+        it('should generate a valid HMAC-SHA256 signature', async () => {
+            const encryptor = await import('../../../crypto/encryptor.js');
+
+            const message = 'test message';
+            const secretKey = 'test secret key';
+
+            const signature = await encryptor.generateHmacSha256(message, secretKey);
+
+            // Verify the signature is a base64 string
+            expect(typeof signature).toBe('string');
+            expect(signature).toMatch(/^[A-Za-z0-9+/=]+$/);
+
+            // Verify the signature is consistent for the same input
+            const signature2 = await encryptor.generateHmacSha256(message, secretKey);
+            expect(signature).toBe(signature2);
+
+            // Verify different inputs produce different signatures
+            const differentSignature = await encryptor.generateHmacSha256('different message', secretKey);
+            expect(signature).not.toBe(differentSignature);
+        });
+
+        it('should handle empty strings', async () => {
+            const encryptor = await import('../../../crypto/encryptor.js');
+
+            const signature = await encryptor.generateHmacSha256('', 'secret');
+            expect(typeof signature).toBe('string');
+            expect(signature).toMatch(/^[A-Za-z0-9+/=]+$/);
+        });
+
+        it('should throw UnprocessableEntity on invalid inputs', async () => {
+            const encryptor = await import('../../../crypto/encryptor.js');
+
+            // Test with invalid secret key
+            await expect(encryptor.generateHmacSha256('message', null)).rejects.toEqual({
+                code: 422,
+                error: 'UnprocessableEntity',
+                description: 'The given payload has unprocessable, invalid or non-existent data. Please check the data and try again.',
+            });
+        });
+
+        it('should generate different signatures for different keys', async () => {
+            const encryptor = await import('../../../crypto/encryptor.js');
+
+            const message = 'test message';
+            const signature1 = await encryptor.generateHmacSha256(message, 'key1');
+            const signature2 = await encryptor.generateHmacSha256(message, 'key2');
+
+            expect(signature1).not.toBe(signature2);
+        });
+    });
 });
