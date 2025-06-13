@@ -170,7 +170,7 @@ export const ProductVariant = object({
         symbol: optional(string()),
     }),
     variant_option_list: array(string()),
-    add_to_cart_payload: object(),
+    add_to_cart_ref: object(),
     option1: optional(string()),
     option2: optional(string()),
     option3: optional(string()),
