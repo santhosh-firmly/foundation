@@ -182,7 +182,7 @@ export function sendRpcToDebugger(context, bindingName, id, method, args, result
                     'x-parent-id': context.tracer?.getTraceId(),
                     'content-type': 'application/json',
                     'x-binding-name': bindingName,
-                    'x-do-id': id?.toString?.(),
+                    'x-do-id': id ? String(id) : undefined,
                 },
                 body: sanitizedArgs,
             };
