@@ -8,6 +8,7 @@ export const AddonScope = {
     ITEM: 'ITEM',
     GROUP: 'GROUP',
     CART: 'CART',
+    INHERIT: 'INHERIT',
 };
 
 export const AddonCoverageMode = {
