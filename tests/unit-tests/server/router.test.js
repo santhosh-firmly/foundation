@@ -1666,4 +1666,73 @@ describe('Router', () => {
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
     });
+
+    it('Should generate JWT claims analytics correctly', async () => {
+        const consoleInfoSpy = vi.spyOn(console, 'info');
+        const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+        const mockClaims = {
+            deviceid: 'test-device-id',
+            appid: 'test-app-id',
+            sub: 'test-sub',
+            iss: 'test-iss',
+        };
+
+        vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue({
+            res: {
+                headers: {},
+            },
+            request: {
+                headers: new Map([
+                    ['user-agent', 'test-agent'],
+                    ['x-real-ip', '127.0.0.1'],
+                    ['cf-connecting-ip', '127.0.0.1'],
+                    ['x-forwarded-for', '127.0.0.1'],
+                ]),
+                cf: { country: 'US' },
+            },
+        });
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+        const metricsMock = await import('../../../server/metrics.js');
+        vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+
+        // Mock getCookieValue and decodeJwt
+        const cookieManagerMock = await import('../../../clients/cookie-manager.js');
+        const jwtMock = await import('../../../auth/jwt.js');
+        vi.spyOn(cookieManagerMock, 'getCookieValue').mockReturnValue('mock-token');
+        vi.spyOn(jwtMock, 'decodeJwt').mockReturnValue(mockClaims);
+
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = vi.fn();
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        // Verify the analytics call (second call)
+        expect(consoleInfoSpy).toHaveBeenNthCalledWith(
+            2,
+            'cf:ta:{"country":"US"}',
+            'ua:ta:test-agent',
+            'x-real-ip:ta:127.0.0.1',
+            'cf-connecting-ip:ta:127.0.0.1',
+            'x-forwarded-for:ta:127.0.0.1',
+            'deviceid:ta:test-device-id',
+            'appid:ta:test-app-id',
+            'sub:ta:test-sub',
+            'iss:ta:test-iss',
+            'fbwindow:ta:mock-token',
+            'analytics',
+        );
+    });
 });
