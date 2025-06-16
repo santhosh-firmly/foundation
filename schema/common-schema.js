@@ -542,20 +542,31 @@ export const AddonConstraintsSchema = object({
     requires_addon_ids: optional(array(string())),
 });
 
-export let AddonOfferSchema = object({
+export const AddonOfferSchema = object({
     addon_id: string(),
     display: AddonDisplaySchema,
-    scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART]),
+    scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
     coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
     eligible_line_item_ids: optional(array(string())),
     price: Amount,
     // Enhanced pricing support for per-item offers
     line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
     constraints: optional(AddonConstraintsSchema),
-});
-
-AddonOfferSchema = assign(AddonOfferSchema, {
-    child_offers: optional(array(AddonOfferSchema)),
+    child_offers: optional(
+        array(
+            object({
+                addon_id: string(),
+                display: AddonDisplaySchema,
+                scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
+                coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
+                eligible_line_item_ids: optional(array(string())),
+                price: Amount,
+                // Enhanced pricing support for per-item offers
+                line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+                constraints: optional(AddonConstraintsSchema),
+            }),
+        ),
+    ),
 });
 
 export const AddonSelectionSchema = object({
@@ -579,7 +590,7 @@ export const ShoppingCartV2 = assign(
     object({
         shipping_method_options: optional(ShippingMethodCollectionV2),
         shipping_method: optional(ShippingMethodV2),
-        shipments: array(ShipmentSchema),
+        shipments: optional(array(ShipmentSchema)),
         addons: optional(AddonsContainerSchema),
         addon_total: optional(Amount),
         tax_total: optional(Amount),
