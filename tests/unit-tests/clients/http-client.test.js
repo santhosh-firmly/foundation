@@ -465,7 +465,13 @@ describe('http-client', () => {
                     hello: 'world',
                 },
             };
-            await request(context, options);
+            const result = await request(context, options);
+
+            expect(result.statusCode).toEqual(200);
+            expect(result.body).toEqual(htmlResponse);
+
+            const sessionState = await context.getSessionState();
+            expect(sessionState.get('cookieJar')['awesome.site'].hello).toBeUndefined();
         });
         it('Should not add user agent when the option is set', async () => {
             const context = createContextMockWithFetch();
