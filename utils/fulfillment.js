@@ -1,4 +1,5 @@
 import { ShipmentFulfillmentType } from './enums.js';
+
 export function getFulfillmentTypeObject(typeId) {
     switch (typeId) {
         case ShipmentFulfillmentType.SCHEDULED_DELIVERY:
