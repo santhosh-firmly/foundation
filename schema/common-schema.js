@@ -1,7 +1,7 @@
-import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode, ConsentsUiSlot, ConsentsType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
 
 // Basic schemas without dependencies
 export const optionalPhone = object({
@@ -476,6 +476,8 @@ export const ShoppingCart = object({
         object({
             paypal: optional(
                 object({
+                    payment_enabled: optional(boolean()),
+                    requires_review: optional(boolean()),
                     clientId: optional(string()),
                     merchantId: optional(string()),
                     express_enabled: optional(boolean()),
