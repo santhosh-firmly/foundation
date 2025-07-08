@@ -114,11 +114,11 @@ describe('http-client', () => {
             const context = createContextMockWithFetch(
                 {},
                 {
-                    EGRESS_URL: 'api.firmlyai.org',
+                    EGRESS_URL: 'egress.firmlyai.org',
                 },
             );
 
-            createFetchMock('https://api.firmlyai.org').post('/').reply(200, { hello: 'response' });
+            createFetchMock('https://egress.firmlyai.org').post('/').reply(200, { hello: 'response' });
 
             const response = await request(context, {
                 url: 'https://api.awesome.site/',
