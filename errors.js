@@ -120,6 +120,12 @@ export const ErrorInvalidShippingMethod = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Invalid shipping method.',
 });
 
+export const ErrorMissingAddonChildId = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MissingAddonChildId',
+    description: 'Hierarchical addon missing selected_child_ids',
+});
+
 export const ErrorCaptchaRequired = /* @__PURE__ */ new FirmlyAlertableError({
     code: 403,
     error: 'CaptchaRequired',
