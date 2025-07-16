@@ -1,4 +1,4 @@
-import { AddonCoverageMode, AddonScope, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartNoticeType, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
@@ -465,6 +465,31 @@ export const Product = object({
 
 export const ProductCollection = array(Product);
 
+// Cart notice schema for displaying refresh-related notifications
+export const CartNotice = object({
+    type: enums([CartNoticeType.ITEM_UNAVAILABLE, CartNoticeType.PRICE_CHANGE, CartNoticeType.PROMO_INVALID, CartNoticeType.SHIPPING_UNAVAILABLE]),
+    code: enums([
+        CartNoticeCode.ITEM_NOT_SHIPPABLE,
+        CartNoticeCode.ITEM_OUT_OF_STOCK,
+        CartNoticeCode.PROMO_EXPIRED,
+        CartNoticeCode.PROMO_NOT_APPLICABLE,
+        CartNoticeCode.SHIPPING_NOT_AVAILABLE,
+        CartNoticeCode.PRICE_INCREASED,
+        CartNoticeCode.PRICE_DECREASED,
+    ]),
+    severity: enums([CartNoticeSeverity.WARNING, CartNoticeSeverity.INFO, CartNoticeSeverity.ERROR]),
+    item_id: optional(string()),
+    details: optional(
+        object({
+            description: optional(string()),
+            promo_code: optional(string()),
+            old_value: optional(string()),
+            new_value: optional(string()),
+            reason: optional(string()),
+        }),
+    ),
+});
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     display_name: optional(string()),
@@ -596,6 +621,7 @@ export const ShoppingCartV2 = assign(
         addons: optional(AddonsContainerSchema),
         addon_total: optional(Amount),
         tax_total: optional(Amount),
+        notices: optional(array(CartNotice)),
         schema_version: string('2.0'),
     }),
 );
