@@ -159,3 +159,30 @@ export async function encryptJWEPayloadWithKey(payload, publicKey, options = {})
         throw ErrorUnprocessableEntity;
     }
 }
+
+/**
+ * Generates an HMAC-SHA256 signature for a message using the provided secret key
+ * @param {string} message - The message to sign
+ * @param {string} secretKey - The secret key to use for signing
+ * @returns {Promise<string>} Base64-encoded HMAC signature
+ */
+export async function generateHmacSha256(message, secretKey) {
+    try {
+        if (!message && message !== '') throw ErrorUnprocessableEntity;
+        if (!secretKey) throw ErrorUnprocessableEntity;
+        // Convert the secret key to a CryptoKey
+        const encoder = new TextEncoder();
+        const keyData = encoder.encode(secretKey);
+        const key = await crypto.subtle.importKey('raw', keyData, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+
+        // Sign the message
+        const messageData = encoder.encode(message);
+        const signature = await crypto.subtle.sign('HMAC', key, messageData);
+
+        // Convert the signature to base64
+        return btoa(String.fromCharCode.apply(null, new Uint8Array(signature)));
+    } catch (error) {
+        logger.error('generateHmacSha256', { message: 'Unable to generate HMAC signature', error: error.toString() });
+        throw ErrorUnprocessableEntity;
+    }
+}

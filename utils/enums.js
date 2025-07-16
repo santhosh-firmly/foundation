@@ -8,6 +8,7 @@ export const AddonScope = {
     ITEM: 'ITEM',
     GROUP: 'GROUP',
     CART: 'CART',
+    INHERIT: 'INHERIT',
 };
 
 export const AddonCoverageMode = {
@@ -22,8 +23,8 @@ export const ConsentsUiSlot = {
 };
 
 export const ConsentsType = {
-    MARKETING: 'marketing',
-    TERMS_AND_CONDITIONS: 'terms_and_conditions',
-    PRIVACY_POLICY: 'privacy_policy',
-    OTHER: 'other',
+    MARKETING: 'MARKETING',
+    TERMS_AND_CONDITIONS: 'TERMS_AND_CONDITIONS',
+    PRIVACY_POLICY: 'PRIVACY_POLICY',
+    OTHER: 'OTHER',
 };

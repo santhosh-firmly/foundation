@@ -1,7 +1,7 @@
-import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode, ConsentsUiSlot, ConsentsType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
 
 // Basic schemas without dependencies
 export const optionalPhone = object({
@@ -24,7 +24,7 @@ export const Consents = array(
         id: string(),
         ui_slot: enums([ConsentsUiSlot.UNDER_EMAIL_INPUT, ConsentsUiSlot.ABOVE_PLACE_ORDER_BUTTON]),
         text: string(),
-        html: string(),
+        html: optional(string()),
         type: enums([ConsentsType.MARKETING, ConsentsType.TERMS_AND_CONDITIONS, ConsentsType.PRIVACY_POLICY, ConsentsType.OTHER]),
         explicit: boolean(),
         required: boolean(),
@@ -170,7 +170,7 @@ export const ProductVariant = object({
         symbol: optional(string()),
     }),
     variant_option_list: array(string()),
-    add_to_cart_payload: object(),
+    add_to_cart_ref: object(),
     option1: optional(string()),
     option2: optional(string()),
     option3: optional(string()),
@@ -476,6 +476,8 @@ export const ShoppingCart = object({
         object({
             paypal: optional(
                 object({
+                    payment_enabled: optional(boolean()),
+                    requires_review: optional(boolean()),
                     clientId: optional(string()),
                     merchantId: optional(string()),
                     express_enabled: optional(boolean()),
@@ -542,20 +544,31 @@ export const AddonConstraintsSchema = object({
     requires_addon_ids: optional(array(string())),
 });
 
-export let AddonOfferSchema = object({
+export const AddonOfferSchema = object({
     addon_id: string(),
     display: AddonDisplaySchema,
-    scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART]),
+    scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
     coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
     eligible_line_item_ids: optional(array(string())),
     price: Amount,
     // Enhanced pricing support for per-item offers
     line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
     constraints: optional(AddonConstraintsSchema),
-});
-
-AddonOfferSchema = assign(AddonOfferSchema, {
-    child_offers: optional(array(AddonOfferSchema)),
+    child_offers: optional(
+        array(
+            object({
+                addon_id: string(),
+                display: AddonDisplaySchema,
+                scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
+                coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
+                eligible_line_item_ids: optional(array(string())),
+                price: Amount,
+                // Enhanced pricing support for per-item offers
+                line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+                constraints: optional(AddonConstraintsSchema),
+            }),
+        ),
+    ),
 });
 
 export const AddonSelectionSchema = object({
@@ -579,7 +592,7 @@ export const ShoppingCartV2 = assign(
     object({
         shipping_method_options: optional(ShippingMethodCollectionV2),
         shipping_method: optional(ShippingMethodV2),
-        shipments: array(ShipmentSchema),
+        shipments: optional(array(ShipmentSchema)),
         addons: optional(AddonsContainerSchema),
         addon_total: optional(Amount),
         tax_total: optional(Amount),

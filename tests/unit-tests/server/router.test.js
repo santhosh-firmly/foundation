@@ -824,7 +824,6 @@ describe('Router', () => {
 
     it('Should gracefuly handle unknown errors', async () => {
         const waitUntilFunction = vi.fn();
-
         const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
         vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue({
             res: {
@@ -837,47 +836,35 @@ describe('Router', () => {
         vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
         const metricsMock = await import('../../../server/metrics.js');
         vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
-        // (await import('../../../alerts/teams.js')).postAlertToTeams = vi.fn();
 
-        // // const { default: Router } = await import('../../../server/router.js');
-        // // // const router = new Router('name', 'version');
-        // // // const handler = vi.fn().mockRejectedValue(new Error('Oops...'));
-        // // // // const routeDefinition = {
-        // // // //     name: 'getKeys',
-        // // // //     methods: ['GET'],
-        // // // //     path: '/api/v1/common/discovery/keys',
-        // // // //     handler,
-        // // // // };
-        // // // // router.registerRoutes([routeDefinition]);
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = vi.fn().mockRejectedValue(new Error('Oops...'));
+        const routeDefinition = {
+            name: 'getKeys',
+            methods: ['GET'],
+            path: '/api/v1/common/discovery/keys',
+            handler,
+        };
+        router.registerRoutes([routeDefinition]);
 
-        // // // // const request = {
-        // // // //     method: 'GET',
-        // // // //     url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
-        // // // // };
-        // // // // const response = await router.handler.fetch(request, {}, {});
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
 
-        // // // // expect(response).toBe('Response');
-        // // // // expect(handler).toHaveBeenCalledTimes(1);
-        // // // // expect(cloudflareRouterMock.createContext).toHaveBeenCalledTimes(1);
-        // // // // expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledTimes(1);
-        // // // // expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith({
-        // // // //     appName: 'name',
-        // // // //     appVersion: 'version',
-        // // // //     postAlertToTeams: expect.any(Function),
-        // // // //     route: routeDefinition,
-        // // // //     ctx: {
-        // // // //         waitUntil: waitUntilFunction,
-        // // // //     },
-        // // // //     res: {
-        // // // //         status: 500,
-        // // // //         body: new FirmlyError({
-        // // // //             code: 500,
-        // // // //             description: 'Unexpected server error.',
-        // // // //             error: 'Unexpected',
-        // // // //         }),
-        // // // //         headers: {},
-        // // // //     },
-        // // // // });
+        expect(cloudflareRouterMock.formatResponse).toHaveBeenCalledWith(
+            expect.objectContaining({
+                res: expect.objectContaining({
+                    status: 500,
+                    body: expect.objectContaining({
+                        code: 500,
+                        error: 'Unexpected',
+                    }),
+                }),
+            }),
+        );
     });
 
     it('Should correctly add metrics to the tracer when available', async () => {
@@ -1678,5 +1665,74 @@ describe('Router', () => {
             expect(response.headers.get('Access-Control-Expose-Headers')).toEqual('cf-ray, x-firmly-version, x-firmly-cache, x-firmly-instance, x-firmly-count');
             expect(response.headers.get('Vary')).toEqual('Accept-Encoding');
         });
+    });
+
+    it('Should generate JWT claims analytics correctly', async () => {
+        const consoleInfoSpy = vi.spyOn(console, 'info');
+        const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+        const mockClaims = {
+            deviceid: 'test-device-id',
+            appid: 'test-app-id',
+            sub: 'test-sub',
+            iss: 'test-iss',
+        };
+
+        vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue({
+            res: {
+                headers: {},
+            },
+            request: {
+                headers: new Map([
+                    ['user-agent', 'test-agent'],
+                    ['x-real-ip', '127.0.0.1'],
+                    ['cf-connecting-ip', '127.0.0.1'],
+                    ['x-forwarded-for', '127.0.0.1'],
+                ]),
+                cf: { country: 'US' },
+            },
+        });
+        vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+        const metricsMock = await import('../../../server/metrics.js');
+        vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+
+        // Mock getCookieValue and decodeJwt
+        const cookieManagerMock = await import('../../../clients/cookie-manager.js');
+        const jwtMock = await import('../../../auth/jwt.js');
+        vi.spyOn(cookieManagerMock, 'getCookieValue').mockReturnValue('mock-token');
+        vi.spyOn(jwtMock, 'decodeJwt').mockReturnValue(mockClaims);
+
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = vi.fn();
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = {
+            method: 'GET',
+            url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+        };
+        await router.handler.fetch(request, {}, {});
+
+        // Verify the analytics call (second call)
+        expect(consoleInfoSpy).toHaveBeenNthCalledWith(
+            2,
+            'cf:ta:{"country":"US"}',
+            'ua:ta:test-agent',
+            'x-real-ip:ta:127.0.0.1',
+            'cf-connecting-ip:ta:127.0.0.1',
+            'x-forwarded-for:ta:127.0.0.1',
+            'deviceid:ta:test-device-id',
+            'appid:ta:test-app-id',
+            'sub:ta:test-sub',
+            'iss:ta:test-iss',
+            'fbwindow:ta:mock-token',
+            'analytics',
+        );
     });
 });

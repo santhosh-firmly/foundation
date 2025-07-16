@@ -18,28 +18,35 @@ import { contextStore } from './stores.js';
 
 const logger = getLogger('Router');
 
-// Schema can be a function, for when the API has some optional fields. In this case
-// this function that will be called will update the schema with the optional fields
-async function validateInput(context, schema) {
-    if (schema) {
-        const { req } = context;
-        if (req) {
-            const { params, query } = req;
-            if (schema.params) {
-                req.params = validateSchema(schema.params, params, 'InvalidInputParams');
-            }
-            if (schema.query) {
-                req.query = validateSchema(schema.query, query, 'InvalidInputQuery');
-            }
-            if (schema.body) {
-                const body = await req.getBody();
-
-                const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
-
-                req.body = validateSchema(bodySchema, body || {}, 'InvalidInputBody');
-            }
-        }
+async function validateRequestParams(schema, req) {
+    if (schema.params) {
+        req.params = validateSchema(schema.params, req.params, 'InvalidInputParams');
     }
+}
+
+async function validateRequestQuery(schema, req) {
+    if (schema.query) {
+        req.query = validateSchema(schema.query, req.query, 'InvalidInputQuery');
+    }
+}
+
+async function validateRequestBody(schema, req, context) {
+    if (schema.body) {
+        const body = await req.getBody();
+        const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
+        req.body = validateSchema(bodySchema, body || {}, 'InvalidInputBody');
+    }
+}
+
+async function validateInput(context, schema) {
+    if (!schema || !context.req) {
+        return;
+    }
+
+    const { req } = context;
+    await validateRequestParams(schema, req);
+    await validateRequestQuery(schema, req);
+    await validateRequestBody(schema, req, context);
 }
 
 function validateOutput(context, schema, value) {
@@ -75,7 +82,12 @@ function generateTransactionalAnalytics(context) {
         const existingAccessToken = getCookieValue(context, DEVICE_COOKIE_NAME);
         if (existingAccessToken) {
             const claims = decodeJwt(existingAccessToken);
-            jwtRelated = [`deviceid:ta:${claims.deviceid}`, `appid:ta:${claims.appid}`, `sub:ta:${claims.sub}`, `iss:ta:${claims.iss}`];
+            jwtRelated = [
+                `deviceid:ta:${String(claims?.deviceid || '')}`,
+                `appid:ta:${String(claims?.appid || '')}`,
+                `sub:ta:${String(claims?.sub || '')}`,
+                `iss:ta:${String(claims?.iss || '')}`,
+            ];
         }
     }
 

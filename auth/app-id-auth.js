@@ -21,5 +21,6 @@ export default async function appIdAuth(context, appIdParam) {
         saveThankYouPageContent: appIdInfo.saveThankYouPageContent,
         partnerTokenExpiration: appIdInfo.partnerTokenExpiration,
         legoType: appIdInfo.legoType,
+        performSessionTransferAsync: appIdInfo.performSessionTransferAsync,
     };
 }
