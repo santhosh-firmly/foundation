@@ -483,8 +483,8 @@ export const CartNotice = object({
         object({
             description: optional(string()),
             promo_code: optional(string()),
-            old_value: optional(string()),
-            new_value: optional(string()),
+            old_value: optional(Amount),
+            new_value: optional(Amount),
             reason: optional(string()),
         }),
     ),
