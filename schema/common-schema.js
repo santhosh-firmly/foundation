@@ -1,4 +1,4 @@
-import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartNoticeType, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
@@ -467,7 +467,6 @@ export const ProductCollection = array(Product);
 
 // Cart notice schema for displaying refresh-related notifications
 export const CartNotice = object({
-    type: enums([CartNoticeType.ITEM_UNAVAILABLE, CartNoticeType.PRICE_CHANGE, CartNoticeType.PROMO_INVALID, CartNoticeType.SHIPPING_UNAVAILABLE]),
     code: enums([
         CartNoticeCode.ITEM_NOT_SHIPPABLE,
         CartNoticeCode.ITEM_OUT_OF_STOCK,
