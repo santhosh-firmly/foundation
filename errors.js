@@ -635,3 +635,9 @@ export const ErrorLineItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     error: 'LineItemNotFound',
     description: 'The specified line item was not found in the cart.',
 });
+
+export const ErrorInvalidPostalCode = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidPostalCode',
+    description: 'The specified postal code is not valid or not supported.',
+});

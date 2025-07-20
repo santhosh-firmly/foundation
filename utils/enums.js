@@ -28,3 +28,26 @@ export const ConsentsType = {
     PRIVACY_POLICY: 'PRIVACY_POLICY',
     OTHER: 'OTHER',
 };
+
+export const CartNoticeType = {
+    ITEM_UNAVAILABLE: 'item_unavailable',
+    PRICE_CHANGE: 'price_change',
+    PROMO_INVALID: 'promo_invalid',
+    SHIPPING_UNAVAILABLE: 'shipping_unavailable',
+};
+
+export const CartNoticeSeverity = {
+    WARNING: 'warning',
+    INFO: 'info',
+    ERROR: 'error',
+};
+
+export const CartNoticeCode = {
+    ITEM_NOT_SHIPPABLE: 'ITEM_NOT_SHIPPABLE',
+    ITEM_OUT_OF_STOCK: 'ITEM_OUT_OF_STOCK',
+    PROMO_EXPIRED: 'PROMO_EXPIRED',
+    PROMO_NOT_APPLICABLE: 'PROMO_NOT_APPLICABLE',
+    SHIPPING_NOT_AVAILABLE: 'SHIPPING_NOT_AVAILABLE',
+    PRICE_INCREASED: 'PRICE_INCREASED',
+    PRICE_DECREASED: 'PRICE_DECREASED',
+};
