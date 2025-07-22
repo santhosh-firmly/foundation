@@ -50,6 +50,9 @@ const mapping = {
     'West Virginia': 'WV',
     Wisconsin: 'WI',
     Wyoming: 'WY',
+    'Armed Forces Europe, Middle East, Africa, Canada': 'AE',
+    'Armed Forces Americas': 'AA',
+    'Armed Forces Pacific': 'AP',
 };
 
 const lowerCaseStateNames = Object.keys(mapping).map((m) => m.toLowerCase());
