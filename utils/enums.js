@@ -42,6 +42,14 @@ export const CartNoticeSeverity = {
     ERROR: 'error',
 };
 
+export const CartStatus = {
+    ACTIVE: 'active',
+    PENDING: 'pending',
+    SUBMITTED: 'submitted',
+    ITEM_NOT_SHIPPABLE: 'item_not_shippable',
+    CHECKOUT_BLOCKED: 'checkout_blocked',
+};
+
 export const CartNoticeCode = {
     ITEM_NOT_SHIPPABLE: 'ITEM_NOT_SHIPPABLE',
     ITEM_OUT_OF_STOCK: 'ITEM_OUT_OF_STOCK',

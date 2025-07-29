@@ -1,4 +1,4 @@
-import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartStatus, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
 import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
@@ -492,7 +492,7 @@ export const CartNotice = object({
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     display_name: optional(string()),
-    cart_status: optional(enums(['active', 'pending', 'submitted'])),
+    cart_status: optional(enums(Object.values(CartStatus))),
     platform_id: string(),
     shop_id: string(),
     cart_id: uuid(),
