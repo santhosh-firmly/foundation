@@ -33,7 +33,7 @@ export async function aesGcmEncryptObject(context, obj, keyName, keyVersion) {
         const iv = crypto.getRandomValues(new Uint8Array(16));
         const encoder = new TextEncoder();
         const { data, authTag } = await _aesGcmEncInternal(encoder.encode(plain), key, iv);
-        const b64encoded = btoa(String.fromCharCode.apply(null, concat([iv, authTag, data])));
+        const b64encoded = Buffer.from(concat([iv, authTag, data])).toString('base64');
         return `${version}|${b64encoded}`;
     } catch (e) {
         logger.error('aesGcmencryptObject', { message: 'Unable to encrypt data', e });
