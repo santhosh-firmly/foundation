@@ -91,7 +91,7 @@ describe('Request Tracer', () => {
 
         const requestTracer = new RequestTracer(request, config, 'requestName');
         vi.useFakeTimers().setSystemTime(new Date('2023-01-02'));
-        requestTracer.finish(response);
+        await requestTracer.finish(response);
 
         expect(requestTracer.toHoneycombEvents()).toEqual([
             {
@@ -123,6 +123,8 @@ describe('Request Tracer', () => {
                     status: 200,
                     statusText: 'OK',
                     url: '',
+                    body: 'Response contents',
+                    body_size: 17,
                 },
                 service: {
                     name: 'serviceName',
@@ -174,11 +176,11 @@ describe('Request Tracer', () => {
 
             const requestTracer = new RequestTracer(request, config, 'requestName');
             vi.useFakeTimers().setSystemTime(new Date('2023-01-02'));
-            requestTracer.finish(response);
+            await requestTracer.finish(response);
 
             expect(mockConsole.info).toHaveBeenCalled();
             expect(mockConsole.info).toHaveBeenCalledWith(
-                '{"additionalData":"123","request":{"headers":{},"method":"GET","redirect":"follow","referer":null,"origin":null,"url":"http://awesome.site","user_agent":null,"proto":null},"ray":null,"client":{"ip":null},"server":{},"response":{"headers":{"content-type":"application/json","x-custom-header":"123"},"ok":true,"redirected":false,"status":200,"statusText":"OK","url":""},"timestamp":1672531200000,"name":"requestName","trace":{"version":0,"trace_id":"00000000000000000000000000000000","span_id":"0000000000000000","sampled":true},"service":{"name":"serviceName"},"duration_ms":86400000}',
+                '{"additionalData":"123","request":{"headers":{},"method":"GET","redirect":"follow","referer":null,"origin":null,"url":"http://awesome.site","user_agent":null,"proto":null},"ray":null,"client":{"ip":null},"server":{},"response":{"headers":{"content-type":"application/json","x-custom-header":"123"},"ok":true,"redirected":false,"status":200,"statusText":"OK","url":"","body":"Response contents","body_size":17},"timestamp":1672531200000,"name":"requestName","trace":{"version":0,"trace_id":"00000000000000000000000000000000","span_id":"0000000000000000","sampled":true},"service":{"name":"serviceName"},"duration_ms":86400000}',
                 'trace-span',
                 'event',
             );

@@ -100,6 +100,27 @@ export class Span {
     async addResponse(response) {
         if (!response) return;
         this.response = response;
+
+        let responseBody = null;
+        let responseBodySize = 0;
+
+        if (response.body) {
+            try {
+                const responseClone = response.clone();
+                const bodyText = await responseClone.text();
+                responseBodySize = bodyText.length;
+
+                const maxBodySize = this.config.maxResponseBodySize || 100000; // 100KB default
+                if (bodyText.length <= maxBodySize) {
+                    responseBody = bodyText;
+                } else {
+                    responseBody = `[Response body too large: ${bodyText.length} bytes]`;
+                }
+            } catch (error) {
+                responseBody = `[Error reading response body: ${error.message}]`;
+            }
+        }
+
         const json = {
             headers: response.headers ? redactHeaders(response.headers, this.config.redactResponseHeaders) : undefined,
             ok: response.ok,
@@ -107,6 +128,8 @@ export class Span {
             status: response.status,
             statusText: response.statusText,
             url: response.url,
+            body: responseBody,
+            body_size: responseBodySize,
         };
         this.addData({ response: json });
     }
@@ -143,7 +166,7 @@ export class Span {
         childSpan.addRequest(request, init?.firmlyDebug);
         try {
             const result = await fetch(request);
-            childSpan.addResponse(result);
+            await childSpan.addResponse(result);
             return result;
         } catch (reason) {
             childSpan.addData({ exception: reason });
