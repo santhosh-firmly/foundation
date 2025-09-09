@@ -120,6 +120,18 @@ export const ErrorInvalidShippingMethod = /* @__PURE__ */ new FirmlyAlertableErr
     description: 'Invalid shipping method.',
 });
 
+export const ErrorShipmentNotAvailable = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 409,
+    error: 'ShipmentNotAvailable',
+    description: 'Shipment is not available for the data provided, try using a different address or date.',
+});
+
+export const ErrorMissingAddonChildId = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'MissingAddonChildId',
+    description: 'Hierarchical addon missing selected_child_ids',
+});
+
 export const ErrorCaptchaRequired = /* @__PURE__ */ new FirmlyAlertableError({
     code: 403,
     error: 'CaptchaRequired',
@@ -628,4 +640,10 @@ export const ErrorLineItemNotFound = /* @__PURE__ */ new FirmlyAlertableError({
     code: 404,
     error: 'LineItemNotFound',
     description: 'The specified line item was not found in the cart.',
+});
+
+export const ErrorInvalidPostalCode = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 400,
+    error: 'InvalidPostalCode',
+    description: 'The specified postal code is not valid or not supported.',
 });

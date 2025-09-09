@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { request, get, post, put, del, patch, head } from '../../../clients/http-client.js';
+import { del, get, head, patch, post, put, request } from '../../../clients/http-client.js';
 import { createContextMockWithFetch, createContextMockWithFetchAndNoCookieJar, createContextMockWithProxyThroughtEnv } from '../mocks/context.js';
 import { createFetchMock } from '../mocks/fetch.js';
 
@@ -114,11 +114,11 @@ describe('http-client', () => {
             const context = createContextMockWithFetch(
                 {},
                 {
-                    EGRESS_URL: 'firmlyai.org',
+                    EGRESS_URL: 'egress.firmlyai.org',
                 },
             );
 
-            createFetchMock('https://firmlyai.org').post('/').reply(200, { hello: 'response' });
+            createFetchMock('https://egress.firmlyai.org').post('/').reply(200, { hello: 'response' });
 
             const response = await request(context, {
                 url: 'https://api.awesome.site/',

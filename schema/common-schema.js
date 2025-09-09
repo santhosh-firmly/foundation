@@ -1,7 +1,7 @@
-import { ShipmentFulfillmentType, AddonScope, AddonCoverageMode, ConsentsUiSlot, ConsentsType } from '../utils/enums.js';
+import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartStatus, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { array, assign, boolean, defaulted, enums, integer, max, min, number, object, optional, string, trimmed, nonempty, size, union } from './definitions.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
 
 // Basic schemas without dependencies
 export const optionalPhone = object({
@@ -465,10 +465,34 @@ export const Product = object({
 
 export const ProductCollection = array(Product);
 
+// Cart notice schema for displaying refresh-related notifications
+export const CartNotice = object({
+    code: enums([
+        CartNoticeCode.ITEM_NOT_SHIPPABLE,
+        CartNoticeCode.ITEM_OUT_OF_STOCK,
+        CartNoticeCode.PROMO_EXPIRED,
+        CartNoticeCode.PROMO_NOT_APPLICABLE,
+        CartNoticeCode.SHIPPING_NOT_AVAILABLE,
+        CartNoticeCode.PRICE_INCREASED,
+        CartNoticeCode.PRICE_DECREASED,
+    ]),
+    severity: enums([CartNoticeSeverity.WARNING, CartNoticeSeverity.INFO, CartNoticeSeverity.ERROR]),
+    item_id: optional(string()),
+    details: optional(
+        object({
+            description: optional(string()),
+            promo_code: optional(string()),
+            old_value: optional(Amount),
+            new_value: optional(Amount),
+            reason: optional(string()),
+        }),
+    ),
+});
+
 // This is the common schema shopping cart that we have
 export const ShoppingCart = object({
     display_name: optional(string()),
-    cart_status: optional(enums(['active', 'pending', 'submitted'])),
+    cart_status: optional(enums(Object.values(CartStatus))),
     platform_id: string(),
     shop_id: string(),
     cart_id: uuid(),
@@ -476,6 +500,8 @@ export const ShoppingCart = object({
         object({
             paypal: optional(
                 object({
+                    payment_enabled: optional(boolean()),
+                    requires_review: optional(boolean()),
                     clientId: optional(string()),
                     merchantId: optional(string()),
                     express_enabled: optional(boolean()),
@@ -594,6 +620,7 @@ export const ShoppingCartV2 = assign(
         addons: optional(AddonsContainerSchema),
         addon_total: optional(Amount),
         tax_total: optional(Amount),
+        notices: optional(array(CartNotice)),
         schema_version: string('2.0'),
     }),
 );
