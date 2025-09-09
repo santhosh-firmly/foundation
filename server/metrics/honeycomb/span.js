@@ -116,7 +116,7 @@ export class Span {
                 if (bodyText.length <= maxBodySize) {
                     responseBody = bodyText;
                 } else {
-                    responseBody = bodyText.subString(0, maxBodySize) + `...[truncated, original size: ${responseBodySize} bytes]`;
+                    responseBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${responseBodySize} bytes]`;
                 }
             } catch (error) {
                 responseBody = `[Error reading response body: ${error.message}]`;
