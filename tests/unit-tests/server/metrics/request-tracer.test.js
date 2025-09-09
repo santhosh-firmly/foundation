@@ -24,6 +24,7 @@ describe('Request Tracer', () => {
             data: {
                 additionalData: '123',
             },
+            environment: 'dev',
         };
 
         const requestTracer = new RequestTracer(request, config, 'requestName');
@@ -87,6 +88,7 @@ describe('Request Tracer', () => {
             data: {
                 additionalData: '123',
             },
+            environment: 'dev',
         };
 
         const requestTracer = new RequestTracer(request, config, 'requestName');
@@ -164,6 +166,7 @@ describe('Request Tracer', () => {
             data: {
                 additionalData: '123',
             },
+            environment: 'dev',
         };
 
         const mockConsole = {
@@ -208,6 +211,7 @@ describe('Request Tracer', () => {
             data: {
                 additionalData: '123',
             },
+            environment: 'dev',
         };
 
         const requestTracer = new RequestTracer(request, config, 'requestName');

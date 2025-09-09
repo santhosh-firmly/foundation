@@ -26,6 +26,7 @@ export async function handleMetrics({ event, resolve }, config = {}) {
         data: { version },
         apiKey: platform.env.HONEYCOMB_API_KEY,
         dataset: platform.env.HONEYCOMB_DATASET,
+        environment: platform.env.FIRMLY_ENV,
     };
 
     const tracer = new RequestTracer(request, tracerConfig, route?.id);

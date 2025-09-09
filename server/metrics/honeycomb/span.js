@@ -104,17 +104,19 @@ export class Span {
         let responseBody = null;
         let responseBodySize = 0;
 
-        if (response.body) {
+        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+
+        if (response.body && isLowerEnv) {
             try {
                 const responseClone = response.clone();
                 const bodyText = await responseClone.text();
                 responseBodySize = bodyText.length;
 
-                const maxBodySize = this.config.maxResponseBodySize || 100000; // 100KB default
+                const maxBodySize = this.config.maxResponseBodySize || 50000; // 50KB default
                 if (bodyText.length <= maxBodySize) {
                     responseBody = bodyText;
                 } else {
-                    responseBody = `[Response body too large: ${bodyText.length} bytes]`;
+                    responseBody = bodyText.subString(0, maxBodySize) + `...[truncated, original size: ${responseBodySize} bytes]`;
                 }
             } catch (error) {
                 responseBody = `[Error reading response body: ${error.message}]`;
@@ -128,8 +130,10 @@ export class Span {
             status: response.status,
             statusText: response.statusText,
             url: response.url,
-            body: responseBody,
-            body_size: responseBodySize,
+            ...(isLowerEnv && {
+                body: responseBody,
+                body_size: responseBodySize,
+            }),
         };
         this.addData({ response: json });
     }
