@@ -58,6 +58,7 @@ function createProxy(proxyTarget, TracerClass, config) {
                 ...config,
                 apiKey: env.HONEYCOMB_API_KEY || config.apiKey,
                 dataset: env.HONEYCOMB_DATASET || config.dataset,
+                environment: env.FIRMLY_ENV || config.environment,
             };
 
             if (!tracerConfig.apiKey || !tracerConfig.dataset) {

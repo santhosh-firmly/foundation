@@ -16,9 +16,9 @@ export class RequestTracer extends Tracer {
         this.addRequest(request);
     }
 
-    finish(response, error) {
+    async finish(response, error) {
         if (response) {
-            this.addResponse(response);
+            await this.addResponse(response);
         }
         super.finish(error);
     }

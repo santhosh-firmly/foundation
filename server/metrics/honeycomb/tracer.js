@@ -81,7 +81,7 @@ export class Tracer extends Span {
         return this.sendEvents(null, env);
     }
 
-    finish(error = this.error) {
+    async finish(error = this.error) {
         super.finish();
 
         if (error) {

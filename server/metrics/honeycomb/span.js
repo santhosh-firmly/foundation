@@ -53,11 +53,33 @@ export class Span {
         Object.assign(this.data, data);
     }
 
-    addRequest(request) {
+    async addRequest(request) {
         if (!request) return;
 
         this.request = request;
         const { cf } = request;
+
+        let requestBody = null;
+        let requestBodySize = 0;
+
+        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+
+        if (request.body && isLowerEnv) {
+            try {
+                const requestClone = request.clone();
+                const bodyText = await requestClone.text();
+                requestBodySize = bodyText.length;
+
+                const maxBodySize = this.config.maxRequestBodySize || 30000; // 30KB default
+                if (bodyText.length <= maxBodySize) {
+                    requestBody = bodyText;
+                } else {
+                    requestBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${bodyText.length} bytes]`;
+                }
+            } catch (error) {
+                requestBody = `[Error reading request body: ${error.message}]`;
+            }
+        }
 
         const json = {
             headers: request.headers ? redactHeaders(request.headers, this.config.redactRequestHeaders) : undefined,
@@ -72,6 +94,10 @@ export class Span {
             tls_version: cf?.tlsVersion,
             edge_request_keep_alive_status: cf?.edgeRequestKeepAliveStatus,
             http_protocol: cf?.httpProtocol,
+            ...(isLowerEnv && {
+                body: requestBody,
+                body_size: requestBodySize,
+            }),
         };
 
         this.addData({
@@ -100,6 +126,29 @@ export class Span {
     async addResponse(response) {
         if (!response) return;
         this.response = response;
+
+        let responseBody = null;
+        let responseBodySize = 0;
+
+        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+
+        if (response.body && isLowerEnv) {
+            try {
+                const responseClone = response.clone();
+                const bodyText = await responseClone.text();
+                responseBodySize = bodyText.length;
+
+                const maxBodySize = this.config.maxResponseBodySize || 50000; // 50KB default
+                if (bodyText.length <= maxBodySize) {
+                    responseBody = bodyText;
+                } else {
+                    responseBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${responseBodySize} bytes]`;
+                }
+            } catch (error) {
+                responseBody = `[Error reading response body: ${error.message}]`;
+            }
+        }
+
         const json = {
             headers: response.headers ? redactHeaders(response.headers, this.config.redactResponseHeaders) : undefined,
             ok: response.ok,
@@ -107,6 +156,10 @@ export class Span {
             status: response.status,
             statusText: response.statusText,
             url: response.url,
+            ...(isLowerEnv && {
+                body: responseBody,
+                body_size: responseBodySize,
+            }),
         };
         this.addData({ response: json });
     }
@@ -140,10 +193,10 @@ export class Span {
             request.headers.set('tracestate', traceHeaders.tracestate);
         }
 
-        childSpan.addRequest(request, init?.firmlyDebug);
+        await childSpan.addRequest(request, init?.firmlyDebug);
         try {
             const result = await fetch(request);
-            childSpan.addResponse(result);
+            await childSpan.addResponse(result);
             return result;
         } catch (reason) {
             childSpan.addData({ exception: reason });
