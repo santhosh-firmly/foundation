@@ -48,6 +48,8 @@ describe('Request Tracer', () => {
                     referer: null,
                     url: 'http://awesome.site',
                     user_agent: null,
+                    body: null,
+                    body_size: 0,
                 },
                 server: {},
                 service: {
@@ -100,6 +102,17 @@ describe('Request Tracer', () => {
                 additionalData: '123',
                 client: {
                     ip: null,
+                    as_organization: undefined,
+                    asn: undefined,
+                    city: undefined,
+                    continent: undefined,
+                    country: undefined,
+                    latitude: undefined,
+                    longitude: undefined,
+                    metro_code: undefined,
+                    postal_code: undefined,
+                    region: undefined,
+                    region_code: undefined,
                 },
                 duration_ms: 86400000,
                 name: 'requestName',
@@ -113,8 +126,15 @@ describe('Request Tracer', () => {
                     referer: null,
                     url: 'http://awesome.site',
                     user_agent: null,
+                    body: null,
+                    body_size: 0,
+                    edge_request_keep_alive_status: undefined,
+                    http_protocol: undefined,
+                    tls_version: undefined,
                 },
-                server: {},
+                server: {
+                    colo: undefined,
+                },
                 response: {
                     headers: {
                         'content-type': 'application/json',
@@ -137,6 +157,7 @@ describe('Request Tracer', () => {
                     span_id: '0000000000000000',
                     trace_id: '00000000000000000000000000000000',
                     version: 0,
+                    parent_id: undefined,
                 },
             },
         ]);
@@ -183,7 +204,7 @@ describe('Request Tracer', () => {
 
             expect(mockConsole.info).toHaveBeenCalled();
             expect(mockConsole.info).toHaveBeenCalledWith(
-                '{"additionalData":"123","request":{"headers":{},"method":"GET","redirect":"follow","referer":null,"origin":null,"url":"http://awesome.site","user_agent":null,"proto":null},"ray":null,"client":{"ip":null},"server":{},"response":{"headers":{"content-type":"application/json","x-custom-header":"123"},"ok":true,"redirected":false,"status":200,"statusText":"OK","url":"","body":"Response contents","body_size":17},"timestamp":1672531200000,"name":"requestName","trace":{"version":0,"trace_id":"00000000000000000000000000000000","span_id":"0000000000000000","sampled":true},"service":{"name":"serviceName"},"duration_ms":86400000}',
+                '{"additionalData":"123","request":{"headers":{},"method":"GET","redirect":"follow","referer":null,"origin":null,"url":"http://awesome.site","user_agent":null,"proto":null,"body":null,"body_size":0},"ray":null,"client":{"ip":null},"server":{},"response":{"headers":{"content-type":"application/json","x-custom-header":"123"},"ok":true,"redirected":false,"status":200,"statusText":"OK","url":"","body":"Response contents","body_size":17},"timestamp":1672531200000,"name":"requestName","trace":{"version":0,"trace_id":"00000000000000000000000000000000","span_id":"0000000000000000","sampled":true},"service":{"name":"serviceName"},"duration_ms":86400000}',
                 'trace-span',
                 'event',
             );
@@ -216,7 +237,7 @@ describe('Request Tracer', () => {
 
         const requestTracer = new RequestTracer(request, config, 'requestName');
         vi.useFakeTimers().setSystemTime(new Date('2023-01-02'));
-        requestTracer.finish(null, error);
+        await requestTracer.finish(null, error);
 
         const honeyCombEvents = requestTracer.toHoneycombEvents();
         expect(honeyCombEvents[0].response_exception).not.toBeFalsy();

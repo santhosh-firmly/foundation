@@ -53,11 +53,33 @@ export class Span {
         Object.assign(this.data, data);
     }
 
-    addRequest(request) {
+    async addRequest(request) {
         if (!request) return;
 
         this.request = request;
         const { cf } = request;
+
+        let requestBody = null;
+        let requestBodySize = 0;
+
+        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+
+        if (request.body && isLowerEnv) {
+            try {
+                const requestClone = request.clone();
+                const bodyText = await requestClone.text();
+                requestBodySize = bodyText.length;
+
+                const maxBodySize = this.config.maxRequestBodySize || 30000; // 30KB default
+                if (bodyText.length <= maxBodySize) {
+                    requestBody = bodyText;
+                } else {
+                    requestBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${bodyText.length} bytes]`;
+                }
+            } catch (error) {
+                requestBody = `[Error reading request body: ${error.message}]`;
+            }
+        }
 
         const json = {
             headers: request.headers ? redactHeaders(request.headers, this.config.redactRequestHeaders) : undefined,
@@ -72,6 +94,10 @@ export class Span {
             tls_version: cf?.tlsVersion,
             edge_request_keep_alive_status: cf?.edgeRequestKeepAliveStatus,
             http_protocol: cf?.httpProtocol,
+            ...(isLowerEnv && {
+                body: requestBody,
+                body_size: requestBodySize,
+            }),
         };
 
         this.addData({
@@ -167,7 +193,7 @@ export class Span {
             request.headers.set('tracestate', traceHeaders.tracestate);
         }
 
-        childSpan.addRequest(request, init?.firmlyDebug);
+        await childSpan.addRequest(request, init?.firmlyDebug);
         try {
             const result = await fetch(request);
             await childSpan.addResponse(result);
