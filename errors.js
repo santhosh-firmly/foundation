@@ -647,3 +647,9 @@ export const ErrorInvalidPostalCode = /* @__PURE__ */ new FirmlyAlertableError({
     error: 'InvalidPostalCode',
     description: 'The specified postal code is not valid or not supported.',
 });
+
+export const ErrorRequiredConsentsNotSigned = /* @__PURE__ */ new FirmlyAlertableError({
+    code: 412,
+    error: 'RequiredConsentsNotSigned',
+    description: 'Required consents must be signed to complete this order.',
+});
