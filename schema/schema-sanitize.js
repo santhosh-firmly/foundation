@@ -3,25 +3,37 @@ import xss from 'xss';
 const XSS_CONFIG = {
     whiteList: {}, // empty, means filter out all tags
     stripIgnoreTag: true, // filter out all HTML not in the whitelist
-    stripIgnoreTagBody: ['script'], // the script tag is a special case, we need to filter out its content
+    stripIgnoreTagBody: ['script', 'style'], // the script tag is a special case, we need to filter out its content
 };
 
-export async function sanitizeRequestBody(req) {
+// Maximum depth to prevent stack overflow attacks
+const MAX_DEPTH = 20;
+
+function sanitizeString(str) {
+    if (str.startsWith('javascript:')) {
+        return '';
+    }
+
+    return xss(str, XSS_CONFIG);
+}
+
+export function sanitizeRequestBody(req) {
     // Recursive function to sanitize the request body
     function sanitizeObject(obj, depth = 0) {
         if (obj === null || obj === undefined) {
             return obj;
         }
 
+        // Prevent stack overflow by limiting recursion depth
+        if (depth > MAX_DEPTH) {
+            throw new Error(`Maximum depth limit (${MAX_DEPTH}) exceeded during sanitization`);
+        }
+
         const objType = typeof obj;
 
         // If it's a string, sanitize it directly
         if (objType === 'string') {
-            // Only sanitize if the string contains suspicious characters
-            if (obj.includes('<') || obj.includes('>') || obj.includes('&')) {
-                return xss(obj, XSS_CONFIG);
-            }
-            return obj;
+            return sanitizeString(obj);
         }
 
         // For primitive types, return without processing

@@ -177,6 +177,7 @@ describe('Schema Sanitization', () => {
             const req = {
                 body: {
                     vector1: '<svg onload=alert(1)>',
+                    vector2: 'javascript:alert("xss")',
                     vector3: '<div onclick="alert(1)">Click me</div>',
                     vector4: '<style>body{background:url("javascript:alert(1)")}</style>',
                     vector5: '<meta http-equiv="refresh" content="0;url=javascript:alert(1)">',
@@ -186,7 +187,7 @@ describe('Schema Sanitization', () => {
             const result = await sanitizeRequestBody(req);
 
             expect(result.body.vector1).toBe('');
-            expect(result.body.vector2).toBe('javascript:alert("xss")'); // Not HTML, so preserved
+            expect(result.body.vector2).toBe('');
             expect(result.body.vector3).toBe('Click me');
             expect(result.body.vector4).toBe('');
             expect(result.body.vector5).toBe('');

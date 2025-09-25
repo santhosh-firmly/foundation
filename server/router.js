@@ -48,7 +48,7 @@ async function validateInput(context, schema) {
     await validateRequestParams(schema, req);
     await validateRequestQuery(schema, req);
     await validateRequestBody(schema, req, context);
-    await sanitizeRequestBody(req);
+    sanitizeRequestBody(req);
 }
 
 function validateOutput(context, schema, value) {
