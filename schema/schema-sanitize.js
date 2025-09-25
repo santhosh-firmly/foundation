@@ -17,76 +17,99 @@ function sanitizeString(str) {
     return xss(str, XSS_CONFIG);
 }
 
-export function sanitizeRequestBody(req) {
-    // Recursive function to sanitize the request body
-    function sanitizeObject(obj, depth = 0) {
-        if (obj === null || obj === undefined) {
-            return obj;
+function validateDepth(depth) {
+    if (depth > MAX_DEPTH) {
+        throw new Error(`Maximum depth limit (${MAX_DEPTH}) exceeded during sanitization`);
+    }
+}
+
+function isNullOrUndefined(obj) {
+    return obj === null || obj === undefined;
+}
+
+function isPrimitiveType(obj) {
+    const objType = typeof obj;
+    return objType !== 'object';
+}
+
+function sanitizeArray(array, depth) {
+    let hasChanges = false;
+    const sanitizedArray = [];
+
+    for (let i = 0; i < array.length; i++) {
+        const original = array[i];
+        const sanitized = sanitizeValue(original, depth + 1);
+        sanitizedArray[i] = sanitized;
+
+        if (sanitized !== original) {
+            hasChanges = true;
         }
-
-        // Prevent stack overflow by limiting recursion depth
-        if (depth > MAX_DEPTH) {
-            throw new Error(`Maximum depth limit (${MAX_DEPTH}) exceeded during sanitization`);
-        }
-
-        const objType = typeof obj;
-
-        // If it's a string, sanitize it directly
-        if (objType === 'string') {
-            return sanitizeString(obj);
-        }
-
-        // For primitive types, return without processing
-        if (objType !== 'object') {
-            return obj;
-        }
-
-        // If it's an array
-        if (Array.isArray(obj)) {
-            let hasChanges = false;
-            const sanitizedArray = [];
-
-            for (let i = 0; i < obj.length; i++) {
-                const original = obj[i];
-                const sanitized = sanitizeObject(original, depth + 1);
-                sanitizedArray[i] = sanitized;
-
-                if (sanitized !== original) {
-                    hasChanges = true;
-                }
-            }
-
-            // Only return new array if there were changes
-            return hasChanges ? sanitizedArray : obj;
-        }
-
-        // For objects
-        let hasChanges = false;
-        const sanitizedObj = {};
-
-        for (const key in obj) {
-            if (Object.hasOwn(obj, key)) {
-                const original = obj[key];
-                const sanitized = sanitizeObject(original, depth + 1);
-                sanitizedObj[key] = sanitized;
-
-                if (sanitized !== original) {
-                    hasChanges = true;
-                }
-            }
-        }
-
-        // Only return new object if there were changes
-        return hasChanges ? sanitizedObj : obj;
     }
 
-    if (req.body && typeof req.body === 'object') {
-        const originalBody = req.body;
-        const sanitizedBody = sanitizeObject(req.body);
+    return hasChanges ? sanitizedArray : array;
+}
 
-        if (sanitizedBody !== originalBody) {
-            req.body = sanitizedBody;
+function sanitizeObject(obj, depth) {
+    let hasChanges = false;
+    const sanitizedObj = {};
+
+    for (const key in obj) {
+        if (Object.hasOwn(obj, key)) {
+            const original = obj[key];
+            const sanitized = sanitizeValue(original, depth + 1);
+            sanitizedObj[key] = sanitized;
+
+            if (sanitized !== original) {
+                hasChanges = true;
+            }
         }
+    }
+
+    return hasChanges ? sanitizedObj : obj;
+}
+
+function sanitizeValue(obj, depth = 0) {
+    if (isNullOrUndefined(obj)) {
+        return obj;
+    }
+
+    validateDepth(depth);
+
+    const objType = typeof obj;
+
+    // Handle strings
+    if (objType === 'string') {
+        return sanitizeString(obj);
+    }
+
+    // Handle primitives (non-objects that are not strings)
+    if (isPrimitiveType(obj)) {
+        return obj;
+    }
+
+    // Handle arrays
+    if (Array.isArray(obj)) {
+        return sanitizeArray(obj, depth);
+    }
+
+    // Handle objects
+    return sanitizeObject(obj, depth);
+}
+
+function shouldSanitizeRequestBody(req) {
+    return req.body && typeof req.body === 'object';
+}
+
+export function sanitizeRequestBody(req) {
+    if (!shouldSanitizeRequestBody(req)) {
+        return req;
+    }
+
+    const originalBody = req.body;
+    const sanitizedBody = sanitizeValue(req.body);
+
+    if (sanitizedBody !== originalBody) {
+        req.body = sanitizedBody;
     }
 
     return req;

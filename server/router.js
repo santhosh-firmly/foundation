@@ -34,8 +34,12 @@ async function validateRequestQuery(schema, req) {
 async function validateRequestBody(schema, req, context) {
     if (schema.body) {
         const body = await req.getBody();
+
+        req.body = body || {};
+        sanitizeRequestBody(req);
+
         const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
-        req.body = validateSchema(bodySchema, body || {}, 'InvalidInputBody');
+        req.body = validateSchema(bodySchema, req.body, 'InvalidInputBody');
     }
 }
 
@@ -48,7 +52,6 @@ async function validateInput(context, schema) {
     await validateRequestParams(schema, req);
     await validateRequestQuery(schema, req);
     await validateRequestBody(schema, req, context);
-    sanitizeRequestBody(req);
 }
 
 function validateOutput(context, schema, value) {
