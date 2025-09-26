@@ -31,7 +31,8 @@
         "html-entities": "^2.4.0",
         "itty-router": "^5.0.4",
         "jose": "^6.0.11",
-        "superstruct": "^1.0.3"
+        "superstruct": "^1.0.3",
+        "xss": "^1.0.15"
     },
     "devDependencies": {
         "@babel/eslint-parser": "^7.27.5",

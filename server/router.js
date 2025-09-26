@@ -8,6 +8,7 @@ import { BROWSER_WINDOW_COOKIE_NAME, getCookieValue } from '../clients/cookie-ma
 import { ErrorRouteNotFound, ErrorUnexpected, ErrorNotExpectedForRoute } from '../errors.js';
 import { getInstanceId } from '../platforms/cloudflare/common.js';
 import { createContext, formatResponse } from '../platforms/cloudflare/router.js';
+import { sanitizeRequestBody } from '../schema/schema-sanitize.js';
 import { validateSchema } from '../schema/schema-validate.js';
 import { isEmpty } from '../utils/dash.js';
 import { getLogger, wrapConsole } from '../utils/log.js';
@@ -33,8 +34,12 @@ async function validateRequestQuery(schema, req) {
 async function validateRequestBody(schema, req, context) {
     if (schema.body) {
         const body = await req.getBody();
+
+        req.body = body || {};
+        sanitizeRequestBody(req);
+
         const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
-        req.body = validateSchema(bodySchema, body || {}, 'InvalidInputBody');
+        req.body = validateSchema(bodySchema, req.body, 'InvalidInputBody');
     }
 }
 
