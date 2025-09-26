@@ -287,14 +287,12 @@ describe('Schema Sanitization', () => {
 
         it('Should handle objects with prototype pollution attempts', async () => {
             const req = {
-                body: {
-                    normal_key: '<script>alert("xss")</script>value',
-                },
+                body: JSON.parse('{"__proto__": {"polluted": "yes"}}'),
             };
-
+            const originalPolluted = {}.polluted;
             const result = await sanitizeRequestBody(req);
-
-            expect(result.body.normal_key).toBe('value');
+            expect({}.polluted).toBe(originalPolluted);
+            expect(result.body.polluted).toBeUndefined();
         });
     });
 });

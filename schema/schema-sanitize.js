@@ -51,7 +51,7 @@ function sanitizeArray(array, depth) {
 
 function sanitizeObject(obj, depth) {
     let hasChanges = false;
-    const sanitizedObj = {};
+    const sanitizedObj = Object.create(null); // Create an object with no prototype
 
     for (const key in obj) {
         if (Object.hasOwn(obj, key)) {
