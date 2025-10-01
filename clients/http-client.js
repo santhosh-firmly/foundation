@@ -1,5 +1,6 @@
 import { userAgent } from '../constants.js';
 import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
+import { isEmpty } from '../utils/dash.js';
 import { sendFetchToDebugger } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
 
@@ -288,10 +289,11 @@ async function followRedirectWrapper(context, followRedirect, maxRedirectCount, 
 async function processResponse(response) {
     let responseBody;
     let isJson = response.headers.get('Content-Type')?.startsWith?.('application/json');
+    const text = await response.text();
     if (isJson) {
-        responseBody = response.headers.get('content-length') !== 0 ? await response.json() : {};
+        responseBody = !isEmpty(text) && response.headers.get('content-length') !== 0 ? JSON.parse(text) : {};
     } else {
-        responseBody = await response.text();
+        responseBody = text;
     }
 
     if (!response.status || response.status >= 400) {

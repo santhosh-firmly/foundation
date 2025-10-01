@@ -41,9 +41,11 @@ class FetchMock {
                 return interceptedObject;
             },
             reply: (statusCode, body, headers) => {
+                const bodyString = typeof body === 'object' ? JSON.stringify(body) : body;
                 const intercepted = this.mockAgent.intercept({ ...options, headers: this.additionalOpts?.reqheaders }).reply(statusCode, body, {
                     headers: {
                         ...(typeof body === 'object' ? { 'content-type': 'application/json' } : {}),
+                        ...(bodyString ? { 'content-length': bodyString.length.toString() } : {}),
                         ...headers,
                     },
                 });

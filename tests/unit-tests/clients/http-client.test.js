@@ -80,6 +80,9 @@ describe('http-client', () => {
         it('should call egress service via binding if proxyV2 flag is set and a service binding is available', async () => {
             const bindingMock = vi.fn().mockResolvedValue({
                 status: 200,
+                text: async () => {
+                    return JSON.stringify({ hello: 'world' });
+                },
                 json: async () => {
                     return { hello: 'world' };
                 },
