@@ -58,7 +58,12 @@ function validateOutput(context, schema, value) {
     if (schema) {
         const { res } = context;
         if (value && schema.body) {
-            res.body = validateSchema(schema.body, value, 'InvalidReturnValue', !!context.env?.VALIDATE_OUTPUT_SCHEMA);
+            let bodySchema = schema.body;
+            if (typeof schema.body === 'function') {
+                bodySchema = bodySchema(context);
+            }
+
+            res.body = validateSchema(bodySchema, value, 'InvalidReturnValue', !!context.env?.VALIDATE_OUTPUT_SCHEMA);
         }
     }
 }
