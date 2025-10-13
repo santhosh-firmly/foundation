@@ -32,7 +32,7 @@ export function validateSchema(schema, value, errorType, throwError = true, logE
             }
 
             logger.error('validateSchema', {
-                message: 'ALERT. API response schema error',
+                message: 'ALERT. API schema error',
                 error: errorType,
                 description: errors,
                 details: e,

@@ -54,11 +54,11 @@ async function validateInput(context, schema) {
     await validateRequestBody(schema, req, context);
 }
 
-function validateOutput(context, schema, value) {
+async function validateOutput(context, schema, value) {
     if (schema) {
         const { res } = context;
         if (value && schema.body) {
-            const bodySchema = typeof schema.body === 'function' ? schema.body(context) : schema.body;
+            const bodySchema = typeof schema.body === 'function' ? await schema.body(context) : schema.body;
             res.body = validateSchema(bodySchema, value, 'InvalidReturnValue', !!context.env?.VALIDATE_OUTPUT_SCHEMA);
         }
     }
@@ -143,7 +143,7 @@ const executeRequest = async (context, route, handler) => {
     return await cacheWrapper(context, async () => {
         const returnValue = await handler(context);
         replySuccess(context, returnValue);
-        validateOutput(context, route.schema?.output, returnValue);
+        await validateOutput(context, route.schema?.output, returnValue);
         return formatResponse(context);
     });
 };

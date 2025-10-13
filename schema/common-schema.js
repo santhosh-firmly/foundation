@@ -512,6 +512,11 @@ export const ShoppingCart = object({
             ),
             place_order_vault: optional(boolean()),
             clear_promo_code_not_allowed: optional(boolean()),
+            optional_fields: optional(
+                object({
+                    shipping_phone: optional(boolean()),
+                }),
+            ),
         }),
     ),
     line_items: array(LineItem),
