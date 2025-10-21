@@ -1,7 +1,27 @@
+import { isEmpty } from '../utils/dash.js';
 import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartStatus, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, size, string, trimmed, union } from './definitions.js';
+import {
+    array,
+    assign,
+    boolean,
+    defaulted,
+    enums,
+    integer,
+    max,
+    min,
+    nonempty,
+    number,
+    object,
+    optional,
+    refine,
+    size,
+    string,
+    StructError,
+    trimmed,
+    union,
+} from './definitions.js';
 
 // Basic schemas without dependencies
 export const optionalPhone = object({
@@ -615,6 +635,32 @@ export const AddonsContainerSchema = object({
     selections: array(AddonSelectionSchema),
 });
 
+export const AddonsContainerSchemaValidated = refine(AddonsContainerSchema, 'OffersAndSelectionsMatch', (value) => {
+    if (isEmpty(value)) return true;
+    const { offers, selections } = value;
+    if (!offers?.length || !selections?.length) return true;
+
+    const errors = [];
+    const fieldsPairs = [
+        ['eligible_line_item_ids', 'selected_line_item_ids'],
+        ['eligible_child_ids', 'selected_child_ids'],
+        ['line_item_pricing', 'line_item_pricing'],
+    ];
+    for (const offer of offers) {
+        const selection = selections.find((s) => s.addon_id === offer.addon_id);
+        if (!selection) continue;
+        for (const [offerField, selectionField] of fieldsPairs) {
+            if (!isEmpty(offer[offerField]) && isEmpty(selection[selectionField])) {
+                errors.push(`Selection "${selection.id}" is missing "${selectionField}" that offer has as "${offerField}".`);
+            }
+        }
+    }
+    if (errors.length > 0) {
+        throw new StructError(errors.join('\n'));
+    }
+    return true;
+});
+
 // V2 Shopping Cart with multi-shipment support
 export const ShoppingCartV2 = assign(
     ShoppingCart, // Inherit the basic fields from V1 ShoppingCart
@@ -622,7 +668,7 @@ export const ShoppingCartV2 = assign(
         shipping_method_options: optional(ShippingMethodCollectionV2),
         shipping_method: optional(ShippingMethodV2),
         shipments: optional(array(ShipmentSchema)),
-        addons: optional(AddonsContainerSchema),
+        addons: optional(AddonsContainerSchemaValidated),
         addon_total: optional(Amount),
         tax_total: optional(Amount),
         notices: optional(array(CartNotice)),
