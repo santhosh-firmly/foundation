@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { tryConsume, createArrayStream } from '../../../utils/stream.js';
+import { extractHtml, tryConsume, createArrayStream } from '../../../utils/stream.js';
 
 async function verifyIfClosed(readableStream) {
     let closed = false;
@@ -15,6 +15,63 @@ async function verifyIfClosed(readableStream) {
 }
 
 describe('Stream module', () => {
+    describe('extractHtml', () => {
+        it('should process HTML with HTMLRewriter and consume the stream', async () => {
+            const mockResponse = new Response('<html><body>Test</body></html>', {
+                headers: { 'Content-Type': 'text/html' },
+            });
+
+            const mockFunc = vi.fn(async (rewriter) => {
+                rewriter.on('body', {
+                    element() {},
+                });
+            });
+
+            const functionArray = [{ func: mockFunc, args: { selector: 'body' } }];
+
+            await extractHtml(mockResponse, functionArray);
+
+            expect(mockFunc).toHaveBeenCalledTimes(1);
+            expect(mockFunc).toHaveBeenCalledWith(expect.any(Object), { selector: 'body' });
+        });
+
+        it('should handle multiple functions in the array', async () => {
+            const mockResponse = new Response('<html><body><div>Test</div></body></html>', {
+                headers: { 'Content-Type': 'text/html' },
+            });
+
+            const mockFunc1 = vi.fn(async (rewriter) => {
+                rewriter.on('body', {
+                    element() {},
+                });
+            });
+
+            const mockFunc2 = vi.fn(async (rewriter) => {
+                rewriter.on('div', {
+                    element() {},
+                });
+            });
+
+            const functionArray = [
+                { func: mockFunc1, args: {} },
+                { func: mockFunc2, args: {} },
+            ];
+
+            await extractHtml(mockResponse, functionArray);
+
+            expect(mockFunc1).toHaveBeenCalledTimes(1);
+            expect(mockFunc2).toHaveBeenCalledTimes(1);
+        });
+
+        it('should handle empty function array', async () => {
+            const mockResponse = new Response('<html><body>Test</body></html>', {
+                headers: { 'Content-Type': 'text/html' },
+            });
+
+            await expect(extractHtml(mockResponse, [])).resolves.not.toThrow();
+        });
+    });
+
     describe('tryConsume', () => {
         it('should drain the stream information', async () => {
             const readableStream = new ReadableStream({
