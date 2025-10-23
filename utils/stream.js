@@ -2,6 +2,30 @@ import { getLogger } from './log.js';
 
 const logger = getLogger('stream');
 
+/**
+ * the second argument must be used like this
+ * const functionArray = [];
+    functionArray.push({
+        func: extractContentFromHtml,
+        args: {
+            context,
+            cb: (contentFromHtml) => {
+                yourVariableThatYouWantToSetWithTheContentFromHtml = contentFromHtml; // can be anything, string, number, object, array, etc.
+            },
+        },
+    });
+ * use mono-commerce/packages/adapter-mathishome/lib/cart.js as reference
+ * @param {*} response 
+ * @param {*} functionArray 
+ */
+export async function extractHtml(response, functionArray) {
+    const rewriter = new HTMLRewriter();
+    for (const obj of functionArray) {
+        await obj.func(rewriter, obj.args);
+    }
+    await tryConsume(rewriter.transform(response).body);
+}
+
 export async function tryConsume(stream) {
     const reader = (stream.body || stream).getReader();
     try {
