@@ -71,7 +71,7 @@ async function getSharedEnvVars(env) {
     // The priority is always the env vars from the current service.
     if (env.ENV_LOADER) {
         return {
-            ...(await env.ENV_LOADER.getEnvVars()),
+            ...((await env.ENV_LOADER.getEnvVars()) || {}),
             ...env,
         };
     }

@@ -162,4 +162,33 @@ describe('createContext', () => {
 
         expect(context.env.shared).toEqual('env');
     });
+
+    it('Should prioritize service env vars over shared env vars', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({ shared: 'env', priority: 'shared' }),
+        };
+        const env = {
+            ENV_LOADER: envLoader,
+            priority: 'service',
+        };
+        const context = await createContext(null, env, {});
+
+        expect(context.env.shared).toEqual('env');
+        expect(context.env.priority).toEqual('service');
+    });
+
+    it('Should handle null/undefined response from ENV_LOADER gracefully', async () => {
+        const envLoaderNull = {
+            getEnvVars: async () => null,
+        };
+        const envLoaderUndefined = {
+            getEnvVars: async () => undefined,
+        };
+
+        const contextNull = await createContext(null, { ENV_LOADER: envLoaderNull, test: 'value' }, {});
+        expect(contextNull.env.test).toEqual('value');
+
+        const contextUndefined = await createContext(null, { ENV_LOADER: envLoaderUndefined, test: 'value' }, {});
+        expect(contextUndefined.env.test).toEqual('value');
+    });
 });
