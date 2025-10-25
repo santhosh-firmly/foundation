@@ -128,7 +128,7 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
 
     if (context.tracer) {
         context.tracer.setName(route.name);
-        context.tracer?.addData?.({
+        context.tracer.addData?.({
             route: route.path,
             instance: getInstanceId(),
             method: context.req?.method,
