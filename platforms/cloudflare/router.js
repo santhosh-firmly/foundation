@@ -67,11 +67,11 @@ function createRequestHeadersProxy(request) {
 }
 
 async function getSharedEnvVars(env) {
-    // If an ENV_LOADER is defined, use it to get the shared env vars.
+    // If an envLoader is defined, use it to get the shared env vars.
     // The priority is always the env vars from the current service.
-    if (env.ENV_LOADER) {
+    if (env.envLoader) {
         return {
-            ...((await env.ENV_LOADER.getEnvVars()) || {}),
+            ...((await env.envLoader.getEnvVars()) || {}),
             ...env,
         };
     }

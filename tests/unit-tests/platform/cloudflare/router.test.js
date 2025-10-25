@@ -154,11 +154,11 @@ describe('createContext', () => {
         await expect(createContext(null, {}, {})).resolves.not.toBeNull();
     });
 
-    it('Should load the shared env vars from the ENV_LOADER', async () => {
+    it('Should load the shared env vars from the envLoader', async () => {
         const envLoader = {
             getEnvVars: async () => ({ shared: 'env' }),
         };
-        const context = await createContext(null, { ENV_LOADER: envLoader }, {});
+        const context = await createContext(null, { envLoader: envLoader }, {});
 
         expect(context.env.shared).toEqual('env');
     });
@@ -168,7 +168,7 @@ describe('createContext', () => {
             getEnvVars: async () => ({ shared: 'env', priority: 'shared' }),
         };
         const env = {
-            ENV_LOADER: envLoader,
+            envLoader: envLoader,
             priority: 'service',
         };
         const context = await createContext(null, env, {});
@@ -177,7 +177,7 @@ describe('createContext', () => {
         expect(context.env.priority).toEqual('service');
     });
 
-    it('Should handle null/undefined response from ENV_LOADER gracefully', async () => {
+    it('Should handle null/undefined response from envLoader gracefully', async () => {
         const envLoaderNull = {
             getEnvVars: async () => null,
         };
@@ -185,10 +185,10 @@ describe('createContext', () => {
             getEnvVars: async () => undefined,
         };
 
-        const contextNull = await createContext(null, { ENV_LOADER: envLoaderNull, test: 'value' }, {});
+        const contextNull = await createContext(null, { envLoader: envLoaderNull, test: 'value' }, {});
         expect(contextNull.env.test).toEqual('value');
 
-        const contextUndefined = await createContext(null, { ENV_LOADER: envLoaderUndefined, test: 'value' }, {});
+        const contextUndefined = await createContext(null, { envLoader: envLoaderUndefined, test: 'value' }, {});
         expect(contextUndefined.env.test).toEqual('value');
     });
 });
