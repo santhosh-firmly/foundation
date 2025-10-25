@@ -153,4 +153,13 @@ describe('createContext', () => {
     it('Should succeed with no request object', async () => {
         await expect(createContext(null, {}, {})).resolves.not.toBeNull();
     });
+
+    it('Should load the shared env vars from the ENV_LOADER', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({ shared: 'env' }),
+        };
+        const context = await createContext(null, { ENV_LOADER: envLoader }, {});
+
+        expect(context.env.shared).toEqual('env');
+    });
 });

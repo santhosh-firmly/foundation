@@ -66,6 +66,18 @@ function createRequestHeadersProxy(request) {
     return null;
 }
 
+async function getSharedEnvVars(env) {
+    // If an ENV_LOADER is defined, use it to get the shared env vars.
+    // The priority is always the env vars from the current service.
+    if (env.ENV_LOADER) {
+        return {
+            ...(await env.ENV_LOADER.getEnvVars()),
+            ...env,
+        };
+    }
+    return env;
+}
+
 export async function createContext(request, env, ctx, appVersion) {
     const globalFetch = (...args) => fetch(...args);
     const rawHeaders = new Headers();
@@ -113,7 +125,7 @@ export async function createContext(request, env, ctx, appVersion) {
                 },
             }),
         },
-        env,
+        env: await getSharedEnvVars(env),
         ctx,
         appVersion,
         storage: ctx?.storage,
