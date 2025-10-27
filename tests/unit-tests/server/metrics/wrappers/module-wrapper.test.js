@@ -340,9 +340,9 @@ describe('Env Wrapper', () => {
     });
 
     it('Should detect an R2 env var', async () => {
-        class R2Namespace {}
+        class R2Bucket {}
 
-        const R2_NAMESPACE = new R2Namespace();
+        const R2_NAMESPACE = new R2Bucket();
 
         const tracer = {};
         const r2WrapperMock = await import('../../../../../server/metrics/honeycomb/wrappers/r2-wrapper.js');
