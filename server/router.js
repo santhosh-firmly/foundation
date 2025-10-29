@@ -126,6 +126,17 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
     context.appVersion = appVersion;
     context.postAlertToTeams = postAlertToTeams;
 
+    // Set noTrace flag from route configuration
+    // If noTrace is true, nullify the tracer to prevent any telemetry from being sent
+    if (route.noTrace) {
+        context.noTrace = true;
+        context.tracer = null;
+        // Also nullify the request tracer to prevent events from being sent
+        if (context.request) {
+            context.request.tracer = null;
+        }
+    }
+
     if (context.tracer) {
         context.tracer.setName(route.name);
         context.tracer.addData?.({

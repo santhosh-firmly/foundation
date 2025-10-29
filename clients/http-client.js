@@ -167,32 +167,25 @@ async function handleProxyThroughRequest(context, url, headers, action) {
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
     addSecretHeaders(context, url, headers);
 
-    // Set noTrace flag on context to prevent console logs from being sent to tracer
-    const previousNoTrace = context.noTrace;
-    if (opts.noTrace) {
-        context.noTrace = true;
-    }
+    // Check if noTrace is enabled from route configuration
+    // If the route has noTrace=true, all HTTP requests inherit it automatically
+    const shouldNoTrace = context.noTrace;
 
-    try {
-        return await useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
-            const response = await (opts.noTrace ? fetch : fetcher)(urlToBeFetched, {
-                ...opts,
-                method,
-                body,
-                headers,
-                redirect: 'manual',
-                retryCount,
-            });
-
-            // Capture response data for debugging
-            sendFetchToDebugger(context, method, url, headers, body, response);
-
-            return response;
+    return await useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
+        const response = await (shouldNoTrace ? fetch : fetcher)(urlToBeFetched, {
+            ...opts,
+            method,
+            body,
+            headers,
+            redirect: 'manual',
+            retryCount,
         });
-    } finally {
-        // Restore previous noTrace state
-        context.noTrace = previousNoTrace;
-    }
+
+        // Capture response data for debugging
+        sendFetchToDebugger(context, method, url, headers, body, response);
+
+        return response;
+    });
 }
 
 async function createBodyAndHeaders(context, url, opts) {
@@ -343,7 +336,6 @@ async function processResponse(response) {
 //     proxyThrough,
 //     noCookieJar = false,
 //     noUserAgent = false,
-//     noTrace = false,           // Skip Honeycomb tracing for this request
 //     followRedirect = true,
 //     processResponse = true,
 //     updateCookieJar = true,

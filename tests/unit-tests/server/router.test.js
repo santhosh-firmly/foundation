@@ -1077,6 +1077,49 @@ describe('Router', () => {
         expect(uniqueLogsRequest2).toHaveLength(1);
     });
 
+    it('Should not send console logs to Honeycomb when noTrace is enabled', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            console.log('This log should not be sent to tracer');
+            console.info('This info should not be sent to tracer');
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                noTrace: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+        });
+
+        await router.handler.fetch(request, env, ctx);
+
+        expect(honeycombTraces).toHaveLength(1);
+        const traceLogs = JSON.parse(honeycombTraces[0])[0].data.logs || [];
+
+        // Verify that console.log and console.info were NOT sent to the tracer
+        const consoleLogs = traceLogs.filter((log) => log[0] === 'This log should not be sent to tracer');
+        const consoleInfos = traceLogs.filter((log) => log[0] === 'This info should not be sent to tracer');
+        expect(consoleLogs).toHaveLength(0);
+        expect(consoleInfos).toHaveLength(0);
+    });
+
     it('Should report API errors to the tracer', async () => {
         const mockedContext = {
             tracer: {
