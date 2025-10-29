@@ -13,6 +13,7 @@ const encoder = new TextEncoder();
 
 export class Tracer extends Span {
     sampleRate;
+    disabled = false;
 
     constructor(init, config) {
         super(init, config);
@@ -21,6 +22,10 @@ export class Tracer extends Span {
         postAnalyticsEvent('trace-span-start', {
             ...this.eventMeta,
         });
+    }
+
+    disable() {
+        this.disabled = true;
     }
 
     getTimestamp() {
@@ -46,6 +51,11 @@ export class Tracer extends Span {
     }
 
     async sendEvents(excludeSpans, env) {
+        // Skip sending events if tracer is disabled (noTrace flag)
+        if (this.disabled) {
+            return;
+        }
+
         const sampleRate = this.getSampleRate(this.data);
         if (sampleRate >= 1 && Math.random() < 1 / sampleRate) {
             const events = this.toHoneycombEvents().filter((event) => (excludeSpans ? !excludeSpans.includes(event.name) : true));
