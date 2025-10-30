@@ -114,7 +114,11 @@ export function wrapConsole() {
     globalThis.originalConsole = globalThis.originalConsole || globalThis.console;
 
     globalThis.console = interceptAllFunctions(globalThis.originalConsole, (targetObject, originalFunction, thisArg, propName, args) => {
-        contextStore.getStore()?.tracer?.log?.(...args);
+        const context = contextStore.getStore();
+        // Skip sending logs to tracer if noTrace flag is set
+        if (!context?.noTrace) {
+            context?.tracer?.log?.(...args);
+        }
         return globalThis.originalConsole[propName](...args);
     });
 }

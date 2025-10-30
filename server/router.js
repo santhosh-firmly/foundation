@@ -126,6 +126,24 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
     context.appVersion = appVersion;
     context.postAlertToTeams = postAlertToTeams;
 
+    // Set noTrace flag from route configuration
+    // If noTrace is true, disable all tracing mechanisms
+    if (route.noTrace) {
+        context.noTrace = true;
+
+        // Replace context.fetch with native fetch to prevent child span creation
+        context.fetch = (...args) => fetch(...args);
+
+        // Disable the tracer to prevent it from sending events to Honeycomb
+        // The tracer still exists in the module-wrapper closure, so we need to disable it
+        if (context.request?.tracer) {
+            context.request.tracer.disable();
+        }
+
+        // Nullify context.tracer to prevent tracer method calls in router code
+        context.tracer = null;
+    }
+
     if (context.tracer) {
         context.tracer.setName(route.name);
         context.tracer.addData?.({
