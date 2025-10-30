@@ -880,35 +880,6 @@ describe('http-client', () => {
         });
     });
 
-    describe('Tracing behavior', () => {
-        it('should use tracer fetch by default', async () => {
-            const context = createContextMockWithFetch();
-            const tracerFetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify(successJsonResponse), { headers: { 'content-type': 'application/json' } }));
-            context.fetch = tracerFetchSpy;
-
-            const result = await get(context, 'https://awesome.site/');
-
-            expect(tracerFetchSpy).toHaveBeenCalled();
-            expect(result.json).toEqual(successJsonResponse);
-        });
-
-        it('should bypass tracer when noTrace is true in context (from route configuration)', async () => {
-            const context = createContextMockWithFetch();
-            context.noTrace = true; // Set noTrace on context (from route configuration)
-            const tracerFetchSpy = vi.fn().mockResolvedValue(new Response(JSON.stringify(successJsonResponse), { headers: { 'content-type': 'application/json' } }));
-            context.fetch = tracerFetchSpy;
-
-            // Mock global fetch
-            createFetchMock().get('/').reply(200, successJsonResponse);
-
-            // HTTP client should automatically bypass tracer because context.noTrace is true
-            const result = await get(context, 'https://awesome.site/');
-
-            expect(tracerFetchSpy).not.toHaveBeenCalled();
-            expect(result.json).toEqual(successJsonResponse);
-        });
-    });
-
     describe('Secret headers', () => {
         it('should add secret headers to the request', async () => {
             // Prepare

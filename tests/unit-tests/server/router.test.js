@@ -1110,14 +1110,8 @@ describe('Router', () => {
 
         await router.handler.fetch(request, env, ctx);
 
-        expect(honeycombTraces).toHaveLength(1);
-        const traceLogs = JSON.parse(honeycombTraces[0])[0].data.logs || [];
-
-        // Verify that console.log and console.info were NOT sent to the tracer
-        const consoleLogs = traceLogs.filter((log) => log[0] === 'This log should not be sent to tracer');
-        const consoleInfos = traceLogs.filter((log) => log[0] === 'This info should not be sent to tracer');
-        expect(consoleLogs).toHaveLength(0);
-        expect(consoleInfos).toHaveLength(0);
+        // Verify that NO trace was sent to Honeycomb when noTrace is enabled
+        expect(honeycombTraces).toHaveLength(0);
     });
 
     it('Should report API errors to the tracer', async () => {

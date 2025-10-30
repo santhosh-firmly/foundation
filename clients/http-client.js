@@ -167,12 +167,8 @@ async function handleProxyThroughRequest(context, url, headers, action) {
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
     addSecretHeaders(context, url, headers);
 
-    // Check if noTrace is enabled from route configuration
-    // If the route has noTrace=true, all HTTP requests inherit it automatically
-    const shouldNoTrace = context.noTrace;
-
-    return await useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
-        const response = await (shouldNoTrace ? fetch : fetcher)(urlToBeFetched, {
+    return useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
+        const response = await fetcher(urlToBeFetched, {
             ...opts,
             method,
             body,
