@@ -173,6 +173,7 @@ const handleRequestProcessing = async (context, route, handler) => {
     context.tracer?.addData?.({
         device_id: context.authInfo?.deviceid,
         partner: context.authInfo?.sub,
+        ...context.traceProperties,
     });
     await validateInput(context, route.schema?.input);
 

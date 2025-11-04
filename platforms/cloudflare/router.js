@@ -2,6 +2,7 @@ import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
 import { sendTraceParentToDebugger } from '../../utils/debug-utils.js';
+import { extractTraceProperties } from '../../utils/trace-properties.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
@@ -90,11 +91,15 @@ export async function createContext(request, env, ctx, appVersion) {
         }, {});
     }
 
+    // Extract trace properties from x-firmly-trace-properties header
+    const traceProperties = extractTraceProperties(request);
+
     const context = {
         request,
         tracer: request?.tracer,
         fetch: request?.tracer?.fetch ? request.tracer.fetch.bind(request.tracer) : globalFetch,
         caches: request?.tracer?.caches ? request.tracer.caches : globalThis.caches,
+        traceProperties,
         req:
             request ?
                 {
