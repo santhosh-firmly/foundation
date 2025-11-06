@@ -191,4 +191,22 @@ describe('createContext', () => {
         const contextUndefined = await createContext(null, { envLoader: envLoaderUndefined, test: 'value' }, {});
         expect(contextUndefined.env.test).toEqual('value');
     });
+
+    it('Should extract trace properties from x-firmly-trace-properties header', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-trace-properties', btoa(JSON.stringify({ ec_token: 'EC123456' })));
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, {}, {});
+
+        expect(context.traceProperties).toEqual({ ec_token: 'EC123456' });
+    });
+
+    it('Should return empty trace properties when header is missing', async () => {
+        const request = new Request('https://firmly.ai/');
+
+        const context = await createContext(request, {}, {});
+
+        expect(context.traceProperties).toEqual({});
+    });
 });
