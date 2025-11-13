@@ -74,10 +74,10 @@ function createProxy(proxyTarget, TracerClass, config) {
 
             try {
                 const result = await Reflect.apply(target, thisArg, [requestOrEvent, wrappedEnv, wrappedCtx]);
-                tracer.finish(result);
+                await tracer.finish(result);
                 return result;
             } catch (err) {
-                tracer.finish(undefined, err);
+                await tracer.finish(undefined, err);
                 throw err;
             } finally {
                 // NOTE: This waitUntil is not wrapped.

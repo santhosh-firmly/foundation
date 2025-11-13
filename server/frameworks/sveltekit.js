@@ -39,10 +39,10 @@ export async function handleMetrics({ event, resolve }, config = {}) {
 
     try {
         const response = await resolve(event);
-        tracer.finish(response);
+        await tracer.finish(response);
         return response;
     } catch (err) {
-        tracer.finish(undefined, err);
+        await tracer.finish(undefined, err);
         throw err;
     } finally {
         // NOTE: This waitUntil is not wrapped.
