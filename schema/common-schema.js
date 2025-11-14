@@ -595,6 +595,7 @@ export const AddonConstraintsSchema = object({
 
 export const AddonOfferSchema = object({
     addon_id: string(),
+    platform_addon_id: optional(string()),
     display: AddonDisplaySchema,
     scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
     coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
@@ -607,6 +608,7 @@ export const AddonOfferSchema = object({
         array(
             object({
                 addon_id: string(),
+                platform_addon_id: optional(string()),
                 display: AddonDisplaySchema,
                 scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
                 coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
