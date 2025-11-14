@@ -16,6 +16,30 @@ const redactHeaders = (from, toRedact = []) => {
     return to;
 };
 
+const isLowerEnvironment = (env) => ['dev', 'qa', 'local'].includes(env);
+
+const readBodyWithLimit = async (source, maxSize, errorPrefix) => {
+    try {
+        const clone = source.clone();
+        const bodyText = await clone.text();
+        const bodySize = bodyText.length;
+
+        let body;
+        if (bodyText.length <= maxSize) {
+            body = bodyText;
+        } else {
+            body = bodyText.substring(0, maxSize) + `...[truncated, original size: ${bodyText.length} bytes]`;
+        }
+
+        return { body, bodySize };
+    } catch (error) {
+        return {
+            body: `[Error reading ${errorPrefix} body: ${error.message}]`,
+            bodySize: 0,
+        };
+    }
+};
+
 export class Span {
     eventMeta;
 
@@ -62,23 +86,13 @@ export class Span {
         let requestBody = null;
         let requestBodySize = 0;
 
-        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+        const isLowerEnv = isLowerEnvironment(this.config.environment);
 
         if (request.body && isLowerEnv) {
-            try {
-                const requestClone = request.clone();
-                const bodyText = await requestClone.text();
-                requestBodySize = bodyText.length;
-
-                const maxBodySize = this.config.maxRequestBodySize || 30000; // 30KB default
-                if (bodyText.length <= maxBodySize) {
-                    requestBody = bodyText;
-                } else {
-                    requestBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${bodyText.length} bytes]`;
-                }
-            } catch (error) {
-                requestBody = `[Error reading request body: ${error.message}]`;
-            }
+            const maxBodySize = this.config.maxRequestBodySize || 30000; // 30KB default
+            const result = await readBodyWithLimit(request, maxBodySize, 'request');
+            requestBody = result.body;
+            requestBodySize = result.bodySize;
         }
 
         const json = {
@@ -130,23 +144,13 @@ export class Span {
         let responseBody = null;
         let responseBodySize = 0;
 
-        const isLowerEnv = this.config.environment === 'dev' || this.config.environment === 'qa';
+        const isLowerEnv = isLowerEnvironment(this.config.environment);
 
         if (response.body && isLowerEnv) {
-            try {
-                const responseClone = response.clone();
-                const bodyText = await responseClone.text();
-                responseBodySize = bodyText.length;
-
-                const maxBodySize = this.config.maxResponseBodySize || 50000; // 50KB default
-                if (bodyText.length <= maxBodySize) {
-                    responseBody = bodyText;
-                } else {
-                    responseBody = bodyText.substring(0, maxBodySize) + `...[truncated, original size: ${responseBodySize} bytes]`;
-                }
-            } catch (error) {
-                responseBody = `[Error reading response body: ${error.message}]`;
-            }
+            const maxBodySize = this.config.maxResponseBodySize || 50000; // 50KB default
+            const result = await readBodyWithLimit(response, maxBodySize, 'response');
+            responseBody = result.body;
+            responseBodySize = result.bodySize;
         }
 
         const json = {
