@@ -908,7 +908,7 @@ describe('Common Schema', () => {
             expect(error).toBeTruthy();
             expect(error).toBeInstanceOf(StructError);
             expect(error.failures()).toHaveLength(1);
-            expect(error.failures()[0].message).toEqual('Selection "undefined" is missing "selected_line_item_ids" that offer has as "eligible_line_item_ids".');
+            expect(error.failures()[0].message).toEqual('Selection "addon-1" is missing "selected_line_item_ids" that offer has as "eligible_line_item_ids".');
         });
 
         it('Should reject when offer has line_item_pricing but selection is missing it', () => {
