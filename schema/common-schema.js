@@ -2,26 +2,7 @@ import { isEmpty } from '../utils/dash.js';
 import { AddonCoverageMode, AddonScope, CartNoticeCode, CartNoticeSeverity, CartStatus, ConsentsType, ConsentsUiSlot, ShipmentFulfillmentType } from '../utils/enums.js';
 
 import { email, integerOrString, isoDate, phoneNumber, uri, uuid } from './common.js';
-import {
-    array,
-    assign,
-    boolean,
-    defaulted,
-    enums,
-    integer,
-    max,
-    min,
-    nonempty,
-    number,
-    object,
-    optional,
-    refine,
-    size,
-    string,
-    StructError,
-    trimmed,
-    union,
-} from './definitions.js';
+import { array, assign, boolean, defaulted, enums, integer, max, min, nonempty, number, object, optional, refine, size, string, trimmed, union } from './definitions.js';
 
 // Basic schemas without dependencies
 export const optionalPhone = object({
@@ -658,7 +639,7 @@ export const AddonsContainerSchemaValidated = refine(AddonsContainerSchema, 'Off
         }
     }
     if (errors.length > 0) {
-        throw new StructError(errors.join('\n'));
+        return errors;
     }
     return true;
 });

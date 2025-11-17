@@ -22,7 +22,7 @@ import {
     TimeSchema,
     addFieldIntoSchema,
 } from '../../../schema/common-schema.js';
-import { object, string, validate } from '../../../schema/definitions.js';
+import { object, string, StructError, validate } from '../../../schema/definitions.js';
 
 describe('Common Schema', () => {
     it('Should be imported successfully', async () => {
@@ -68,6 +68,20 @@ describe('Common Schema', () => {
                 Amount,
             );
             expect(error).toBeTruthy();
+            expect(error).toBeInstanceOf(StructError);
+            expect(error.message).toBe('At path: currency -- Expected a string with a length of `3` but received one with a length of `2`');
+            expect(error.value).toBe('US');
+            expect(error.type).toBe('string');
+            expect(error.refinement).toBe('size');
+            expect(error.key).toBe('currency');
+            expect(error.path).toEqual(['currency']);
+            expect(error.branch).toEqual([
+                {
+                    currency: 'US',
+                    value: 10.99,
+                },
+                'US',
+            ]);
         });
 
         it('Should reject amount without required fields', () => {
@@ -871,62 +885,53 @@ describe('Common Schema', () => {
         });
 
         it('Should reject when offer has eligible_line_item_ids but selection is missing selected_line_item_ids', () => {
-            let error;
-            try {
-                const result = validate(
-                    {
-                        offers: [
-                            {
-                                addon_id: 'addon-1',
-                                display: { name: 'Addon 1' },
-                                scope: 'ITEM',
-                                coverage_mode: 'PER_ITEM',
-                                eligible_line_item_ids: ['item-1'],
-                                price: { currency: 'USD', value: 9.99 },
-                            },
-                        ],
-                        selections: [
-                            {
-                                addon_id: 'addon-1',
-                            },
-                        ],
-                    },
-                    AddonsContainerSchemaValidated,
-                );
-                error = result[0];
-            } catch (e) {
-                error = e;
-            }
+            const [error] = validate(
+                {
+                    offers: [
+                        {
+                            addon_id: 'addon-1',
+                            display: { name: 'Addon 1' },
+                            scope: 'ITEM',
+                            coverage_mode: 'PER_ITEM',
+                            eligible_line_item_ids: ['item-1'],
+                            price: { currency: 'USD', value: 9.99 },
+                        },
+                    ],
+                    selections: [
+                        {
+                            addon_id: 'addon-1',
+                        },
+                    ],
+                },
+                AddonsContainerSchemaValidated,
+            );
             expect(error).toBeTruthy();
+            expect(error).toBeInstanceOf(StructError);
+            expect(error.failures()).toHaveLength(1);
+            expect(error.failures()[0].message).toEqual('Selection "undefined" is missing "selected_line_item_ids" that offer has as "eligible_line_item_ids".');
         });
 
         it('Should reject when offer has line_item_pricing but selection is missing it', () => {
-            let error;
-            try {
-                const result = validate(
-                    {
-                        offers: [
-                            {
-                                addon_id: 'addon-1',
-                                display: { name: 'Addon 1' },
-                                scope: 'ITEM',
-                                coverage_mode: 'PER_ITEM',
-                                line_item_pricing: { 'item-1': { price: { currency: 'USD', value: 5.0 } } },
-                                price: { currency: 'USD', value: 9.99 },
-                            },
-                        ],
-                        selections: [
-                            {
-                                addon_id: 'addon-1',
-                            },
-                        ],
-                    },
-                    AddonsContainerSchemaValidated,
-                );
-                error = result[0];
-            } catch (e) {
-                error = e;
-            }
+            const [error] = validate(
+                {
+                    offers: [
+                        {
+                            addon_id: 'addon-1',
+                            display: { name: 'Addon 1' },
+                            scope: 'ITEM',
+                            coverage_mode: 'PER_ITEM',
+                            line_item_pricing: { 'item-1': { price: { currency: 'USD', value: 5.0 } } },
+                            price: { currency: 'USD', value: 9.99 },
+                        },
+                    ],
+                    selections: [
+                        {
+                            addon_id: 'addon-1',
+                        },
+                    ],
+                },
+                AddonsContainerSchemaValidated,
+            );
             expect(error).toBeTruthy();
         });
 
