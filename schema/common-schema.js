@@ -626,7 +626,7 @@ export const AddonsContainerSchemaValidated = refine(AddonsContainerSchema, 'Off
     const errors = [];
     const fieldsPairs = [
         ['eligible_line_item_ids', 'selected_line_item_ids'],
-        ['eligible_child_ids', 'selected_child_ids'],
+        ['child_offers', 'selected_child_ids'],
         ['line_item_pricing', 'line_item_pricing'],
     ];
     for (const offer of offers) {
@@ -634,12 +634,12 @@ export const AddonsContainerSchemaValidated = refine(AddonsContainerSchema, 'Off
         if (!selection) continue;
         for (const [offerField, selectionField] of fieldsPairs) {
             if (!isEmpty(offer[offerField]) && isEmpty(selection[selectionField])) {
-                errors.push(`Selection "${selection.id}" is missing "${selectionField}" that offer has as "${offerField}".`);
+                errors.push(`Selection "${selection.addon_id}" is missing "${selectionField}" that offer has as "${offerField}".`);
             }
         }
     }
     if (errors.length > 0) {
-        return errors;
+        return errors.join('\n');
     }
     return true;
 });
