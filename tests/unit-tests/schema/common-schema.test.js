@@ -1022,6 +1022,55 @@ describe('Common Schema', () => {
             expect(error).toBeFalsy();
             expect(value.reviews.total_reviews).toBe(10);
         });
+
+        it('Should accept product variant with option6-option10 fields', () => {
+            const [error, value] = validate(
+                {
+                    base_sku: 'BASE-123',
+                    title: 'Product Title',
+                    handle: 'product-handle',
+                    variant_option_values: [],
+                    variants: [
+                        {
+                            handle: 'variant-1',
+                            display_name: 'Variant 1',
+                            title: 'Variant Title',
+                            sku: 'VAR-123',
+                            available: true,
+                            price: {
+                                number: 1099,
+                                value: 10.99,
+                                currency: 'USD',
+                            },
+                            msrp: {
+                                number: 1599,
+                                value: 15.99,
+                                currency: 'USD',
+                            },
+                            variant_option_list: [],
+                            add_to_cart_ref: {},
+                            option1: 'Color',
+                            option2: 'Size',
+                            option3: 'Material',
+                            option4: 'Style',
+                            option5: 'Pattern',
+                            option6: 'Finish',
+                            option7: 'Texture',
+                            option8: 'Weight',
+                            option9: 'Length',
+                            option10: 'Width',
+                        },
+                    ],
+                },
+                ProductDetails,
+            );
+            expect(error).toBeFalsy();
+            expect(value.variants[0].option6).toBe('Finish');
+            expect(value.variants[0].option7).toBe('Texture');
+            expect(value.variants[0].option8).toBe('Weight');
+            expect(value.variants[0].option9).toBe('Length');
+            expect(value.variants[0].option10).toBe('Width');
+        });
     });
 
     describe('PaymentInfo', () => {
