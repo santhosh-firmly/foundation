@@ -75,6 +75,7 @@ export class Span {
 
     addData(data) {
         Object.assign(this.data, data);
+        postAnalyticsEvent('span-data', { span_id: this.eventMeta?.trace?.span_id, data: data });
     }
 
     async addRequest(request) {
