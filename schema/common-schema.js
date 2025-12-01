@@ -289,12 +289,31 @@ export const ShippingMethod = object({
 
 export const ShippingMethodCollection = array(ShippingMethod);
 
-export const ShippingMethodV2 = object({
-    id: string(),
-    price: Amount,
-    description: string(),
-    estimated_delivery: optional(string()),
-});
+export const ShippingMethodV2 = refine(
+    object({
+        id: string(),
+        hidePrice: optional(boolean()),
+        /**
+         * price is optional - the refine rule ensures it is undefined when hidePrice is true, and required Amount when hidePrice is false
+         */
+        price: optional(Amount),
+        message: optional(string()),
+        description: string(),
+        estimated_delivery: optional(string()),
+    }),
+    'ShippingMethodV2',
+    (value) => {
+        if (value.hidePrice === true) {
+            // When hidePrice is true, price must not be present
+            if (value.price !== undefined) {
+                return 'Price must not be present when hidePrice is true';
+            }
+        } else if ((value.hidePrice === undefined || value.hidePrice === false) && value.price === undefined) {
+            return 'Price is required when hidePrice is not true';
+        }
+        return true;
+    },
+);
 
 export const ShippingMethodCollectionV2 = array(ShippingMethodV2);
 

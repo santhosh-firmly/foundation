@@ -16,6 +16,7 @@ import {
     ProductDetails,
     ShippingInfo,
     ShippingRates,
+    ShippingMethodV2,
     ShipmentSchema,
     ShoppingCart,
     ShoppingCartV2,
@@ -524,6 +525,94 @@ describe('Common Schema', () => {
             expect(error).toBeFalsy();
             expect(value).toHaveLength(2);
             expect(value[1].estimated_delivery).toBe('2-3 business days');
+        });
+    });
+
+    describe('ShippingMethodV2', () => {
+        it('Should accept valid shipping method with Amount price', () => {
+            const [error, value] = validate(
+                {
+                    id: 'standard-shipping',
+                    price: { currency: 'USD', value: 5.99 },
+                    description: 'Standard Shipping',
+                },
+                ShippingMethodV2,
+            );
+            expect(error).toBeFalsy();
+            expect(value.id).toBe('standard-shipping');
+            expect(value.price).toEqual({ currency: 'USD', value: 5.99 });
+        });
+
+        it('Should accept shipping method with optional estimated_delivery', () => {
+            const [error, value] = validate(
+                {
+                    id: 'express-shipping',
+                    price: { currency: 'USD', value: 15.99 },
+                    description: 'Express Shipping',
+                    estimated_delivery: '2-3 business days',
+                },
+                ShippingMethodV2,
+            );
+            expect(error).toBeFalsy();
+            expect(value.estimated_delivery).toBe('2-3 business days');
+        });
+
+        it('Should accept shipping method with hidePrice true and no price', () => {
+            const [error, value] = validate(
+                {
+                    id: 'custom-shipping',
+                    hidePrice: true,
+                    description: 'Contact for pricing',
+                },
+                ShippingMethodV2,
+            );
+            expect(error).toBeFalsy();
+            expect(value.hidePrice).toBe(true);
+            expect(value.price).toBeUndefined();
+        });
+
+        it('Should reject shipping method with hidePrice true and any price', () => {
+            const [error] = validate(
+                {
+                    id: 'invalid-shipping',
+                    hidePrice: true,
+                    price: { currency: 'USD', value: 10.0 },
+                    description: 'Invalid Configuration',
+                },
+                ShippingMethodV2,
+            );
+            expect(error).toBeTruthy();
+            expect(error).toBeInstanceOf(StructError);
+            expect(error.message).toContain('Price must not be present when hidePrice is true');
+        });
+
+        describe.each([
+            { hidePrice: false, description: 'is false' },
+            { hidePrice: undefined, description: 'is undefined' },
+        ])('when hidePrice $description', ({ hidePrice }) => {
+            it('should reject shipping method without price', () => {
+                const data = {
+                    id: 'missing-price',
+                    description: 'Missing Price',
+                };
+                const [error] = validate(hidePrice === undefined ? data : { ...data, hidePrice }, ShippingMethodV2);
+                expect(error).toBeTruthy();
+                expect(error).toBeInstanceOf(StructError);
+                expect(error.message).toContain('Price is required when hidePrice is not true');
+            });
+
+            it('should reject shipping method with string price', () => {
+                const data = {
+                    id: 'invalid-price',
+                    price: 'Free',
+                    description: 'Invalid Price Type',
+                };
+                const [error] = validate(hidePrice === undefined ? data : { ...data, hidePrice }, ShippingMethodV2);
+                expect(error).toBeTruthy();
+                expect(error).toBeInstanceOf(StructError);
+                // String price fails at the Amount schema validation level
+                expect(error.message).toContain('Expected an object');
+            });
         });
     });
 
