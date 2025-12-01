@@ -73,8 +73,11 @@ export class Span {
         }
     }
 
-    addData(data) {
+    addData(data, postAnalytics = true) {
         Object.assign(this.data, data);
+        if (postAnalytics) {
+            postAnalyticsEvent('span-data', { span_id: this.eventMeta.trace.span_id, data: data });
+        }
     }
 
     async addRequest(request) {

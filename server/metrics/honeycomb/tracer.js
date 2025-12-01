@@ -17,7 +17,7 @@ export class Tracer extends Span {
 
     constructor(init, config) {
         super(init, config);
-        this.addData(config.data);
+        this.addData(config.data, false);
         this.waitUntilTasks = [];
         postAnalyticsEvent('trace-span-start', {
             ...this.eventMeta,
