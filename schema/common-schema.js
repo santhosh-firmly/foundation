@@ -412,6 +412,7 @@ export const LineItem = object({
 
 export const ShipmentSchema = object({
     shipment_id: uuid(),
+    platform_shipment_id: optional(string()),
     fulfillment_type: FulfillmentTypeSchema,
     fulfillment_type_options: optional(array(FulfillmentTypeSchema)),
     line_item_ids: array(string()),
