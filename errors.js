@@ -213,7 +213,7 @@ export const ErrorInvalidAPIToken = /* @__PURE__ */ new FirmlyAlertableError({
 export const ErrorNotEnoughStock = /* @__PURE__ */ new FirmlyAlertableError({
     code: 409,
     error: 'NotEnoughStockError',
-    description: 'The amount of the required item it not available in stock.',
+    description: 'The amount of the required item is not available in stock.',
 });
 
 export const ErrorUnauthorized = /* @__PURE__ */ new FirmlyAlertableError({
