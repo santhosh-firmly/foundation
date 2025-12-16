@@ -154,9 +154,11 @@ export const Reviews = object({
 export const ProductVariant = object({
     handle: string(),
     display_name: string(),
+    description: optional(string()),
     title: string(),
     sku: string(),
     available: boolean(),
+    variant_attributes: optional(object()),
     highlights: optional(array(string())),
     price: object({
         number: integer(),
@@ -214,6 +216,7 @@ export const ProductDetails = object({
     variants: array(ProductVariant),
     properties: optional(ProductProperties),
     reviews: optional(Reviews),
+    product_attributes: optional(object()),
     ui_hints: optional(UiHints),
 });
 
