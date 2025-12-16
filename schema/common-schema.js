@@ -218,6 +218,8 @@ export const ProductDetails = object({
     reviews: optional(Reviews),
     product_attributes: optional(object()),
     ui_hints: optional(UiHints),
+    domain: optional(string()),
+    domain_name: optional(string()),
 });
 
 export const LineItemId = uuid();
