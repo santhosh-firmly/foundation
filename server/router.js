@@ -209,6 +209,14 @@ const handleExpectedError = async (context, e, route) => {
             description,
         });
         context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
+    } else {
+        // Check if there's a non-alertable version of this error in expectedErrors
+        const expectedErrorEntry = route.expectedErrors.find((expectedErr) => expectedErr?.error === e.error);
+        if (expectedErrorEntry && expectedErrorEntry._isAlertable === false) {
+            // Mark the thrown error as non-alertable to match the expectedErrors configuration
+            e._isAlertable = false;
+            context.res.body._isAlertable = false;
+        }
     }
 };
 
@@ -247,7 +255,16 @@ function processRequest(route, handler, appVersion, appName) {
             try {
                 return await handleRequestProcessing(context, route, handler);
             } catch (e) {
-                logger.error('processRequest', JSON.stringify(e, Object.getOwnPropertyNames(e)));
+                // Create a clean error object without internal properties like _isAlertable
+                const cleanError =
+                    e.isFirmlyError?.() ?
+                        {
+                            code: e.code,
+                            error: e.error,
+                            description: e.description,
+                        }
+                    :   e;
+                logger.error('processRequest', JSON.stringify(cleanError, Object.getOwnPropertyNames(cleanError)));
                 return await handleError(context, e, route);
             } finally {
                 contextStore.exit(() => {});
