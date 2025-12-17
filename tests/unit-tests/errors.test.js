@@ -116,7 +116,7 @@ describe('Errors', () => {
                 expect(keys).toContain('description');
             });
 
-            it('Should preserve _isAlertable if already defined', () => {
+            it('Should preserve _isAlertable if already defined and ensure it is non-enumerable', () => {
                 const error = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
@@ -125,6 +125,8 @@ describe('Errors', () => {
                 });
 
                 expect(error._isAlertable).toBe(false);
+                const propertyDescriptor = Object.getOwnPropertyDescriptor(error, '_isAlertable');
+                expect(propertyDescriptor.enumerable).toBe(false);
             });
         });
 
