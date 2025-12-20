@@ -9,15 +9,15 @@ describe('R2 Wrapper', () => {
         const tracer = createTracerMock(spans);
 
         const originalR2 = {
-            get: vi.fn().mockResolvedValue({ Body: Buffer.from('some data') }),
+            get: vi.fn().mockResolvedValue({ size: 9 }),
         };
         const wrappedAccessor = wrapR2(tracer, 'r2Name', originalR2);
         const result = await wrappedAccessor.get('keyName');
 
-        expect(result).toEqual({ Body: Buffer.from('some data') });
+        expect(result).toEqual({ size: 9 });
         expect(originalR2.get).toHaveBeenCalledTimes(1);
         expect(originalR2.get).toHaveBeenCalledWith('keyName');
-        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', exists: true, size: Buffer.from('some data').length });
+        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', exists: true, size: 9 });
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(spans).toHaveLength(1);
         expect(spans[0].finish).toHaveBeenCalledTimes(1);
@@ -49,15 +49,15 @@ describe('R2 Wrapper', () => {
         const tracer = createTracerMock(spans);
 
         const originalR2 = {
-            put: vi.fn().mockResolvedValue('put successful'),
+            put: vi.fn().mockResolvedValue({ size: 42 }),
         };
         const wrappedAccessor = wrapR2(tracer, 'r2Name', originalR2);
         const result = await wrappedAccessor.put('keyName', {});
 
-        expect(result).toEqual('put successful');
+        expect(result).toEqual({ size: 42 });
         expect(originalR2.put).toHaveBeenCalledTimes(1);
         expect(originalR2.put).toHaveBeenCalledWith('keyName', {});
-        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', size: 0 });
+        expect(spans[0].addData).toHaveBeenCalledWith({ key: 'keyName', size: 42 });
         expect(tracer.startChildSpan).toHaveBeenCalledTimes(1);
         expect(spans).toHaveLength(1);
         expect(spans[0].finish).toHaveBeenCalledTimes(1);

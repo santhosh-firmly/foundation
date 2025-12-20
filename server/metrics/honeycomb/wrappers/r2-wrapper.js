@@ -5,7 +5,7 @@ export function wrapR2(tracer, r2Name, r2) {
                 return new Proxy(target[propName], {
                     apply: async (innerTarget, thisArg, argArray) => {
                         // Extract arguments
-                        const [key, ...options] = argArray;
+                        const [key] = argArray;
                         const childSpan = tracer.startChildSpan(r2Name, `R2 ${propName}`);
 
                         try {
@@ -17,10 +17,10 @@ export function wrapR2(tracer, r2Name, r2) {
                                 childSpan.addData({
                                     key,
                                     exists: !!result,
-                                    size: result ? result.Body.length : 0,
+                                    size: result ? result.size : 0,
                                 });
                             } else if (propName === 'put') {
-                                const size = options[0]?.Body?.length || 0;
+                                const size = result.size;
                                 childSpan.addData({ key, size });
                             } else if (propName === 'delete') {
                                 childSpan.addData({ key });
