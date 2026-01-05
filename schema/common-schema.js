@@ -299,7 +299,7 @@ export const ShippingMethodV2 = refine(
         id: string(),
         hide_price: optional(boolean()),
         /**
-         * price is optional - required when hide_price is false/undefined, but can be present (typically 0) when hide_price is true
+         * price is optional - required when hide_price is false/undefined, can be present when hide_price is true
          */
         price: optional(Amount),
         message: optional(string()),
@@ -311,10 +311,6 @@ export const ShippingMethodV2 = refine(
         // Price is always optional for backward compatibility, but required when hide_price is false/undefined
         if ((value.hide_price === undefined || value.hide_price === false) && value.price === undefined) {
             return 'Price is required when hide_price is not true';
-        }
-        // Price must not be present when hide_price is true
-        if (value.hide_price === true && value.price !== undefined) {
-            return 'Price must not be present when hide_price is true';
         }
         return true;
     },

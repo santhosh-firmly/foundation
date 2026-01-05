@@ -571,19 +571,19 @@ describe('Common Schema', () => {
             expect(value.price).toBeUndefined();
         });
 
-        it('Should reject shipping method with hide_price true and any price', () => {
-            const [error] = validate(
+        it('Should accept shipping method with hide_price true and any price', () => {
+            const [error, value] = validate(
                 {
-                    id: 'invalid-shipping',
+                    id: 'hidden-price-shipping',
                     hide_price: true,
                     price: { currency: 'USD', value: 10.0 },
-                    description: 'Invalid Configuration',
+                    description: 'Hidden Price Configuration',
                 },
                 ShippingMethodV2,
             );
-            expect(error).toBeTruthy();
-            expect(error).toBeInstanceOf(StructError);
-            expect(error.message).toContain('Price must not be present when hide_price is true');
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(true);
+            expect(value.price).toEqual({ currency: 'USD', value: 10.0 });
         });
 
         describe.each([
