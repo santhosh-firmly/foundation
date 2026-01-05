@@ -6,43 +6,25 @@ import { getLogger } from '../utils/log.js';
 const logger = getLogger('WebBotAuth');
 
 /**
- * Get Web Bot Auth keys from envLoader service binding or environment
- * @param {Object} env - Worker environment (may contain envLoader service binding)
- * @returns {Promise<Object|null>} Keys object with privateKey and keyDirectoryUrl, or null
+ * Get Web Bot Auth keys from environment
+ * Environment variables are already loaded into env by the foundation library
+ * @param {Object} env - Worker environment (env vars already loaded)
+ * @returns {Object|null} Keys object with privateKey and keyDirectoryUrl, or null
  */
-async function getWebBotAuthKeys(env) {
-    let envVars = env;
-
-    // Load keys from envLoader service binding if available
-    if (env.envLoader && typeof env.envLoader.getEnvVars === 'function') {
-        try {
-            const loadedEnvVars = await env.envLoader.getEnvVars();
-            if (loadedEnvVars) {
-                // Merge envLoader vars with local env (local env takes priority)
-                envVars = {
-                    ...loadedEnvVars,
-                    ...env,
-                };
-            }
-        } catch (error) {
-            logger.warn('getWebBotAuthKeys', 'Failed to load env vars from envLoader', error);
-            // Fall back to direct env access
-        }
-    }
-
-    if (!envVars.WEB_BOT_PRIVATE_KEY) {
+function getWebBotAuthKeys(env) {
+    if (!env.WEB_BOT_PRIVATE_KEY) {
         return null;
     }
 
     // Trim whitespace from secrets
-    const privateKey = typeof envVars.WEB_BOT_PRIVATE_KEY === 'string' ? envVars.WEB_BOT_PRIVATE_KEY.trim() : envVars.WEB_BOT_PRIVATE_KEY;
+    const privateKey = typeof env.WEB_BOT_PRIVATE_KEY === 'string' ? env.WEB_BOT_PRIVATE_KEY.trim() : env.WEB_BOT_PRIVATE_KEY;
 
     if (!privateKey) {
         return null;
     }
 
     // Key directory URL from env (required)
-    const keyDirectoryUrl = envVars.WEB_BOT_AUTH_KEY_DIRECTORY_URL;
+    const keyDirectoryUrl = env.WEB_BOT_AUTH_KEY_DIRECTORY_URL;
     if (!keyDirectoryUrl) {
         logger.warn('getWebBotAuthKeys', 'WEB_BOT_AUTH_KEY_DIRECTORY_URL not configured');
         return null;
@@ -65,7 +47,7 @@ async function getWebBotAuthKeys(env) {
  */
 export async function getWebBotAuthSignatureHeaders(url, method, headers, env, opts = {}) {
     try {
-        const keys = await getWebBotAuthKeys(env);
+        const keys = getWebBotAuthKeys(env);
         if (!keys) {
             logger.debug('getWebBotAuthSignatureHeaders', 'Web Bot Auth keys not configured, skipping signature');
             return null;
@@ -111,31 +93,12 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
 
 /**
  * Check if Web Bot Auth should be enabled for a request
- * Checks envLoader service binding first, then falls back to direct env access
- * @param {Object} env - Worker environment (may contain envLoader service binding)
- * @returns {Promise<boolean>} True if Web Bot Auth should be enabled
+ * Environment variables are already loaded into env by the foundation library
+ * @param {Object} env - Worker environment (env vars already loaded)
+ * @returns {boolean} True if Web Bot Auth should be enabled
  */
-export async function shouldUseWebBotAuth(env = {}) {
-    let envVars = env;
-
-    // Load from envLoader service binding if available
-    if (env.envLoader && typeof env.envLoader.getEnvVars === 'function') {
-        try {
-            const loadedEnvVars = await env.envLoader.getEnvVars();
-            if (loadedEnvVars) {
-                // Merge envLoader vars with local env (local env takes priority)
-                envVars = {
-                    ...loadedEnvVars,
-                    ...env,
-                };
-            }
-        } catch (error) {
-            logger.warn('shouldUseWebBotAuth', 'Failed to load env vars from envLoader', error);
-            // Fall back to direct env access
-        }
-    }
-
+export function shouldUseWebBotAuth(env = {}) {
     // Check environment variable (enables globally if set to 'true' or '1')
-    const envEnabled = envVars.WEB_BOT_AUTH_ENABLED;
+    const envEnabled = env.WEB_BOT_AUTH_ENABLED;
     return envEnabled === 'true' || envEnabled === '1' || envEnabled === true;
 }

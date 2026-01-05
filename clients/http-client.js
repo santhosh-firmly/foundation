@@ -170,7 +170,7 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
     addSecretHeaders(context, url, headers);
 
     return useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
-        if (await shouldUseWebBotAuth(context.env)) {
+        if (shouldUseWebBotAuth(context.env)) {
             const signatureHeaders = await getWebBotAuthSignatureHeaders(urlToBeFetched, method, headers, context.env, {
                 expiresInMs: opts.webBotAuthExpiresInMs,
                 created: opts.webBotAuthCreated,
