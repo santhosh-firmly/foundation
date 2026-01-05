@@ -297,9 +297,9 @@ export const ShippingMethodCollection = array(ShippingMethod);
 export const ShippingMethodV2 = refine(
     object({
         id: string(),
-        hidePrice: optional(boolean()),
+        hide_price: optional(boolean()),
         /**
-         * price is optional - the refine rule ensures it is undefined when hidePrice is true, and required Amount when hidePrice is false
+         * price is optional - required when hide_price is false/undefined, but can be present (typically 0) when hide_price is true
          */
         price: optional(Amount),
         message: optional(string()),
@@ -308,13 +308,13 @@ export const ShippingMethodV2 = refine(
     }),
     'ShippingMethodV2',
     (value) => {
-        if (value.hidePrice === true) {
-            // When hidePrice is true, price must not be present
-            if (value.price !== undefined) {
-                return 'Price must not be present when hidePrice is true';
-            }
-        } else if ((value.hidePrice === undefined || value.hidePrice === false) && value.price === undefined) {
-            return 'Price is required when hidePrice is not true';
+        // Price is always optional for backward compatibility, but required when hide_price is false/undefined
+        if ((value.hide_price === undefined || value.hide_price === false) && value.price === undefined) {
+            return 'Price is required when hide_price is not true';
+        }
+        // Price must not be present when hide_price is true
+        if (value.hide_price === true && value.price !== undefined) {
+            return 'Price must not be present when hide_price is true';
         }
         return true;
     },
@@ -610,10 +610,11 @@ export const AddonOfferSchema = object({
     display: AddonDisplaySchema,
     scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
     coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
+    hide_price: optional(boolean()),
     eligible_line_item_ids: optional(array(string())),
     price: Amount,
     // Enhanced pricing support for per-item offers
-    line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+    line_item_pricing: optional(object()), // Keyed by line_item_id -> { hide_price: optional(boolean()), price: Amount }
     constraints: optional(AddonConstraintsSchema),
     child_offers: optional(
         array(
@@ -623,10 +624,11 @@ export const AddonOfferSchema = object({
                 display: AddonDisplaySchema,
                 scope: enums([AddonScope.ITEM, AddonScope.GROUP, AddonScope.CART, AddonScope.INHERIT]),
                 coverage_mode: enums([AddonCoverageMode.PER_ITEM, AddonCoverageMode.PREDEFINED_GROUP, AddonCoverageMode.FREE_GROUPING]),
+                hide_price: optional(boolean()),
                 eligible_line_item_ids: optional(array(string())),
                 price: Amount,
                 // Enhanced pricing support for per-item offers
-                line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+                line_item_pricing: optional(object()), // Keyed by line_item_id -> { hide_price: optional(boolean()), price: Amount }
                 constraints: optional(AddonConstraintsSchema),
             }),
         ),
@@ -637,9 +639,10 @@ export const AddonSelectionSchema = object({
     addon_id: string(),
     selected_line_item_ids: optional(array(string())),
     selected_child_ids: optional(array(string())),
+    hide_price: optional(boolean()),
     // Enhanced pricing support (calculated server-side, not required in API input)
     price: optional(Amount),
-    line_item_pricing: optional(object()), // Keyed by line_item_id -> { price: Amount }
+    line_item_pricing: optional(object()), // Keyed by line_item_id -> { hide_price: optional(boolean()), price: Amount }
     metadata: optional(object()),
 });
 
