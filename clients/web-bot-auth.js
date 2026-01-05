@@ -1,5 +1,6 @@
 import { signatureHeaders } from 'web-bot-auth';
 import { signerFromJWK } from 'web-bot-auth/crypto';
+
 import { getLogger } from '../utils/log.js';
 
 const logger = getLogger('WebBotAuth');
@@ -7,7 +8,7 @@ const logger = getLogger('WebBotAuth');
 /**
  * Get Web Bot Auth keys from envLoader service binding or environment
  * @param {Object} env - Worker environment (may contain envLoader service binding)
- * @returns {Promise<Object|null>} Keys object with privateKey, publicKey, and keyDirectoryUrl, or null
+ * @returns {Promise<Object|null>} Keys object with privateKey and keyDirectoryUrl, or null
  */
 async function getWebBotAuthKeys(env) {
     let envVars = env;
@@ -29,19 +30,14 @@ async function getWebBotAuthKeys(env) {
         }
     }
 
-    if (!envVars.WEB_BOT_PRIVATE_KEY || !envVars.WEB_BOT_PUBLIC_KEY) {
+    if (!envVars.WEB_BOT_PRIVATE_KEY) {
         return null;
     }
 
     // Trim whitespace from secrets
-    const privateKey = typeof envVars.WEB_BOT_PRIVATE_KEY === 'string' 
-        ? envVars.WEB_BOT_PRIVATE_KEY.trim() 
-        : envVars.WEB_BOT_PRIVATE_KEY;
-    const publicKey = typeof envVars.WEB_BOT_PUBLIC_KEY === 'string'
-        ? envVars.WEB_BOT_PUBLIC_KEY.trim()
-        : envVars.WEB_BOT_PUBLIC_KEY;
+    const privateKey = typeof envVars.WEB_BOT_PRIVATE_KEY === 'string' ? envVars.WEB_BOT_PRIVATE_KEY.trim() : envVars.WEB_BOT_PRIVATE_KEY;
 
-    if (!privateKey || !publicKey) {
+    if (!privateKey) {
         return null;
     }
 
@@ -54,7 +50,6 @@ async function getWebBotAuthKeys(env) {
 
     return {
         privateKey,
-        publicKey,
         keyDirectoryUrl,
     };
 }
@@ -80,7 +75,6 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
             kty: 'OKP',
             crv: 'Ed25519',
             d: keys.privateKey,
-            x: keys.publicKey,
         };
 
         const signer = await signerFromJWK(jwk);
@@ -145,4 +139,3 @@ export async function shouldUseWebBotAuth(env = {}) {
     const envEnabled = envVars.WEB_BOT_AUTH_ENABLED;
     return envEnabled === 'true' || envEnabled === '1' || envEnabled === true;
 }
-
