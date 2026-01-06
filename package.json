@@ -48,7 +48,7 @@
         "eslint-plugin-prettier": "^5.4.1",
         "globals": "^16.1.0",
         "husky": "^9.1.6",
-        "knip": "^5.55.0",
+        "knip": "^5.79.0",
         "lint-staged": "^16.0.0",
         "prettier": "^3.0.0",
         "vitest": "=3.1.3"

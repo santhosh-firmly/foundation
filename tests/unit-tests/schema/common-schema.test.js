@@ -557,48 +557,48 @@ describe('Common Schema', () => {
             expect(value.estimated_delivery).toBe('2-3 business days');
         });
 
-        it('Should accept shipping method with hidePrice true and no price', () => {
+        it('Should accept shipping method with hide_price true and no price', () => {
             const [error, value] = validate(
                 {
                     id: 'custom-shipping',
-                    hidePrice: true,
+                    hide_price: true,
                     description: 'Contact for pricing',
                 },
                 ShippingMethodV2,
             );
             expect(error).toBeFalsy();
-            expect(value.hidePrice).toBe(true);
+            expect(value.hide_price).toBe(true);
             expect(value.price).toBeUndefined();
         });
 
-        it('Should reject shipping method with hidePrice true and any price', () => {
-            const [error] = validate(
+        it('Should accept shipping method with hide_price true and any price', () => {
+            const [error, value] = validate(
                 {
-                    id: 'invalid-shipping',
-                    hidePrice: true,
+                    id: 'hidden-price-shipping',
+                    hide_price: true,
                     price: { currency: 'USD', value: 10.0 },
-                    description: 'Invalid Configuration',
+                    description: 'Hidden Price Configuration',
                 },
                 ShippingMethodV2,
             );
-            expect(error).toBeTruthy();
-            expect(error).toBeInstanceOf(StructError);
-            expect(error.message).toContain('Price must not be present when hidePrice is true');
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(true);
+            expect(value.price).toEqual({ currency: 'USD', value: 10.0 });
         });
 
         describe.each([
-            { hidePrice: false, description: 'is false' },
-            { hidePrice: undefined, description: 'is undefined' },
-        ])('when hidePrice $description', ({ hidePrice }) => {
+            { hide_price: false, description: 'is false' },
+            { hide_price: undefined, description: 'is undefined' },
+        ])('when hide_price $description', ({ hide_price }) => {
             it('should reject shipping method without price', () => {
                 const data = {
                     id: 'missing-price',
                     description: 'Missing Price',
                 };
-                const [error] = validate(hidePrice === undefined ? data : { ...data, hidePrice }, ShippingMethodV2);
+                const [error] = validate(hide_price === undefined ? data : { ...data, hide_price }, ShippingMethodV2);
                 expect(error).toBeTruthy();
                 expect(error).toBeInstanceOf(StructError);
-                expect(error.message).toContain('Price is required when hidePrice is not true');
+                expect(error.message).toContain('Price is required when hide_price is not true');
             });
 
             it('should reject shipping method with string price', () => {
@@ -607,7 +607,7 @@ describe('Common Schema', () => {
                     price: 'Free',
                     description: 'Invalid Price Type',
                 };
-                const [error] = validate(hidePrice === undefined ? data : { ...data, hidePrice }, ShippingMethodV2);
+                const [error] = validate(hide_price === undefined ? data : { ...data, hide_price }, ShippingMethodV2);
                 expect(error).toBeTruthy();
                 expect(error).toBeInstanceOf(StructError);
                 // String price fails at the Amount schema validation level
@@ -827,6 +827,44 @@ describe('Common Schema', () => {
             expect(value.child_offers).toHaveLength(1);
         });
 
+        it('Should accept addon offer with hide_price true', () => {
+            const [error, value] = validate(
+                {
+                    addon_id: 'addon-hidden-price',
+                    display: {
+                        name: 'Hidden Price Addon',
+                        description: 'Price not shown to customer',
+                    },
+                    scope: 'CART',
+                    coverage_mode: 'PREDEFINED_GROUP',
+                    hide_price: true,
+                    price: { currency: 'USD', value: 0 },
+                },
+                AddonOfferSchema,
+            );
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(true);
+        });
+
+        it('Should accept addon offer with hide_price false', () => {
+            const [error, value] = validate(
+                {
+                    addon_id: 'addon-visible-price',
+                    display: {
+                        name: 'Visible Price Addon',
+                        description: 'Price shown to customer',
+                    },
+                    scope: 'ITEM',
+                    coverage_mode: 'PER_ITEM',
+                    hide_price: false,
+                    price: { currency: 'USD', value: 19.99 },
+                },
+                AddonOfferSchema,
+            );
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(false);
+        });
+
         it('Should reject addon offer with invalid scope', () => {
             const [error] = validate(
                 {
@@ -870,6 +908,35 @@ describe('Common Schema', () => {
             );
             expect(error).toBeFalsy();
             expect(value.selected_line_item_ids).toHaveLength(2);
+        });
+
+        it('Should accept addon selection with hide_price true', () => {
+            const [error, value] = validate(
+                {
+                    addon_id: 'addon-selection-hidden',
+                    selected_line_item_ids: ['item-1'],
+                    hide_price: true,
+                    price: { currency: 'USD', value: 0 },
+                },
+                AddonSelectionSchema,
+            );
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(true);
+        });
+
+        it('Should accept addon selection with hide_price false', () => {
+            const [error, value] = validate(
+                {
+                    addon_id: 'addon-selection-visible',
+                    selected_line_item_ids: ['item-1', 'item-2'],
+                    hide_price: false,
+                    price: { currency: 'USD', value: 29.99 },
+                    metadata: { reason: 'customer_requested' },
+                },
+                AddonSelectionSchema,
+            );
+            expect(error).toBeFalsy();
+            expect(value.hide_price).toBe(false);
         });
     });
 
