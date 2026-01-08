@@ -78,29 +78,35 @@ function wrapDurableObjectInstance(tracer, bindingName, doInstance, id) {
     });
 }
 
+function wrapDOStubber(tracer, bindingName, binding, propName, idExtractor) {
+    return new Proxy(binding[propName], {
+        apply: (innerTarget, thisArg, argArray) => {
+            const doInstance = Reflect.apply(innerTarget, binding, argArray);
+            const id = idExtractor(doInstance, argArray);
+
+            if (!id) {
+                // Return unwrapped stub to maintain functionality
+                return doInstance; // Return unwrapped stub
+            }
+
+            return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
+        },
+    });
+}
+
 export function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
-            // Wrap .get(id) method
             if (propName === 'get') {
-                return new Proxy(target[propName], {
-                    apply: (innerTarget, thisArg, argArray) => {
-                        const doInstance = Reflect.apply(innerTarget, binding, argArray);
-                        const [id] = argArray;
-                        return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
-                    },
-                });
+                return wrapDOStubber(tracer, bindingName, target, 'get', (stub, args) => args[0]);
             }
 
-            // Wrap .getByName(name) method - returns stub directly from name string
             if (propName === 'getByName') {
-                return new Proxy(target[propName], {
-                    apply: (innerTarget, thisArg, argArray) => {
-                        const doInstance = Reflect.apply(innerTarget, binding, argArray);
-                        // getByName returns a stub with an id property we can access
-                        const id = doInstance.id || { toString: () => argArray[0], name: argArray[0] };
-                        return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
-                    },
+                return wrapDOStubber(tracer, bindingName, target, 'getByName', (stub, args) => {
+                    // Sanitize name to prevent log injection attacks
+                    const name = String(args[0] || '').replace(/[\n\r]/g, '_');
+                    // getByName returns a stub with an id property we can access
+                    return stub.id || { toString: () => name, name: name };
                 });
             }
 
