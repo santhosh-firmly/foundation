@@ -48,38 +48,62 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
     };
 }
 
+/**
+ * Creates a proxy wrapper for a DO instance that traces all RPC methods
+ * @param {Object} tracer - The tracer instance
+ * @param {string} bindingName - The name of the DO binding
+ * @param {Object} doInstance - The DO stub instance
+ * @param {DurableObjectId} id - The DO ID
+ * @returns {Proxy} Wrapped DO instance with tracing
+ */
+function wrapDurableObjectInstance(tracer, bindingName, doInstance, id) {
+    return new Proxy(doInstance, {
+        get: (doTarget, doPropName) => {
+            const prop = Reflect.get(doTarget, doPropName);
+
+            // Handle fetch method with existing wrapFetcher
+            if (doPropName === 'fetch') {
+                return wrapFetcher(tracer, bindingName, doTarget, 'Durable Objects Client', {
+                    durable_object: { id: id.toString(), name: id.name },
+                }).fetch;
+            }
+
+            // Wrap other methods with tracing (RPC support)
+            if (typeof prop === 'function') {
+                return wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget);
+            }
+
+            return prop;
+        },
+    });
+}
+
 export function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
+            // Wrap .get(id) method
             if (propName === 'get') {
                 return new Proxy(target[propName], {
                     apply: (innerTarget, thisArg, argArray) => {
                         const doInstance = Reflect.apply(innerTarget, binding, argArray);
                         const [id] = argArray;
-
-                        // Create a proxy for the DO instance that traces all methods
-                        return new Proxy(doInstance, {
-                            get: (doTarget, doPropName) => {
-                                const prop = Reflect.get(doTarget, doPropName);
-
-                                // Handle fetch method with existing wrapFetcher
-                                if (doPropName === 'fetch') {
-                                    return wrapFetcher(tracer, bindingName, doTarget, 'Durable Objects Client', {
-                                        durable_object: { id: id.toString(), name: id.name },
-                                    }).fetch;
-                                }
-
-                                // Wrap other methods with tracing (RPC support)
-                                if (typeof prop === 'function') {
-                                    return wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget);
-                                }
-
-                                return prop;
-                            },
-                        });
+                        return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
                     },
                 });
             }
+
+            // Wrap .getByName(name) method - returns stub directly from name string
+            if (propName === 'getByName') {
+                return new Proxy(target[propName], {
+                    apply: (innerTarget, thisArg, argArray) => {
+                        const doInstance = Reflect.apply(innerTarget, binding, argArray);
+                        // getByName returns a stub with an id property we can access
+                        const id = doInstance.id || { toString: () => argArray[0], name: argArray[0] };
+                        return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
+                    },
+                });
+            }
+
             return Reflect.get(target, propName)?.bind?.(target);
         },
     });
