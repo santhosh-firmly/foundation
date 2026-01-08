@@ -48,38 +48,68 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
     };
 }
 
+/**
+ * Creates a proxy wrapper for a DO instance that traces all RPC methods
+ * @param {Object} tracer - The tracer instance
+ * @param {string} bindingName - The name of the DO binding
+ * @param {Object} doInstance - The DO stub instance
+ * @param {DurableObjectId} id - The DO ID
+ * @returns {Proxy} Wrapped DO instance with tracing
+ */
+function wrapDurableObjectInstance(tracer, bindingName, doInstance, id) {
+    return new Proxy(doInstance, {
+        get: (doTarget, doPropName) => {
+            const prop = Reflect.get(doTarget, doPropName);
+
+            // Handle fetch method with existing wrapFetcher
+            if (doPropName === 'fetch') {
+                return wrapFetcher(tracer, bindingName, doTarget, 'Durable Objects Client', {
+                    durable_object: { id: id.toString(), name: id.name },
+                }).fetch;
+            }
+
+            // Wrap other methods with tracing (RPC support)
+            if (typeof prop === 'function') {
+                return wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget);
+            }
+
+            return prop;
+        },
+    });
+}
+
+function wrapDOStubber(tracer, bindingName, binding, propName, idExtractor) {
+    return new Proxy(binding[propName], {
+        apply: (innerTarget, thisArg, argArray) => {
+            const doInstance = Reflect.apply(innerTarget, binding, argArray);
+            const id = idExtractor(doInstance, argArray);
+
+            if (!id) {
+                // Return unwrapped stub to maintain functionality
+                return doInstance; // Return unwrapped stub
+            }
+
+            return wrapDurableObjectInstance(tracer, bindingName, doInstance, id);
+        },
+    });
+}
+
 export function wrapDurableObject(tracer, bindingName, binding) {
     return new Proxy(binding, {
         get: (target, propName) => {
             if (propName === 'get') {
-                return new Proxy(target[propName], {
-                    apply: (innerTarget, thisArg, argArray) => {
-                        const doInstance = Reflect.apply(innerTarget, binding, argArray);
-                        const [id] = argArray;
+                return wrapDOStubber(tracer, bindingName, target, 'get', (stub, args) => args[0]);
+            }
 
-                        // Create a proxy for the DO instance that traces all methods
-                        return new Proxy(doInstance, {
-                            get: (doTarget, doPropName) => {
-                                const prop = Reflect.get(doTarget, doPropName);
-
-                                // Handle fetch method with existing wrapFetcher
-                                if (doPropName === 'fetch') {
-                                    return wrapFetcher(tracer, bindingName, doTarget, 'Durable Objects Client', {
-                                        durable_object: { id: id.toString(), name: id.name },
-                                    }).fetch;
-                                }
-
-                                // Wrap other methods with tracing (RPC support)
-                                if (typeof prop === 'function') {
-                                    return wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget);
-                                }
-
-                                return prop;
-                            },
-                        });
-                    },
+            if (propName === 'getByName') {
+                return wrapDOStubber(tracer, bindingName, target, 'getByName', (stub, args) => {
+                    // Sanitize name to prevent log injection attacks
+                    const name = String(args[0] || '').replace(/[\n\r]/g, '_');
+                    // getByName returns a stub with an id property we can access
+                    return stub.id || { toString: () => name, name: name };
                 });
             }
+
             return Reflect.get(target, propName)?.bind?.(target);
         },
     });
