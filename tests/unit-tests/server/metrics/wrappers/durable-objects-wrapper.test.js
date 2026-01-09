@@ -6,6 +6,7 @@ import {
     wrapDurableObjectRPC,
     wrapStateStorage,
     wrapSql,
+    wrapRpcTarget,
 } from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
 import { contextStore } from '../../../../../server/stores.js';
 import * as debugUtils from '../../../../../utils/debug-utils.js';
@@ -454,6 +455,123 @@ describe('Server', () => {
                     }),
                 }),
             );
+        });
+    });
+
+    describe('wrapRpcTarget', () => {
+        // Mock RpcTarget class for testing
+        class MockRpcTarget {
+            constructor() {
+                this.callCount = 0;
+            }
+
+            async testMethod(arg1, arg2) {
+                this.callCount++;
+                return { result: 'success', args: [arg1, arg2] };
+            }
+
+            get nonFunctionProp() {
+                return 'non-function';
+            }
+        }
+
+        it('should pass through non-function properties unchanged', () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Non-function properties should pass through
+            expect(wrapped.nonFunctionProp).toBe('non-function');
+        });
+
+        it('should wrap function calls and handle no trace context', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            const result = await wrapped.testMethod('arg1', 'arg2');
+
+            expect(result.result).toBe('success');
+            expect(result.args).toEqual(['arg1', 'arg2']);
+            expect(rpcTarget.callCount).toBe(1);
+        });
+
+        it('should handle trace context without full tracing when skipTrace is true', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: true, // Skip tracing
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Call with trace context, but skipTrace is true
+            const argsWithTrace = ['arg1', 'arg2', { __traceContext: { traceparent: 'test-trace' } }];
+            const result = await wrapped.testMethod(...argsWithTrace);
+
+            expect(result.result).toBe('success');
+            // The trace context arg should have been removed
+            expect(result.args).toEqual(['arg1', 'arg2']);
+            expect(rpcTarget.callCount).toBe(1);
+        });
+
+        it('should handle full instrumentation with trace context', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+                tracerConfig: { apiKey: 'test', dataset: 'test' },
+                name: 'TestDO',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Call with trace context for full instrumentation
+            const argsWithTrace = ['arg1', 'arg2', { __traceContext: { traceparent: 'test-trace' } }];
+            const result = await wrapped.testMethod(...argsWithTrace);
+
+            expect(result.result).toBe('success');
+            expect(result.args).toEqual(['arg1', 'arg2']); // Trace context removed
+            expect(rpcTarget.callCount).toBe(1);
+            // Should have created a span for the RpcTarget method call
+            expect(spans.length).toBeGreaterThan(0);
+        });
+
+        it('should handle method calls that throw errors', async () => {
+            class ErrorRpcTarget extends MockRpcTarget {
+                async testMethod() {
+                    throw new Error('Test error');
+                }
+            }
+
+            const rpcTarget = new ErrorRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            await expect(wrapped.testMethod()).rejects.toThrow('Test error');
         });
     });
 
