@@ -74,37 +74,9 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                         });
                     }
 
-                    // Full instrumentation with tracing
-                    const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
+                    // Full instrumentation with tracing - reuse instrumentAndExecute
                     const spanName = `${durableObjectTarget.name}.RpcTarget.${safePropertyName}`;
-                    const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, spanName, durableObjectTarget.ctx.id, traceContext);
-                    const env = wrapEnv(tracer, durableObjectTarget.env);
-                    const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
-                    const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
-
-                    return contextStore.run(context, async () => {
-                        wrapConsole();
-                        const startTime = Date.now();
-
-                        try {
-                            const result = await Reflect.apply(originalMethod, thisContext, args);
-                            context.tracer.finish(result);
-
-                            const duration = Date.now() - startTime;
-                            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, `RpcTarget.${safePropertyName}`, args, result, duration);
-
-                            return result;
-                        } catch (err) {
-                            context.tracer.finish(undefined, err);
-
-                            const duration = Date.now() - startTime;
-                            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, `RpcTarget.${safePropertyName}`, args, err, duration);
-
-                            throw err;
-                        } finally {
-                            durableObjectTarget.ctx.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
-                        }
-                    });
+                    return instrumentAndExecute(traceParent, durableObjectTarget, spanName, () => Reflect.apply(originalMethod, thisContext, args), args, { wrapStorage: false });
                 },
             });
         },
@@ -369,13 +341,15 @@ export function wrapSql(sql) {
     });
 }
 
-async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor, args) {
+async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor, args, { wrapStorage = true } = {}) {
     const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, name, durableObjectTarget.ctx.id, traceContext);
     const env = wrapEnv(tracer, durableObjectTarget.env);
     const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
     const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
-    context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
+    if (wrapStorage) {
+        context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
+    }
 
     return contextStore.run(context, async () => {
         wrapConsole();

@@ -590,7 +590,7 @@ describe('Server', () => {
 
             expect(mockSendRpcToDebugger).toHaveBeenCalled();
             const methodName = mockSendRpcToDebugger.mock.calls[0][3];
-            expect(methodName).toBe('RpcTarget.evil_method');
+            expect(methodName).toBe('TestDO.RpcTarget.evil_method');
             expect(methodName).not.toContain('\n');
             expect(methodName).not.toContain('\r');
 
