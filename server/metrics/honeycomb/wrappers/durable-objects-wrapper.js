@@ -44,65 +44,6 @@ function isRpcTarget(value) {
 }
 
 /**
- * Common instrumentation helper that handles the standard tracing pattern.
- * Creates context, runs operation with timing/error handling, and manages tracer lifecycle.
- *
- * @param {Object} options - Configuration options
- * @param {Function} options.createContext - Function that returns a promise resolving to context
- * @param {Function} options.executor - The async operation to execute
- * @param {Object} [options.debugInfo] - Optional debug info for sendRpcToDebugger
- * @param {boolean} [options.wrapStorage] - Whether to wrap storage on context
- * @param {number} [options.ttlMs] - TTL for storage wrapping
- * @param {Object} [options.durableObjectTarget] - The original DO instance (unwrapped) for correct ctx.waitUntil behavior
- * @returns {Promise} Result of the executor
- */
-async function runWithInstrumentation({ createContext, executor, debugInfo, wrapStorage = false, ttlMs, durableObjectTarget }) {
-    const context = await createContext();
-
-    if (wrapStorage && context.tracer) {
-        context.storage = wrapStateStorage(context, ttlMs);
-    }
-
-    return contextStore.run(context, async () => {
-        wrapConsole();
-        const startTime = Date.now();
-
-        try {
-            const result = await executor();
-
-            if (context.tracer) {
-                context.tracer.finish(result);
-            }
-
-            if (debugInfo) {
-                const duration = Date.now() - startTime;
-                sendRpcToDebugger(context, debugInfo.targetName, debugInfo.ctxId, debugInfo.methodName, debugInfo.args, result, duration);
-            }
-
-            return result;
-        } catch (err) {
-            if (context.tracer) {
-                context.tracer.finish(undefined, err);
-            }
-
-            if (debugInfo) {
-                const duration = Date.now() - startTime;
-                sendRpcToDebugger(context, debugInfo.targetName, debugInfo.ctxId, debugInfo.methodName, debugInfo.args, err, duration);
-            }
-
-            throw err;
-        } finally {
-            if (context.tracer) {
-                // NOTE: For RPC calls, `context.ctx` may be a wrapped ctx whose `waitUntil`
-                // does NOT extend the worker lifetime. Use the original DO ctx when provided.
-                const waitCtx = durableObjectTarget?.ctx || context.ctx;
-                waitCtx?.waitUntil?.(context.tracer.executeWaitUntil(context.env));
-            }
-        }
-    });
-}
-
-/**
  * Wraps an RpcTarget instance so that all its method calls run within contextStore.
  * This is necessary because RpcTarget method invocations bypass the normal DO wrapper
  * that sets up the context.
@@ -127,10 +68,9 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 
                     // Use basic context for: no trace context OR skip tracing
                     if (!hasTraceContext || durableObjectTarget.skipTrace) {
-                        return runWithInstrumentation({
-                            createContext: () => createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version),
-                            executor: () => Reflect.apply(originalMethod, thisContext, args),
-                            durableObjectTarget,
+                        const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
+                        return contextStore.run(context, async () => {
+                            return Reflect.apply(originalMethod, thisContext, args);
                         });
                     }
 
@@ -140,22 +80,46 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, spanName, durableObjectTarget.ctx.id, traceContext);
                     const env = wrapEnv(tracer, durableObjectTarget.env);
                     const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
+                    const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
 
-                    return runWithInstrumentation({
-                        createContext: () => createContext({ tracer }, env, ctx, durableObjectTarget.version),
-                        executor: () => Reflect.apply(originalMethod, thisContext, args),
-                        debugInfo: {
-                            targetName: durableObjectTarget.name,
-                            ctxId: durableObjectTarget.ctx?.id,
-                            methodName: `RpcTarget.${safePropertyName}`,
-                            args,
-                        },
-                        durableObjectTarget,
+                    return contextStore.run(context, async () => {
+                        wrapConsole();
+                        const startTime = Date.now();
+
+                        try {
+                            const result = await Reflect.apply(originalMethod, thisContext, args);
+                            context.tracer.finish(result);
+
+                            const duration = Date.now() - startTime;
+                            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, `RpcTarget.${safePropertyName}`, args, result, duration);
+
+                            return result;
+                        } catch (err) {
+                            context.tracer.finish(undefined, err);
+
+                            const duration = Date.now() - startTime;
+                            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, `RpcTarget.${safePropertyName}`, args, err, duration);
+
+                            throw err;
+                        } finally {
+                            durableObjectTarget.ctx.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
+                        }
                     });
                 },
             });
         },
     });
+}
+
+/**
+ * Wraps a result value, checking if it's an RpcTarget that needs special handling.
+ * RpcTarget instances need to be wrapped so their method calls run within contextStore.
+ */
+function wrapResultIfRpcTarget(result, durableObjectTarget) {
+    if (isRpcTarget(result)) {
+        return wrapRpcTarget(result, durableObjectTarget);
+    }
+    return result;
 }
 
 function addTraceContext(span, args) {
@@ -410,31 +374,31 @@ async function instrumentAndExecute(traceParent, durableObjectTarget, name, exec
     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, name, durableObjectTarget.ctx.id, traceContext);
     const env = wrapEnv(tracer, durableObjectTarget.env);
     const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
+    const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
+    context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
 
-    return runWithInstrumentation({
-        createContext: () => createContext({ tracer }, env, ctx, durableObjectTarget.version),
-        executor,
-        debugInfo: {
-            targetName: durableObjectTarget.name,
-            ctxId: durableObjectTarget.ctx?.id,
-            methodName: name,
-            args,
-        },
-        wrapStorage: true,
-        ttlMs: durableObjectTarget.ttlMs,
-        durableObjectTarget,
+    return contextStore.run(context, async () => {
+        wrapConsole();
+        const startTime = Date.now();
+
+        try {
+            const result = await executor();
+            context.tracer.finish(result);
+
+            // Debug instrumentation
+            const duration = Date.now() - startTime;
+            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, name, args, result, duration);
+            return result;
+        } catch (err) {
+            const duration = Date.now() - startTime;
+            context.tracer.finish(undefined, err);
+            sendRpcToDebugger(context, durableObjectTarget.name, durableObjectTarget.ctx?.id, name, args, err, duration);
+            throw err;
+        } finally {
+            // NOTE: This waitUntil is not wrapped.
+            durableObjectTarget.ctx.waitUntil(context.tracer.executeWaitUntil(durableObjectTarget.env));
+        }
     });
-}
-
-/**
- * Wraps a result value, checking if it's an RpcTarget that needs special handling.
- * RpcTarget instances need to be wrapped so their method calls run within contextStore.
- */
-function wrapResultIfRpcTarget(result, durableObjectTarget) {
-    if (isRpcTarget(result)) {
-        return wrapRpcTarget(result, durableObjectTarget);
-    }
-    return result;
 }
 
 function wrapServerDurableRPC(durableObj) {
@@ -513,17 +477,26 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 return super.fetch(request, context);
             }
 
+            context.storage = wrapStateStorage(context, this.ttlMs);
+
             // TODO/FIXME: caches cannot be wrapped for every request.
             // TODO: wrap the dependencies, but support concurrent requests?
             // globalThis.caches = wrapCaches(tracer);
             // const wrappedEnv = wrapEnv(tracer, this.env);
 
-            return runWithInstrumentation({
-                createContext: () => Promise.resolve(context),
-                executor: () => super.fetch(request, context),
-                wrapStorage: true,
-                ttlMs: this.ttlMs,
-                durableObjectTarget: this,
+            return contextStore.run(context, async () => {
+                wrapConsole();
+                try {
+                    const result = await super.fetch(request, context);
+                    context.tracer.finish(result);
+                    return result;
+                } catch (err) {
+                    context.tracer.finish(undefined, err);
+                    throw err;
+                } finally {
+                    // NOTE: This waitUntil is not wrapped.
+                    this.ctx.waitUntil(context.tracer.executeWaitUntil(this.env));
+                }
             });
         }
 
@@ -549,13 +522,21 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 },
                 config2,
             );
-
-            return runWithInstrumentation({
-                createContext: () => createContext({ tracer }, this.env, this.ctx),
-                executor: () => super.alarm(),
-                wrapStorage: true,
-                ttlMs: this.ttlMs,
-                durableObjectTarget: this,
+            const context = await createContext({ tracer }, this.env, this.ctx);
+            context.storage = wrapStateStorage(context, this.ttlMs);
+            return contextStore.run(context, async () => {
+                wrapConsole();
+                try {
+                    const result = await super.alarm(context);
+                    context.tracer.finish();
+                    return result;
+                } catch (err) {
+                    context.tracer.finish(undefined, err);
+                    throw err;
+                } finally {
+                    // NOTE: This waitUntil is not wrapped.
+                    this.ctx.waitUntil(context.tracer.executeWaitUntil(this.env));
+                }
             });
         }
     };
