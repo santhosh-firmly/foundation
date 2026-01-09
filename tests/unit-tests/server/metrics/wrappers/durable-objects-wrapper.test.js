@@ -470,6 +470,11 @@ describe('Server', () => {
                 return { result: 'success', args: [arg1, arg2] };
             }
 
+            async ['evil\nmethod'](arg1) {
+                this.callCount++;
+                return { result: 'success', args: [arg1] };
+            }
+
             get nonFunctionProp() {
                 return 'non-function';
             }
@@ -530,16 +535,19 @@ describe('Server', () => {
 
         it('should handle full instrumentation with trace context', async () => {
             const rpcTarget = new MockRpcTarget();
-            const spans = [];
-            const tracer = createTracerMock(spans);
+            const waitUntilPromises = [];
             const durableObjectTarget = {
                 env: {},
-                ctx: { id: 'test-id' },
+                ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
                 skipTrace: false,
                 version: '1.0',
                 tracerConfig: { apiKey: 'test', dataset: 'test' },
                 name: 'TestDO',
             };
+
+            // `runWithInstrumentation` schedules trace flushing via ctx.waitUntil, which triggers
+            // a Honeycomb batch send. Mock it to avoid real network.
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test').reply(200);
 
             const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
 
@@ -550,8 +558,43 @@ describe('Server', () => {
             expect(result.result).toBe('success');
             expect(result.args).toEqual(['arg1', 'arg2']); // Trace context removed
             expect(rpcTarget.callCount).toBe(1);
-            // Should have created a span for the RpcTarget method call
-            expect(spans.length).toBeGreaterThan(0);
+
+            // Make sure scheduled trace flushing work has a chance to run so fetch mocks are consumed
+            await Promise.allSettled(waitUntilPromises);
+
+            // Ensure we extended the worker lifetime using the ORIGINAL (unwrapped) DO ctx
+            expect(durableObjectTarget.ctx.waitUntil).toHaveBeenCalled();
+        });
+
+        it('should sanitize RpcTarget property names used in debug/metrics labels', async () => {
+            const mockSendRpcToDebugger = vi.spyOn(debugUtils, 'sendRpcToDebugger').mockImplementation(() => {});
+
+            const rpcTarget = new MockRpcTarget();
+            const waitUntilPromises = [];
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
+                skipTrace: false,
+                version: '1.0',
+                tracerConfig: { apiKey: 'test', dataset: 'test' },
+                name: 'TestDO',
+            };
+
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test').reply(200);
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            const argsWithTrace = ['arg1', { __traceContext: { traceparent: 'test-trace' } }];
+
+            await wrapped['evil\nmethod'](...argsWithTrace);
+            await Promise.allSettled(waitUntilPromises);
+
+            expect(mockSendRpcToDebugger).toHaveBeenCalled();
+            const methodName = mockSendRpcToDebugger.mock.calls[0][3];
+            expect(methodName).toBe('RpcTarget.evil_method');
+            expect(methodName).not.toContain('\n');
+            expect(methodName).not.toContain('\r');
+
+            mockSendRpcToDebugger.mockRestore();
         });
 
         it('should handle method calls that throw errors', async () => {

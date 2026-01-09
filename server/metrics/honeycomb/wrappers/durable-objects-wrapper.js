@@ -13,6 +13,28 @@ import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapCtx, wrapEnv } from './module-wrapper.js';
 
 /**
+ * Sanitizes Proxy property names for safe use in span names and debug strings.
+ *
+ * Proxy `get` traps receive attacker-controlled property keys. If we interpolate those
+ * directly into metrics/logs, newlines/control chars can corrupt downstream parsing.
+ *
+ * NOTE: This must NOT be used for property access; only for diagnostics/metrics labels.
+ *
+ * @param {string|symbol} propertyName
+ * @returns {string}
+ */
+function sanitizeProxyPropertyName(propertyName) {
+    const raw = typeof propertyName === 'string' ? propertyName : String(propertyName);
+    // Replace control characters (including CR/LF) to prevent log/metrics injection
+    const sanitized = raw
+        .replace(/[\u0000-\u001F\u007F]/g, '_') // eslint-disable-line no-control-regex -- intentional
+        .replace(/_+/g, '_')
+        .trim();
+    // Avoid unbounded label growth in metrics/logs
+    return sanitized.length > 160 ? sanitized.slice(0, 160) : sanitized;
+}
+
+/**
  * Checks if a value is an RpcTarget instance.
  * RpcTarget instances are returned from DO methods and need special handling
  * to ensure their methods run within the proper context.
@@ -31,9 +53,10 @@ function isRpcTarget(value) {
  * @param {Object} [options.debugInfo] - Optional debug info for sendRpcToDebugger
  * @param {boolean} [options.wrapStorage] - Whether to wrap storage on context
  * @param {number} [options.ttlMs] - TTL for storage wrapping
+ * @param {Object} [options.durableObjectTarget] - The original DO instance (unwrapped) for correct ctx.waitUntil behavior
  * @returns {Promise} Result of the executor
  */
-async function runWithInstrumentation({ createContext, executor, debugInfo, wrapStorage = false, ttlMs }) {
+async function runWithInstrumentation({ createContext, executor, debugInfo, wrapStorage = false, ttlMs, durableObjectTarget }) {
     const context = await createContext();
 
     if (wrapStorage && context.tracer) {
@@ -70,8 +93,10 @@ async function runWithInstrumentation({ createContext, executor, debugInfo, wrap
             throw err;
         } finally {
             if (context.tracer) {
-                // NOTE: This waitUntil is not wrapped.
-                context.ctx?.waitUntil?.(context.tracer.executeWaitUntil(context.env));
+                // NOTE: For RPC calls, `context.ctx` may be a wrapped ctx whose `waitUntil`
+                // does NOT extend the worker lifetime. Use the original DO ctx when provided.
+                const waitCtx = durableObjectTarget?.ctx || context.ctx;
+                waitCtx?.waitUntil?.(context.tracer.executeWaitUntil(context.env));
             }
         }
     });
@@ -86,9 +111,10 @@ async function runWithInstrumentation({ createContext, executor, debugInfo, wrap
  * @param {Object} durableObjectTarget - The parent DO instance for context creation
  * @returns {Proxy} Wrapped RpcTarget with context preservation
  */
-function wrapRpcTarget(rpcTarget, durableObjectTarget) {
+export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
     return new Proxy(rpcTarget, {
         get: (target, propertyName) => {
+            const safePropertyName = sanitizeProxyPropertyName(propertyName);
             const prop = Reflect.get(target, propertyName);
             if (typeof prop !== 'function') return prop;
 
@@ -104,12 +130,13 @@ function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                         return runWithInstrumentation({
                             createContext: () => createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version),
                             executor: () => Reflect.apply(originalMethod, thisContext, args),
+                            durableObjectTarget,
                         });
                     }
 
                     // Full instrumentation with tracing
                     const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
-                    const spanName = `${durableObjectTarget.name}.RpcTarget.${propertyName}`;
+                    const spanName = `${durableObjectTarget.name}.RpcTarget.${safePropertyName}`;
                     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, spanName, durableObjectTarget.ctx.id, traceContext);
                     const env = wrapEnv(tracer, durableObjectTarget.env);
                     const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
@@ -120,9 +147,10 @@ function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                         debugInfo: {
                             targetName: durableObjectTarget.name,
                             ctxId: durableObjectTarget.ctx?.id,
-                            methodName: `RpcTarget.${propertyName}`,
+                            methodName: `RpcTarget.${safePropertyName}`,
                             args,
                         },
+                        durableObjectTarget,
                     });
                 },
             });
@@ -394,6 +422,7 @@ async function instrumentAndExecute(traceParent, durableObjectTarget, name, exec
         },
         wrapStorage: true,
         ttlMs: durableObjectTarget.ttlMs,
+        durableObjectTarget,
     });
 }
 
@@ -411,6 +440,7 @@ function wrapResultIfRpcTarget(result, durableObjectTarget) {
 function wrapServerDurableRPC(durableObj) {
     return new Proxy(durableObj, {
         get: (durableObjectTarget, propertyName) => {
+            const safePropertyName = sanitizeProxyPropertyName(propertyName);
             if (propertyName === 'sql') {
                 return wrapSql(durableObjectTarget[propertyName]);
             }
@@ -440,7 +470,7 @@ function wrapServerDurableRPC(durableObj) {
                             const result = await instrumentAndExecute(
                                 traceParent,
                                 durableObjectTarget,
-                                propertyName,
+                                safePropertyName,
                                 () => Reflect.apply(originalMethod, thisContext, args),
                                 args, // Pass args for debugging
                             );
@@ -493,6 +523,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 executor: () => super.fetch(request, context),
                 wrapStorage: true,
                 ttlMs: this.ttlMs,
+                durableObjectTarget: this,
             });
         }
 
@@ -524,6 +555,7 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 executor: () => super.alarm(),
                 wrapStorage: true,
                 ttlMs: this.ttlMs,
+                durableObjectTarget: this,
             });
         }
     };
