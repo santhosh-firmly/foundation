@@ -39,6 +39,11 @@ export default [
             react: {
                 version: '999.999.999',
             },
+            'import/resolver': {
+                node: {
+                    extensions: ['.js', '.mjs', '.cjs'],
+                },
+            },
         },
         rules: {
             'prettier/prettier': [
