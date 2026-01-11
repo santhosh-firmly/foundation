@@ -20,11 +20,22 @@ const isDurableObject = instanceOf('durableobjectnamespace');
 // TODO: Make wrapping a reactive task
 export function wrapEnv(tracer, env) {
     const wrappedEnv = {};
+
+    // Parse NS_SERVICES for namespace routing (WFP per-tenant namespaces)
+    const nsServices = (env.NS_SERVICES || '').split(',').filter(Boolean);
+    const hasNS = env.NS && typeof env.NS.get === 'function';
+
     for (const key of Object.keys(env)) {
         if (isDurableObject(env[key])) {
             wrappedEnv[key] = wrapDurableObject(tracer, key, env[key]);
         } else if (isServiceOrCertBinding(env[key])) {
-            wrappedEnv[key] = wrapFetcher(tracer, key, env[key], 'Service/Certificate Binding');
+            // Route through namespace dispatch if service is in NS_SERVICES
+            if (hasNS && nsServices.includes(key)) {
+                const nsWorker = env.NS.get(key);
+                wrappedEnv[key] = wrapFetcher(tracer, key, nsWorker, 'Namespace Service');
+            } else {
+                wrappedEnv[key] = wrapFetcher(tracer, key, env[key], 'Service/Certificate Binding');
+            }
         } else if (isKV(env[key])) {
             wrappedEnv[key] = wrapKV(tracer, key, env[key]);
         } else if (isR2(env[key])) {
