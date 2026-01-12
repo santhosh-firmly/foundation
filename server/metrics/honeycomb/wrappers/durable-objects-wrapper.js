@@ -38,9 +38,21 @@ function sanitizeProxyPropertyName(propertyName) {
  * Checks if a value is an RpcTarget instance.
  * RpcTarget instances are returned from DO methods and need special handling
  * to ensure their methods run within the proper context.
+ *
+ * Uses both instanceof and constructor.name checks for robustness in deployed
+ * environments where instanceof may fail due to bundling/module context issues.
  */
 function isRpcTarget(value) {
-    return value instanceof RpcTarget;
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+    // Try instanceof first (works in most cases)
+    if (value instanceof RpcTarget) {
+        return true;
+    }
+    // Fallback to constructor.name check for deployed environments
+    // where instanceof may fail due to bundling/module context differences
+    return value.constructor?.name === 'RpcTarget';
 }
 
 /**
