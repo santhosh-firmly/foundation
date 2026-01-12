@@ -83,6 +83,97 @@ describe('Client', () => {
             expect(mockInstanceMethods.fetch).toHaveBeenCalled();
             expect(spans).toHaveLength(3); // One span for each method call
         });
+
+        it('should wrap getByName method and trace the stub', async () => {
+            const { tracer, spans } = createTestContext();
+            const mockInstanceMethods = {
+                fetch: vi.fn(),
+            };
+            const mockDO = {
+                getByName: vi.fn().mockReturnValue({
+                    id: { toString: () => 'stub-id', name: 'my-stub-name' },
+                    fetch: mockInstanceMethods.fetch,
+                }),
+            };
+
+            const wrapped = wrapDurableObject(tracer, 'testBinding', mockDO);
+            const instance = await wrapped.getByName('my-stub-name');
+            await instance.fetch(new Request('http://test.com'));
+
+            expect(mockDO.getByName).toHaveBeenCalledWith('my-stub-name');
+            expect(mockInstanceMethods.fetch).toHaveBeenCalled();
+            expect(spans).toHaveLength(1); // One span for fetch
+        });
+
+        it('should sanitize name in getByName to prevent log injection', async () => {
+            const { tracer, spans } = createTestContext();
+            const mockInstanceMethods = {
+                fetch: vi.fn(),
+            };
+            // Simulate a stub without an id property (uses fallback)
+            const mockDO = {
+                getByName: vi.fn().mockReturnValue({
+                    fetch: mockInstanceMethods.fetch,
+                }),
+            };
+
+            const wrapped = wrapDurableObject(tracer, 'testBinding', mockDO);
+            // Attempt log injection via newline characters
+            const maliciousName = 'normal\ninjected log line\rmore injection';
+            const instance = await wrapped.getByName(maliciousName);
+            await instance.fetch(new Request('http://test.com'));
+
+            // Verify the name was sanitized in the span data
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    durable_object: expect.objectContaining({
+                        // Newlines and carriage returns should be replaced with underscores
+                        name: 'normal_injected log line_more injection',
+                    }),
+                }),
+            );
+        });
+
+        it('should return unwrapped stub when id is null or undefined', async () => {
+            const { tracer, spans } = createTestContext();
+            const originalFetch = vi.fn().mockResolvedValue(new Response('ok'));
+            const mockDO = {
+                get: vi.fn().mockReturnValue({
+                    fetch: originalFetch,
+                }),
+            };
+
+            const wrapped = wrapDurableObject(tracer, 'testBinding', mockDO);
+            // Pass null as id - should return unwrapped stub
+            const instance = await wrapped.get(null);
+            await instance.fetch(new Request('http://test.com'));
+
+            // The stub should work but not be traced (no spans created)
+            expect(originalFetch).toHaveBeenCalled();
+            expect(spans).toHaveLength(0); // No tracing when id is null
+        });
+
+        it('should handle getByName with empty string and null stub.id gracefully', async () => {
+            const { tracer, spans } = createTestContext();
+            const originalFetch = vi.fn().mockResolvedValue(new Response('ok'));
+            const mockDO = {
+                getByName: vi.fn().mockReturnValue({
+                    id: null, // Explicitly null id - fallback id object will be created
+                    fetch: originalFetch,
+                }),
+            };
+
+            const wrapped = wrapDurableObject(tracer, 'testBinding', mockDO);
+            // Empty string name with null stub.id uses fallback { toString: () => '', name: '' }
+            const instance = await wrapped.getByName('');
+
+            // The stub should still be wrapped and functional (fallback id is truthy object)
+            expect(mockDO.getByName).toHaveBeenCalledWith('');
+            await instance.fetch(new Request('http://test.com'));
+            expect(originalFetch).toHaveBeenCalled();
+            // Verify tracing still works with fallback id
+            expect(spans).toHaveLength(1);
+        });
     });
 
     describe('wrapDurableObjectRPC', () => {

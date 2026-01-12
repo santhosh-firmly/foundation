@@ -4,6 +4,8 @@ import { isEmpty } from '../utils/dash.js';
 import { sendFetchToDebugger } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
 
+import { getWebBotAuthSignatureHeaders, shouldUseWebBotAuth } from './web-bot-auth.js';
+
 const logger = getLogger('HttpClient');
 
 // Adds secret headers for destination hostname
@@ -168,6 +170,17 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
     addSecretHeaders(context, url, headers);
 
     return useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
+        if (shouldUseWebBotAuth(context.env)) {
+            const signatureHeaders = await getWebBotAuthSignatureHeaders(urlToBeFetched, method, headers, context.env, {
+                expiresInMs: opts.webBotAuthExpiresInMs,
+                created: opts.webBotAuthCreated,
+                expires: opts.webBotAuthExpires,
+            });
+            if (signatureHeaders) {
+                Object.assign(headers, signatureHeaders);
+            }
+        }
+
         const response = await fetcher(urlToBeFetched, {
             ...opts,
             method,
@@ -340,6 +353,9 @@ async function processResponse(response) {
 //     maxRetryCount = 3,
 //     ...opts
 // }
+//
+// Web Bot Auth is enabled via WEB_BOT_AUTH_ENABLED environment variable (set to 'true' or '1')
+// Required env vars: WEB_BOT_PRIVATE_KEY, WEB_BOT_PUBLIC_KEY, WEB_BOT_AUTH_KEY_DIRECTORY_URL
 
 export async function request(context, opts) {
     const updateCookieJar = opts.updateCookieJar ?? true;
