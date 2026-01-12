@@ -4,8 +4,6 @@ import { isEmpty } from '../utils/dash.js';
 import { sendFetchToDebugger } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
 
-import { getWebBotAuthSignatureHeaders, shouldUseWebBotAuth } from './web-bot-auth.js';
-
 const logger = getLogger('HttpClient');
 
 // Adds secret headers for destination hostname
@@ -170,17 +168,6 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
     addSecretHeaders(context, url, headers);
 
     return useProxy(context, url, headers, opts, async (fetcher, urlToBeFetched, headers) => {
-        if (shouldUseWebBotAuth(context.env)) {
-            const signatureHeaders = await getWebBotAuthSignatureHeaders(urlToBeFetched, method, headers, context.env, {
-                expiresInMs: opts.webBotAuthExpiresInMs,
-                created: opts.webBotAuthCreated,
-                expires: opts.webBotAuthExpires,
-            });
-            if (signatureHeaders) {
-                Object.assign(headers, signatureHeaders);
-            }
-        }
-
         const response = await fetcher(urlToBeFetched, {
             ...opts,
             method,
