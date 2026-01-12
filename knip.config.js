@@ -10,7 +10,7 @@ const globalConfig = {
         '.': {
             ignore: ['utils/dash.js'], // utils/dash.js - filterObjectBy|OmitBy Duplicated and used by other packages.
             ignoreBinaries: ['check-outdated'],
-            ignoreDependencies: ['cross-env', 'cloudflare'],
+            ignoreDependencies: ['cross-env', 'cloudflare', 'web-bot-auth'],
         },
     },
 };

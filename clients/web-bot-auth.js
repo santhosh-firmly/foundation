@@ -1,5 +1,9 @@
-import { signatureHeaders } from 'web-bot-auth';
-import { signerFromJWK } from 'web-bot-auth/crypto';
+import * as webBotAuth from 'web-bot-auth';
+// eslint-disable-next-line import/extensions, import/no-unresolved
+import * as webBotAuthCrypto from 'web-bot-auth/crypto';
+
+const { signatureHeaders } = webBotAuth;
+const { signerFromJWK } = webBotAuthCrypto;
 
 import { getLogger } from '../utils/log.js';
 
@@ -82,7 +86,7 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
         return {
             'Signature-Agent': `"${keys.keyDirectoryUrl}"`,
             'Signature-Input': signatureHeadersObj['Signature-Input'],
-            'Signature': signatureHeadersObj['Signature'],
+            Signature: signatureHeadersObj['Signature'],
             'User-Agent': 'FirmlyBot/1.0',
         };
     } catch (error) {
