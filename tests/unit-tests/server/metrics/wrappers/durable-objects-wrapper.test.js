@@ -6,6 +6,7 @@ import {
     wrapDurableObjectRPC,
     wrapStateStorage,
     wrapSql,
+    wrapRpcTarget,
 } from '../../../../../server/metrics/honeycomb/wrappers/durable-objects-wrapper.js';
 import { contextStore } from '../../../../../server/stores.js';
 import * as debugUtils from '../../../../../utils/debug-utils.js';
@@ -545,6 +546,166 @@ describe('Server', () => {
                     }),
                 }),
             );
+        });
+    });
+
+    describe('wrapRpcTarget', () => {
+        // Mock RpcTarget class for testing
+        class MockRpcTarget {
+            constructor() {
+                this.callCount = 0;
+            }
+
+            async testMethod(arg1, arg2) {
+                this.callCount++;
+                return { result: 'success', args: [arg1, arg2] };
+            }
+
+            async ['evil\nmethod'](arg1) {
+                this.callCount++;
+                return { result: 'success', args: [arg1] };
+            }
+
+            get nonFunctionProp() {
+                return 'non-function';
+            }
+        }
+
+        it('should pass through non-function properties unchanged', () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Non-function properties should pass through
+            expect(wrapped.nonFunctionProp).toBe('non-function');
+        });
+
+        it('should wrap function calls and handle no trace context', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            const result = await wrapped.testMethod('arg1', 'arg2');
+
+            expect(result.result).toBe('success');
+            expect(result.args).toEqual(['arg1', 'arg2']);
+            expect(rpcTarget.callCount).toBe(1);
+        });
+
+        it('should handle trace context without full tracing when skipTrace is true', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: true, // Skip tracing
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Call with trace context, but skipTrace is true
+            const argsWithTrace = ['arg1', 'arg2', { __traceContext: { traceparent: 'test-trace' } }];
+            const result = await wrapped.testMethod(...argsWithTrace);
+
+            expect(result.result).toBe('success');
+            // The trace context arg should have been removed
+            expect(result.args).toEqual(['arg1', 'arg2']);
+            expect(rpcTarget.callCount).toBe(1);
+        });
+
+        it('should handle full instrumentation with trace context', async () => {
+            const rpcTarget = new MockRpcTarget();
+            const waitUntilPromises = [];
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
+                skipTrace: false,
+                version: '1.0',
+                tracerConfig: { apiKey: 'test', dataset: 'test' },
+                name: 'TestDO',
+            };
+
+            // `runWithInstrumentation` schedules trace flushing via ctx.waitUntil, which triggers
+            // a Honeycomb batch send. Mock it to avoid real network.
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test').reply(200);
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            // Call with trace context for full instrumentation
+            const argsWithTrace = ['arg1', 'arg2', { __traceContext: { traceparent: 'test-trace' } }];
+            const result = await wrapped.testMethod(...argsWithTrace);
+
+            expect(result.result).toBe('success');
+            expect(result.args).toEqual(['arg1', 'arg2']); // Trace context removed
+            expect(rpcTarget.callCount).toBe(1);
+
+            // Make sure scheduled trace flushing work has a chance to run so fetch mocks are consumed
+            await Promise.allSettled(waitUntilPromises);
+
+            // Ensure we extended the worker lifetime using the ORIGINAL (unwrapped) DO ctx
+            expect(durableObjectTarget.ctx.waitUntil).toHaveBeenCalled();
+        });
+
+        it('should sanitize RpcTarget property names used in debug/metrics labels', async () => {
+            const mockSendRpcToDebugger = vi.spyOn(debugUtils, 'sendRpcToDebugger').mockImplementation(() => {});
+
+            const rpcTarget = new MockRpcTarget();
+            const waitUntilPromises = [];
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
+                skipTrace: false,
+                version: '1.0',
+                tracerConfig: { apiKey: 'test', dataset: 'test' },
+                name: 'TestDO',
+            };
+
+            createFetchMock('https://api.honeycomb.io').post('/1/batch/test').reply(200);
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            const argsWithTrace = ['arg1', { __traceContext: { traceparent: 'test-trace' } }];
+
+            await wrapped['evil\nmethod'](...argsWithTrace);
+            await Promise.allSettled(waitUntilPromises);
+
+            expect(mockSendRpcToDebugger).toHaveBeenCalled();
+            const methodName = mockSendRpcToDebugger.mock.calls[0][3];
+            expect(methodName).toBe('TestDO.RpcTarget.evil_method');
+            expect(methodName).not.toContain('\n');
+            expect(methodName).not.toContain('\r');
+
+            mockSendRpcToDebugger.mockRestore();
+        });
+
+        it('should handle method calls that throw errors', async () => {
+            class ErrorRpcTarget extends MockRpcTarget {
+                async testMethod() {
+                    throw new Error('Test error');
+                }
+            }
+
+            const rpcTarget = new ErrorRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: 'test-id' },
+                skipTrace: false,
+                version: '1.0',
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            await expect(wrapped.testMethod()).rejects.toThrow('Test error');
         });
     });
 

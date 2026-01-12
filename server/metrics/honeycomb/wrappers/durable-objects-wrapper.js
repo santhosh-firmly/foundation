@@ -1,3 +1,5 @@
+import { RpcTarget } from 'cloudflare:workers';
+
 import { createContext } from '../../../../platforms/cloudflare/router.js';
 import { sendRpcToDebugger } from '../../../../utils/debug-utils.js';
 import { wrapConsole } from '../../../../utils/log.js';
@@ -9,6 +11,100 @@ import { Tracer } from '../tracer.js';
 import { contextStore } from './../../../stores.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapCtx, wrapEnv } from './module-wrapper.js';
+
+/**
+ * Sanitizes Proxy property names for safe use in span names and debug strings.
+ *
+ * Proxy `get` traps receive attacker-controlled property keys. If we interpolate those
+ * directly into metrics/logs, newlines/control chars can corrupt downstream parsing.
+ *
+ * NOTE: This must NOT be used for property access; only for diagnostics/metrics labels.
+ *
+ * @param {string|symbol} propertyName
+ * @returns {string}
+ */
+function sanitizeProxyPropertyName(propertyName) {
+    const raw = typeof propertyName === 'string' ? propertyName : String(propertyName);
+    // Replace control characters (including CR/LF) to prevent log/metrics injection
+    const sanitized = raw
+        .replace(/[\u0000-\u001F\u007F]/g, '_') // eslint-disable-line no-control-regex -- intentional
+        .replace(/_+/g, '_')
+        .trim();
+    // Avoid unbounded label growth in metrics/logs
+    return sanitized.length > 160 ? sanitized.slice(0, 160) : sanitized;
+}
+
+/**
+ * Checks if a value is an RpcTarget instance.
+ * RpcTarget instances are returned from DO methods and need special handling
+ * to ensure their methods run within the proper context.
+ *
+ * Uses both instanceof and constructor.name checks for robustness in deployed
+ * environments where instanceof may fail due to bundling/module context issues.
+ */
+function isRpcTarget(value) {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+    // Try instanceof first (works in most cases)
+    if (value instanceof RpcTarget) {
+        return true;
+    }
+    // Fallback to constructor.name check for deployed environments
+    // where instanceof may fail due to bundling/module context differences
+    return value.constructor?.name === 'RpcTarget';
+}
+
+/**
+ * Wraps an RpcTarget instance so that all its method calls run within contextStore.
+ * This is necessary because RpcTarget method invocations bypass the normal DO wrapper
+ * that sets up the context.
+ *
+ * @param {RpcTarget} rpcTarget - The RpcTarget instance to wrap
+ * @param {Object} durableObjectTarget - The parent DO instance for context creation
+ * @returns {Proxy} Wrapped RpcTarget with context preservation
+ */
+export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
+    return new Proxy(rpcTarget, {
+        get: (target, propertyName) => {
+            const safePropertyName = sanitizeProxyPropertyName(propertyName);
+            const prop = Reflect.get(target, propertyName);
+            if (typeof prop !== 'function') return prop;
+
+            return new Proxy(prop, {
+                apply: async (originalMethod, thisContext, args) => {
+                    const traceParent = args[args.length - 1]?.__traceContext?.traceparent;
+                    const hasTraceContext = !!traceParent;
+
+                    if (hasTraceContext) args.pop();
+
+                    // Use basic context for: no trace context OR skip tracing
+                    if (!hasTraceContext || durableObjectTarget.skipTrace) {
+                        const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
+                        return contextStore.run(context, async () => {
+                            return Reflect.apply(originalMethod, thisContext, args);
+                        });
+                    }
+
+                    // Full instrumentation with tracing - reuse instrumentAndExecute
+                    const spanName = `${durableObjectTarget.name}.RpcTarget.${safePropertyName}`;
+                    return instrumentAndExecute(traceParent, durableObjectTarget, spanName, () => Reflect.apply(originalMethod, thisContext, args), args, { wrapStorage: false });
+                },
+            });
+        },
+    });
+}
+
+/**
+ * Wraps a result value, checking if it's an RpcTarget that needs special handling.
+ * RpcTarget instances need to be wrapped so their method calls run within contextStore.
+ */
+function wrapResultIfRpcTarget(result, durableObjectTarget) {
+    if (isRpcTarget(result)) {
+        return wrapRpcTarget(result, durableObjectTarget);
+    }
+    return result;
+}
 
 function addTraceContext(span, args) {
     const traceHeaders = span.eventMeta.trace.getHeaders();
@@ -257,13 +353,15 @@ export function wrapSql(sql) {
     });
 }
 
-async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor, args) {
+async function instrumentAndExecute(traceParent, durableObjectTarget, name, executor, args, { wrapStorage = true } = {}) {
     const traceContext = TraceContext.newTraceContextFromParentHeader(traceParent);
     const tracer = new DurableObjectTracer(null, durableObjectTarget.tracerConfig, name, durableObjectTarget.ctx.id, traceContext);
     const env = wrapEnv(tracer, durableObjectTarget.env);
     const ctx = wrapCtx(tracer, durableObjectTarget.ctx);
     const context = await createContext({ tracer }, env, ctx, durableObjectTarget.version);
-    context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
+    if (wrapStorage) {
+        context.storage = wrapStateStorage(context, durableObjectTarget.ttlMs);
+    }
 
     return contextStore.run(context, async () => {
         wrapConsole();
@@ -292,6 +390,7 @@ async function instrumentAndExecute(traceParent, durableObjectTarget, name, exec
 function wrapServerDurableRPC(durableObj) {
     return new Proxy(durableObj, {
         get: (durableObjectTarget, propertyName) => {
+            const safePropertyName = sanitizeProxyPropertyName(propertyName);
             if (propertyName === 'sql') {
                 return wrapSql(durableObjectTarget[propertyName]);
             }
@@ -302,7 +401,8 @@ function wrapServerDurableRPC(durableObj) {
                         if (propertyName !== 'fetch') {
                             const traceParent = args[args.length - 1]?.__traceContext?.traceparent;
                             if (!traceParent) {
-                                return originalMethod.apply(thisContext, args);
+                                const result = await originalMethod.apply(thisContext, args);
+                                return wrapResultIfRpcTarget(result, durableObjectTarget);
                             }
 
                             // This is an RPC from an instrument service
@@ -311,20 +411,23 @@ function wrapServerDurableRPC(durableObj) {
                             if (durableObjectTarget.skipTrace) {
                                 const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
                                 return contextStore.run(context, async () => {
-                                    return Reflect.apply(originalMethod, thisContext, args);
+                                    const result = await Reflect.apply(originalMethod, thisContext, args);
+                                    return wrapResultIfRpcTarget(result, durableObjectTarget);
                                 });
                             }
 
                             // Pass the args to instrumentAndExecute for debugging
-                            return await instrumentAndExecute(
+                            const result = await instrumentAndExecute(
                                 traceParent,
                                 durableObjectTarget,
-                                propertyName,
+                                safePropertyName,
                                 () => Reflect.apply(originalMethod, thisContext, args),
                                 args, // Pass args for debugging
                             );
+                            return wrapResultIfRpcTarget(result, durableObjectTarget);
                         }
-                        return originalMethod.apply(thisContext, args);
+                        const result = await originalMethod.apply(thisContext, args);
+                        return wrapResultIfRpcTarget(result, durableObjectTarget);
                     },
                 });
             }
