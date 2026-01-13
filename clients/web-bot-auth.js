@@ -13,7 +13,7 @@ const logger = getLogger('WebBotAuth');
  * Get Web Bot Auth keys from environment
  * Environment variables are already loaded into env by the foundation library
  * @param {Object} env - Worker environment (env vars already loaded)
- * @returns {Object|null} Keys object with privateKey and keyDirectoryUrl, or null
+ * @returns {Object|null} Keys object with privateKey, publicKey, and keyDirectoryUrl, or null
  */
 function getWebBotAuthKeys(env) {
     if (!env.WEB_BOT_PRIVATE_KEY) {
@@ -27,6 +27,11 @@ function getWebBotAuthKeys(env) {
         return null;
     }
 
+    // Get public key from env if available, otherwise we'll derive it
+    const publicKey = env.WEB_BOT_PUBLIC_KEY
+        ? (typeof env.WEB_BOT_PUBLIC_KEY === 'string' ? env.WEB_BOT_PUBLIC_KEY.trim() : env.WEB_BOT_PUBLIC_KEY)
+        : null;
+
     // Key directory URL from env (required)
     const keyDirectoryUrl = env.WEB_BOT_AUTH_KEY_DIRECTORY_URL;
     if (!keyDirectoryUrl) {
@@ -36,6 +41,7 @@ function getWebBotAuthKeys(env) {
 
     return {
         privateKey,
+        publicKey,
         keyDirectoryUrl,
     };
 }
@@ -61,6 +67,7 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
             kty: 'OKP',
             crv: 'Ed25519',
             d: keys.privateKey,
+            x: keys.publicKey,
         };
 
         const signer = await signerFromJWK(jwk);
