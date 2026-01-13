@@ -86,7 +86,7 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
         return {
             'Signature-Agent': `"${keys.keyDirectoryUrl}"`,
             'Signature-Input': signatureHeadersObj['Signature-Input'],
-            Signature: signatureHeadersObj['Signature'],
+            'Signature': signatureHeadersObj['Signature'],
             'User-Agent': 'FirmlyBot/1.0',
         };
     } catch (error) {
