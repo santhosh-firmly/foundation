@@ -97,7 +97,7 @@ export async function getWebBotAuthSignatureHeaders(url, method, headers, env, o
             'User-Agent': 'FirmlyBot/1.0',
         };
     } catch (error) {
-        logger.error('getWebBotAuthSignatureHeaders', 'Failed to generate Web Bot Auth headers', error);
+        logger.error('getWebBotAuthSignatureHeaders', 'Failed to generate Web Bot Auth headers', error.message);
         return null;
     }
 }
