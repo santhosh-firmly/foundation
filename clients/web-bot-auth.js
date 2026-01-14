@@ -16,23 +16,14 @@ const logger = getLogger('WebBotAuth');
  * @returns {Object|null} Keys object with privateKey, publicKey, and keyDirectoryUrl, or null
  */
 function getWebBotAuthKeys(env) {
-    if (!env.WEB_BOT_PRIVATE_KEY) {
-        return null;
-    }
-
-    // Trim whitespace from secrets
     const privateKey = typeof env.WEB_BOT_PRIVATE_KEY === 'string' ? env.WEB_BOT_PRIVATE_KEY.trim() : env.WEB_BOT_PRIVATE_KEY;
+    const publicKey = typeof env.WEB_BOT_PUBLIC_KEY === 'string' ? env.WEB_BOT_PUBLIC_KEY.trim() : env.WEB_BOT_PUBLIC_KEY;
 
-    if (!privateKey) {
+    if (!privateKey || !publicKey) {
+        logger.warn('getWebBotAuthKeys', 'WEB_BOT_PRIVATE_KEY or WEB_BOT_PUBLIC_KEY not configured');
         return null;
     }
 
-    // Get public key from env if available, otherwise we'll derive it
-    const publicKey = env.WEB_BOT_PUBLIC_KEY
-        ? (typeof env.WEB_BOT_PUBLIC_KEY === 'string' ? env.WEB_BOT_PUBLIC_KEY.trim() : env.WEB_BOT_PUBLIC_KEY)
-        : null;
-
-    // Key directory URL from env (required)
     const keyDirectoryUrl = env.WEB_BOT_AUTH_KEY_DIRECTORY_URL;
     if (!keyDirectoryUrl) {
         logger.warn('getWebBotAuthKeys', 'WEB_BOT_AUTH_KEY_DIRECTORY_URL not configured');
