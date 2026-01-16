@@ -33,25 +33,14 @@ export class FirmlyError {
 export class FirmlyAlertableError extends FirmlyError {
     constructor(e) {
         super(e);
-        // Always define _isAlertable as non-enumerable, defaulting to true if not provided.
-        // This ensures it doesn't appear in JSON responses or Object.keys().
-        Object.defineProperty(this, '_isAlertable', {
-            value: this._isAlertable === undefined ? true : this._isAlertable,
-            enumerable: false,
-            writable: true,
-            configurable: true,
-        });
     }
     // cspell:ignore alertable
     isFirmlyAlertableError() {
-        return this._isAlertable !== false;
+        return true;
     }
 
-    setNonAlertable() {
-        // Return a new instance with _isAlertable set to false, without mutating the original
-        const nonAlertableInstance = this.extend({});
-        nonAlertableInstance._isAlertable = false;
-        return nonAlertableInstance;
+    makeNonAlertable() {
+        return new FirmlyError(this);
     }
 }
 
