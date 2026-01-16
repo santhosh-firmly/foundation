@@ -31,9 +31,6 @@ export class FirmlyError {
 }
 
 export class FirmlyAlertableError extends FirmlyError {
-    constructor(e) {
-        super(e);
-    }
     // cspell:ignore alertable
     isFirmlyAlertableError() {
         return true;
