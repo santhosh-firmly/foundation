@@ -1400,7 +1400,7 @@ describe('Router', () => {
                 error: 'BadRequest',
                 description: 'Bad request error',
             });
-            const error = alertableError.setNonAlertable();
+            const error = alertableError.makeNonAlertable();
             const handler = vi.fn().mockRejectedValue(error);
             router.registerRoutes([
                 {
@@ -1824,7 +1824,7 @@ describe('Router', () => {
             await router.handler.fetch(request, {}, {});
 
             // Error should be marked as non-alertable by handleExpectedError
-            expect(mockedContext.res.body._isAlertable).toBe(false);
+            // makeNonAlertable() returns a FirmlyError instance (not FirmlyAlertableError)
             expect(mockedContext.res.body.isFirmlyAlertableError()).toBe(false);
             // Should not alert
             expect(alertFunction).not.toHaveBeenCalled();
