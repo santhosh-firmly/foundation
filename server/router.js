@@ -211,11 +211,15 @@ const handleExpectedError = async (context, e, route) => {
         context.ctx.waitUntil(() => postAlertToTeams(context, context.env?.TEAMS_URL, errToTeams));
     } else {
         // Check if there's a non-alertable version of this error in expectedErrors
-        const expectedErrorEntry = route.expectedErrors.find((expectedErr) => expectedErr?.error === e.error);
-        if (expectedErrorEntry && expectedErrorEntry._isAlertable === false) {
-            // Mark the thrown error as non-alertable to match the expectedErrors configuration
-            e._isAlertable = false;
-            context.res.body._isAlertable = false;
+        if (route.expectedErrors) {
+            const expectedErrorEntry = route.expectedErrors.find((expectedErr) => expectedErr?.error === e.error);
+            if (expectedErrorEntry && expectedErrorEntry.isFirmlyAlertableError() === false) {
+                // Convert the error to non-alertable to match the expectedErrors configuration
+                if (e.makeNonAlertable) {
+                    const nonAlertableError = e.makeNonAlertable();
+                    context.res.body = nonAlertableError;
+                }
+            }
         }
     }
 };
@@ -255,7 +259,7 @@ function processRequest(route, handler, appVersion, appName) {
             try {
                 return await handleRequestProcessing(context, route, handler);
             } catch (e) {
-                // Create a clean error object without internal properties like _isAlertable
+                // Create a clean error object
                 const cleanError =
                     e.isFirmlyError?.() ?
                         {
