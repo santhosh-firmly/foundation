@@ -62,31 +62,19 @@ describe('Errors', () => {
 
     describe('FirmlyAlertableError', () => {
         describe('constructor', () => {
-            it('Should set _isAlertable to true by default', () => {
+            it('Should create an instance with all properties', () => {
                 const error = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
                     description: 'Test description',
                 });
 
-                expect(error._isAlertable).toBe(true);
+                expect(error.code).toBe(404);
+                expect(error.error).toBe('TestError');
+                expect(error.description).toBe('Test description');
             });
 
-            it('Should make _isAlertable non-enumerable', () => {
-                const error = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                });
-
-                const propertyDescriptor = Object.getOwnPropertyDescriptor(error, '_isAlertable');
-                expect(propertyDescriptor.enumerable).toBe(false);
-                expect(propertyDescriptor.value).toBe(true);
-                expect(propertyDescriptor.writable).toBe(true);
-                expect(propertyDescriptor.configurable).toBe(true);
-            });
-
-            it('Should not appear in JSON.stringify output', () => {
+            it('Should serialize correctly in JSON.stringify', () => {
                 const error = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
@@ -96,13 +84,12 @@ describe('Errors', () => {
                 const jsonString = JSON.stringify(error);
                 const parsed = JSON.parse(jsonString);
 
-                expect(parsed._isAlertable).toBeUndefined();
                 expect(parsed.code).toBe(404);
                 expect(parsed.error).toBe('TestError');
                 expect(parsed.description).toBe('Test description');
             });
 
-            it('Should not appear in Object.keys()', () => {
+            it('Should include all properties in Object.keys()', () => {
                 const error = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
@@ -110,28 +97,14 @@ describe('Errors', () => {
                 });
 
                 const keys = Object.keys(error);
-                expect(keys).not.toContain('_isAlertable');
                 expect(keys).toContain('code');
                 expect(keys).toContain('error');
                 expect(keys).toContain('description');
             });
-
-            it('Should preserve _isAlertable if already defined and ensure it is non-enumerable', () => {
-                const error = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                    _isAlertable: false,
-                });
-
-                expect(error._isAlertable).toBe(false);
-                const propertyDescriptor = Object.getOwnPropertyDescriptor(error, '_isAlertable');
-                expect(propertyDescriptor.enumerable).toBe(false);
-            });
         });
 
         describe('isFirmlyAlertableError', () => {
-            it('Should return true when _isAlertable is true', () => {
+            it('Should always return true', () => {
                 const error = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
@@ -139,39 +112,10 @@ describe('Errors', () => {
                 });
 
                 expect(error.isFirmlyAlertableError()).toBe(true);
-            });
-
-            it('Should return true when _isAlertable is undefined', () => {
-                const error = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                });
-
-                // Manually set to undefined (though constructor should prevent this)
-                Object.defineProperty(error, '_isAlertable', {
-                    value: undefined,
-                    enumerable: false,
-                    writable: true,
-                    configurable: true,
-                });
-
-                expect(error.isFirmlyAlertableError()).toBe(true);
-            });
-
-            it('Should return false when _isAlertable is false', () => {
-                const error = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                });
-
-                error._isAlertable = false;
-                expect(error.isFirmlyAlertableError()).toBe(false);
             });
         });
 
-        describe('setNonAlertable', () => {
+        describe('makeNonAlertable', () => {
             it('Should return a new instance without mutating the original', () => {
                 const originalError = new FirmlyAlertableError({
                     code: 404,
@@ -179,7 +123,7 @@ describe('Errors', () => {
                     description: 'Test description',
                 });
 
-                const nonAlertableError = originalError.setNonAlertable();
+                const nonAlertableError = originalError.makeNonAlertable();
 
                 expect(originalError.isFirmlyAlertableError()).toBe(true);
                 expect(nonAlertableError.isFirmlyAlertableError()).toBe(false);
@@ -193,66 +137,40 @@ describe('Errors', () => {
                     description: 'Test description',
                 });
 
-                const nonAlertableError = originalError.setNonAlertable();
+                const nonAlertableError = originalError.makeNonAlertable();
 
                 expect(nonAlertableError.code).toBe(404);
                 expect(nonAlertableError.error).toBe('TestError');
                 expect(nonAlertableError.description).toBe('Test description');
             });
 
-            it('Should set _isAlertable to false on the new instance', () => {
+            it('Should serialize correctly in JSON.stringify', () => {
                 const originalError = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
                     description: 'Test description',
                 });
 
-                const nonAlertableError = originalError.setNonAlertable();
-
-                expect(nonAlertableError._isAlertable).toBe(false);
-            });
-
-            it('Should make _isAlertable non-enumerable on the new instance', () => {
-                const originalError = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                });
-
-                const nonAlertableError = originalError.setNonAlertable();
-
-                const propertyDescriptor = Object.getOwnPropertyDescriptor(nonAlertableError, '_isAlertable');
-                expect(propertyDescriptor.enumerable).toBe(false);
-                expect(propertyDescriptor.value).toBe(false);
-            });
-
-            it('Should not include _isAlertable in JSON.stringify output', () => {
-                const originalError = new FirmlyAlertableError({
-                    code: 404,
-                    error: 'TestError',
-                    description: 'Test description',
-                });
-
-                const nonAlertableError = originalError.setNonAlertable();
+                const nonAlertableError = originalError.makeNonAlertable();
                 const jsonString = JSON.stringify(nonAlertableError);
                 const parsed = JSON.parse(jsonString);
 
-                expect(parsed._isAlertable).toBeUndefined();
                 expect(parsed.code).toBe(404);
                 expect(parsed.error).toBe('TestError');
                 expect(parsed.description).toBe('Test description');
             });
 
-            it('Should return an instance of FirmlyAlertableError', () => {
+            it('Should return an instance of FirmlyError', () => {
                 const originalError = new FirmlyAlertableError({
                     code: 404,
                     error: 'TestError',
                     description: 'Test description',
                 });
 
-                const nonAlertableError = originalError.setNonAlertable();
+                const nonAlertableError = originalError.makeNonAlertable();
 
-                expect(nonAlertableError).toBeInstanceOf(FirmlyAlertableError);
+                expect(nonAlertableError).toBeInstanceOf(FirmlyError);
+                expect(nonAlertableError).not.toBeInstanceOf(FirmlyAlertableError);
                 expect(nonAlertableError.isFirmlyError()).toBe(true);
             });
 
@@ -267,7 +185,7 @@ describe('Errors', () => {
                     description: 'Extended description',
                 });
 
-                const nonAlertableError = extendedError.setNonAlertable();
+                const nonAlertableError = extendedError.makeNonAlertable();
 
                 expect(extendedError.isFirmlyAlertableError()).toBe(true);
                 expect(nonAlertableError.isFirmlyAlertableError()).toBe(false);
