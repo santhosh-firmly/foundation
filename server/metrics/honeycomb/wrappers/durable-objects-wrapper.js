@@ -235,7 +235,7 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
         });
         addTraceContext(span, args);
 
-        // Store parent tracer (CardService) directly on DO instance for RpcTarget
+        // Store parent tracer (eg: Cart service) directly on DO instance for RpcTarget
         // This allows RpcTarget to create direct child spans from CardService
         doTarget._parentTracer = tracer;
 
