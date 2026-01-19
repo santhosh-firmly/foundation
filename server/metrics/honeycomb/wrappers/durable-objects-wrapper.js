@@ -168,12 +168,22 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 }
 
 /**
+ * Checks if a value is an RpcStub function returned by Cloudflare's RPC.
+ * RpcStub is a function returned when an RpcTarget is serialized through RPC.
+ */
+function isRpcTargetStub(value) {
+    // RpcStub is a function returned by Cloudflare's RPC when an RpcTarget is serialized
+    // It has constructor name "RpcStub" and is callable
+    return typeof value === 'function' && value.constructor?.name === 'RpcStub';
+}
+
+/**
  * Wraps a result value, checking if it's an RpcTarget that needs special handling.
  * RpcTarget instances need to be wrapped so their method calls run within contextStore.
  */
 function wrapResultIfRpcTarget(result, durableObjectTarget) {
-    // Only check for direct RpcTarget
-    if (isRpcTarget(result)) {
+    // Check for RpcTargetStub (function returned by Cloudflare RPC for serialized RpcTarget) or RpcTarget
+    if (isRpcTargetStub(result) || isRpcTarget(result)) {
         // Ensure we have a tracer
         if (!durableObjectTarget._parentTracer) {
             const currentContext = getCurrentContext();
@@ -181,6 +191,7 @@ function wrapResultIfRpcTarget(result, durableObjectTarget) {
                 durableObjectTarget._parentTracer = currentContext.tracer;
             }
         }
+        // Wrap RpcTargetStub as if it were an RpcTarget - it proxies method calls
         return wrapRpcTarget(result, durableObjectTarget);
     }
     return result;

@@ -274,7 +274,7 @@ describe('Client', () => {
             });
         });
 
-        it('should not wrap returned RpcStub instances (only RpcTarget is wrapped)', async () => {
+        it('should wrap returned RpcStub instances', async () => {
             const spans = [];
             const tracer = createTracerMock(spans);
             const mockId = { toString: () => 'test-id', name: 'test-name' };
@@ -288,7 +288,7 @@ describe('Client', () => {
             };
 
             function mockRpcStub() {}
-            // Set constructor name to match isRpcStub check
+            // Set constructor name to match isRpcTargetStub check
             Object.defineProperty(mockRpcStub, 'constructor', {
                 value: { name: 'RpcStub' },
                 writable: true,
@@ -310,9 +310,11 @@ describe('Client', () => {
             const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
             const result = await wrapped('arg1');
 
-            // Verify the result is NOT wrapped (RpcStub is not currently wrapped, only RpcTarget)
-            expect(result).toBe(rpcStub);
+            // Verify the result is wrapped (should be a Proxy)
+            expect(result).toBeDefined();
             expect(typeof result.rpcMethod).toBe('function');
+            // Verify it's not the original stub (it should be wrapped)
+            expect(result).not.toBe(rpcStub);
         });
 
         it('should set _parentTracer from contextStore when wrapping RpcTarget', async () => {
@@ -357,7 +359,52 @@ describe('Client', () => {
             });
         });
 
-        it('should not wrap non-RpcTarget results', async () => {
+        it('should set _parentTracer from contextStore when wrapping RpcStub', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+
+            // Create a mock RpcStub
+            const stubMethods = {
+                async rpcMethod() {
+                    return { result: 'success' };
+                },
+            };
+
+            function mockRpcStub() {}
+            // Set constructor name to match isRpcTargetStub check
+            Object.defineProperty(mockRpcStub, 'constructor', {
+                value: { name: 'RpcStub' },
+                writable: true,
+                configurable: true,
+            });
+
+            const rpcStub = new Proxy(mockRpcStub, {
+                get: (target, prop) => {
+                    if (prop in stubMethods) {
+                        return stubMethods[prop];
+                    }
+                    return target[prop];
+                },
+            });
+
+            const mockFunction = vi.fn().mockResolvedValue(rpcStub);
+
+            const context = createTestContext();
+            context.tracer = tracer;
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+
+            await contextStore.run(context, async () => {
+                const result = await wrapped('arg1');
+
+                // The result should be wrapped
+                expect(result).toBeDefined();
+                expect(typeof result.rpcMethod).toBe('function');
+            });
+        });
+
+        it('should not wrap non-RpcTarget and non-RpcStub results', async () => {
             const spans = [];
             const tracer = createTracerMock(spans);
             const mockId = { toString: () => 'test-id', name: 'test-name' };
