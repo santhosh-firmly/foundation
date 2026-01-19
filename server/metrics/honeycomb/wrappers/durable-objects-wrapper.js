@@ -89,17 +89,9 @@ function getParentTracer(currentContext, durableObjectTarget) {
  * @returns {Promise} Method result
  */
 async function executeWithSpan(parentTracer, methodName, durableObjectTarget, originalMethod, thisContext, args) {
-    const span = parentTracer.startChildSpan(`do-rpc-${methodName}`, durableObjectTarget.name || 'rpc-target');
-
-    span.addData({
-        durable_object: {
-            id: durableObjectTarget.ctx?.id?.toString() || 'unknown',
-            name: durableObjectTarget.ctx?.id?.name || 'unknown',
-        },
-        binding_name: durableObjectTarget.name || 'rpc-target',
-        method_name: methodName,
-        args_length: args.length,
-    });
+    const bindingName = durableObjectTarget.name || 'rpc-target';
+    const id = durableObjectTarget.ctx?.id || { toString: () => 'unknown', name: 'unknown' };
+    const span = createDORPCSpan(parentTracer, methodName, bindingName, id, args.length);
 
     // Add trace context to args so the DO method can create child spans
     const traceHeaders = span.eventMeta.trace.getHeaders();
@@ -159,11 +151,6 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                             return executeWithSpan(parentTracer, safePropertyName, durableObjectTarget, originalMethod, thisContext, args);
                         }
 
-                        // If we have a context but no tracer, execute in existing context
-                        if (currentContext) {
-                            return Reflect.apply(originalMethod, thisContext, args);
-                        }
-
                         // No existing context, create minimal one (shouldn't happen in normal flow)
                         const context = await createContext(null, durableObjectTarget.env || {}, durableObjectTarget.ctx, durableObjectTarget.version);
                         return contextStore.run(context, async () => {
@@ -181,22 +168,12 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 }
 
 /**
- * Checks if a value is an RpcStub function returned by Cloudflare's RPC.
- * RpcStub is a function returned when an RpcTarget is serialized through RPC.
- */
-function isRpcStub(value) {
-    // RpcStub is a function returned by Cloudflare's RPC when an RpcTarget is serialized
-    // It has constructor name "RpcStub" and is callable
-    return typeof value === 'function' && value.constructor?.name === 'RpcStub';
-}
-
-/**
  * Wraps a result value, checking if it's an RpcTarget that needs special handling.
  * RpcTarget instances need to be wrapped so their method calls run within contextStore.
  */
 function wrapResultIfRpcTarget(result, durableObjectTarget) {
-    // Check for RpcStub (function returned by Cloudflare RPC for serialized RpcTarget) or RpcTarget
-    if (isRpcStub(result) || isRpcTarget(result)) {
+    // Only check for direct RpcTarget
+    if (isRpcTarget(result)) {
         // Ensure we have a tracer
         if (!durableObjectTarget._parentTracer) {
             const currentContext = getCurrentContext();
@@ -204,10 +181,32 @@ function wrapResultIfRpcTarget(result, durableObjectTarget) {
                 durableObjectTarget._parentTracer = currentContext.tracer;
             }
         }
-        // Wrap RpcStub as if it were an RpcTarget - it proxies method calls
         return wrapRpcTarget(result, durableObjectTarget);
     }
     return result;
+}
+
+/**
+ * Creates a span for DO RPC calls with common metadata
+ * @param {Object} tracer - Parent tracer to create span from
+ * @param {string} methodName - Method name for span
+ * @param {string} bindingName - Binding name for span
+ * @param {Object} id - DO ID object with toString() and name
+ * @param {number} argsLength - Number of arguments
+ * @returns {Object} Created span
+ */
+function createDORPCSpan(tracer, methodName, bindingName, id, argsLength) {
+    const span = tracer.startChildSpan(`do-rpc-${methodName}`, bindingName);
+    span.addData({
+        durable_object: {
+            id: id.toString(),
+            name: id.name,
+        },
+        binding_name: bindingName,
+        method_name: methodName,
+        args_length: argsLength,
+    });
+    return span;
 }
 
 function addTraceContext(span, args) {
@@ -223,16 +222,7 @@ function addTraceContext(span, args) {
 
 export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, doTarget) {
     return async (...args) => {
-        const span = tracer.startChildSpan(`do-rpc-${doPropName}`, bindingName);
-        span.addData({
-            durable_object: {
-                id: id.toString(),
-                name: id.name,
-            },
-            binding_name: bindingName,
-            method_name: doPropName,
-            args_length: args.length,
-        });
+        const span = createDORPCSpan(tracer, doPropName, bindingName, id, args.length);
         addTraceContext(span, args);
 
         // Store parent tracer (eg: Cart service) directly on DO instance for RpcTarget
