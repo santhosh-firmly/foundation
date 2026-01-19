@@ -50,9 +50,29 @@ function isRpcTarget(value) {
     if (value instanceof RpcTarget) {
         return true;
     }
-    // Fallback to constructor.name check for deployed environments
-    // where instanceof may fail due to bundling/module context differences
-    return value.constructor?.name === 'RpcTarget';
+    // Fallback checks for deployed environments where instanceof may fail
+    // Check for RpcTarget or subclasses (like SessionTarget)
+    const constructorName = value.constructor?.name;
+    if (constructorName === 'RpcTarget' || constructorName === 'SessionTarget') {
+        return true;
+    }
+    // Also check prototype chain for RpcTarget
+    let proto = Object.getPrototypeOf(value);
+    while (proto) {
+        if (proto.constructor === RpcTarget || proto.constructor?.name === 'RpcTarget') {
+            return true;
+        }
+        proto = Object.getPrototypeOf(proto);
+    }
+    // Additional check: if it has RpcTarget-like methods (setSessionBySessionId, getSessionBySessionId, etc.)
+    // and appears to be an RpcTarget instance
+    if (typeof value.setSessionBySessionId === 'function' || typeof value.getSessionBySessionId === 'function' || typeof value.deleteSessionBySessionId === 'function') {
+        // Check if it has the _do property (SessionTarget has this)
+        if (value._do !== undefined) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -80,7 +100,67 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 
                     // Use basic context for: no trace context OR skip tracing
                     if (!hasTraceContext || durableObjectTarget.skipTrace) {
-                        const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
+                        // Use existing context if available
+                        let currentContext = null;
+                        try {
+                            currentContext = contextStore.getStore();
+                        } catch (e) {
+                            // contextStore.getStore() might not be available, ignore
+                        }
+
+                        // Get parent tracer - prioritize current context tracer, then fallback to durableObjectTarget
+                        // This ensures we always get the correct tracer even if _parentTracer wasn't set on the RpcStub
+                        let parentTracer = null;
+                        if (currentContext?.tracer) {
+                            parentTracer = currentContext.tracer;
+                        } else if (durableObjectTarget._parentTracer) {
+                            parentTracer = durableObjectTarget._parentTracer;
+                        }
+
+                        // Always try to create a span if we have a tracer - this ensures spans are created
+                        // even when called without explicit trace context
+                        if (parentTracer) {
+                            const span = parentTracer.startChildSpan(`do-rpc-${safePropertyName}`, durableObjectTarget.name || 'rpc-target');
+                            span.addData({
+                                durable_object: {
+                                    id: durableObjectTarget.ctx?.id?.toString() || 'unknown',
+                                    name: durableObjectTarget.ctx?.id?.name || 'unknown',
+                                },
+                                binding_name: durableObjectTarget.name || 'rpc-target',
+                                method_name: safePropertyName,
+                                args_length: args.length,
+                            });
+
+                            // Add trace context to args so the DO method can create child spans
+                            const traceHeaders = span.eventMeta.trace.getHeaders();
+                            const argsWithTrace = [
+                                ...args,
+                                {
+                                    __traceContext: {
+                                        traceparent: traceHeaders.traceparent,
+                                        tracestate: traceHeaders.tracestate,
+                                    },
+                                },
+                            ];
+
+                            try {
+                                const result = await Reflect.apply(originalMethod, thisContext, argsWithTrace);
+                                return result;
+                            } catch (error) {
+                                span.addData({ exception: error });
+                                throw error;
+                            } finally {
+                                span.finish();
+                            }
+                        }
+
+                        // If we have a context but no parentTracer, run in existing context
+                        if (currentContext) {
+                            return Reflect.apply(originalMethod, thisContext, args);
+                        }
+
+                        // No existing context, create minimal one (shouldn't happen in normal flow)
+                        const context = await createContext(null, durableObjectTarget.env || {}, durableObjectTarget.ctx, durableObjectTarget.version);
                         return contextStore.run(context, async () => {
                             return Reflect.apply(originalMethod, thisContext, args);
                         });
@@ -96,11 +176,52 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 }
 
 /**
+ * Checks if a value is an RpcStub function returned by Cloudflare's RPC.
+ * RpcStub is a function returned when an RpcTarget is serialized through RPC.
+ */
+function isRpcStub(value) {
+    // RpcStub is a function returned by Cloudflare's RPC when an RpcTarget is serialized
+    // It has constructor name "RpcStub" and is callable
+    if (typeof value === 'function' && value.constructor?.name === 'RpcStub') {
+        return true;
+    }
+    return false;
+}
+
+/**
  * Wraps a result value, checking if it's an RpcTarget that needs special handling.
  * RpcTarget instances need to be wrapped so their method calls run within contextStore.
  */
 function wrapResultIfRpcTarget(result, durableObjectTarget) {
+    // Check for RpcStub (function returned by Cloudflare RPC for serialized RpcTarget)
+    if (isRpcStub(result)) {
+        // Ensure we have a tracer
+        if (!durableObjectTarget._parentTracer) {
+            try {
+                const currentContext = contextStore.getStore();
+                if (currentContext?.tracer) {
+                    durableObjectTarget._parentTracer = currentContext.tracer;
+                }
+            } catch (e) {
+                // contextStore.getStore() might not be available, ignore
+            }
+        }
+        // Wrap RpcStub as if it were an RpcTarget - it proxies method calls
+        return wrapRpcTarget(result, durableObjectTarget);
+    }
+
     if (isRpcTarget(result)) {
+        // Ensure we have a tracer - use the one from durableObjectTarget or try to get from context
+        if (!durableObjectTarget._parentTracer) {
+            try {
+                const currentContext = contextStore.getStore();
+                if (currentContext?.tracer) {
+                    durableObjectTarget._parentTracer = currentContext.tracer;
+                }
+            } catch (e) {
+                // contextStore.getStore() might not be available, ignore
+            }
+        }
         return wrapRpcTarget(result, durableObjectTarget);
     }
     return result;
@@ -131,8 +252,25 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
         });
         addTraceContext(span, args);
 
+        // Store parent tracer (CardService) directly on DO instance for RpcTarget
+        // This allows RpcTarget to create direct child spans from CardService
+        doTarget._parentTracer = tracer;
+
+        // Create a minimal DO-like object for wrapRpcTarget that has the necessary properties
+        // The stub doesn't have ctx/env/version, so we create a minimal structure
+        const doLikeObject = {
+            _parentTracer: tracer,
+            ctx: { id: id },
+            env: doTarget.env || {},
+            version: doTarget.version,
+            name: bindingName,
+            skipTrace: doTarget.skipTrace,
+        };
+
         try {
-            return await Reflect.apply(prop, doTarget, args);
+            const result = await Reflect.apply(prop, doTarget, args);
+            // Wrap RpcTarget results so their method calls are traced
+            return wrapResultIfRpcTarget(result, doLikeObject);
         } catch (error) {
             span.addData({
                 exception: error,
