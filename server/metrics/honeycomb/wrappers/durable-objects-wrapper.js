@@ -46,33 +46,13 @@ function isRpcTarget(value) {
     if (!value || typeof value !== 'object') {
         return false;
     }
-    // Try instanceof first (works in most cases)
+    // Primary check
     if (value instanceof RpcTarget) {
         return true;
     }
-    // Fallback checks for deployed environments where instanceof may fail
-    // Check for RpcTarget or subclasses (like SessionTarget)
+    // Fallback: constructor name check (for bundling issues)
     const constructorName = value.constructor?.name;
-    if (constructorName === 'RpcTarget' || constructorName === 'SessionTarget') {
-        return true;
-    }
-    // Also check prototype chain for RpcTarget
-    let proto = Object.getPrototypeOf(value);
-    while (proto) {
-        if (proto.constructor === RpcTarget || proto.constructor?.name === 'RpcTarget') {
-            return true;
-        }
-        proto = Object.getPrototypeOf(proto);
-    }
-    // Additional check: if it has RpcTarget-like methods (setSessionBySessionId, getSessionBySessionId, etc.)
-    // and appears to be an RpcTarget instance
-    if (typeof value.setSessionBySessionId === 'function' || typeof value.getSessionBySessionId === 'function' || typeof value.deleteSessionBySessionId === 'function') {
-        // Check if it has the _do property (SessionTarget has this)
-        if (value._do !== undefined) {
-            return true;
-        }
-    }
-    return false;
+    return constructorName === 'RpcTarget' || constructorName === 'SessionTarget';
 }
 
 /**
@@ -182,10 +162,7 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
 function isRpcStub(value) {
     // RpcStub is a function returned by Cloudflare's RPC when an RpcTarget is serialized
     // It has constructor name "RpcStub" and is callable
-    if (typeof value === 'function' && value.constructor?.name === 'RpcStub') {
-        return true;
-    }
-    return false;
+    return typeof value === 'function' && value.constructor?.name === 'RpcStub';
 }
 
 /**
@@ -193,8 +170,8 @@ function isRpcStub(value) {
  * RpcTarget instances need to be wrapped so their method calls run within contextStore.
  */
 function wrapResultIfRpcTarget(result, durableObjectTarget) {
-    // Check for RpcStub (function returned by Cloudflare RPC for serialized RpcTarget)
-    if (isRpcStub(result)) {
+    // Check for RpcStub (function returned by Cloudflare RPC for serialized RpcTarget) or RpcTarget
+    if (isRpcStub(result) || isRpcTarget(result)) {
         // Ensure we have a tracer
         if (!durableObjectTarget._parentTracer) {
             try {
@@ -207,21 +184,6 @@ function wrapResultIfRpcTarget(result, durableObjectTarget) {
             }
         }
         // Wrap RpcStub as if it were an RpcTarget - it proxies method calls
-        return wrapRpcTarget(result, durableObjectTarget);
-    }
-
-    if (isRpcTarget(result)) {
-        // Ensure we have a tracer - use the one from durableObjectTarget or try to get from context
-        if (!durableObjectTarget._parentTracer) {
-            try {
-                const currentContext = contextStore.getStore();
-                if (currentContext?.tracer) {
-                    durableObjectTarget._parentTracer = currentContext.tracer;
-                }
-            } catch (e) {
-                // contextStore.getStore() might not be available, ignore
-            }
-        }
         return wrapRpcTarget(result, durableObjectTarget);
     }
     return result;
