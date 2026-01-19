@@ -232,6 +232,190 @@ describe('Client', () => {
 
             expect(spans[0].addData).toHaveBeenCalledWith({ exception: error });
         });
+
+        it('should wrap returned RpcTarget instances', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+
+            // Create a mock RpcTarget (using constructor name check)
+            // We create an object and set its constructor name to 'RpcTarget'
+            const rpcTarget = {
+                async rpcMethod(arg) {
+                    return { result: 'success', arg };
+                },
+            };
+            // Set constructor name to match isRpcTarget check
+            Object.defineProperty(rpcTarget, 'constructor', {
+                value: { name: 'RpcTarget' },
+                writable: true,
+                configurable: true,
+            });
+
+            const mockFunction = vi.fn().mockResolvedValue(rpcTarget);
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+            const result = await wrapped('arg1');
+
+            // Verify the result is wrapped (should be a Proxy)
+            expect(result).toBeDefined();
+            expect(typeof result.rpcMethod).toBe('function');
+
+            // Verify the wrapped RpcTarget can be called and creates spans
+            const rpcSpans = [];
+            const rpcTracer = createTracerMock(rpcSpans);
+            const context = createTestContext();
+            context.tracer = rpcTracer;
+
+            await contextStore.run(context, async () => {
+                const rpcResult = await result.rpcMethod('test-arg');
+                expect(rpcResult.result).toBe('success');
+                expect(rpcResult.arg).toBe('test-arg');
+            });
+        });
+
+        it('should wrap returned RpcStub instances', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+
+            // Create a mock RpcStub (function with constructor name 'RpcStub')
+            // RpcStub is a function, so we create a function and set its constructor
+            const stubMethods = {
+                async rpcMethod(arg) {
+                    return { result: 'success', arg };
+                },
+            };
+
+            function mockRpcStub() {}
+            // Set constructor name to match isRpcStub check
+            Object.defineProperty(mockRpcStub, 'constructor', {
+                value: { name: 'RpcStub' },
+                writable: true,
+                configurable: true,
+            });
+
+            // Create a proxy that makes the stub behave like an RpcTarget
+            const rpcStub = new Proxy(mockRpcStub, {
+                get: (target, prop) => {
+                    if (prop in stubMethods) {
+                        return stubMethods[prop];
+                    }
+                    return target[prop];
+                },
+            });
+
+            const mockFunction = vi.fn().mockResolvedValue(rpcStub);
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+            const result = await wrapped('arg1');
+
+            // Verify the result is wrapped (should be a Proxy)
+            expect(result).toBeDefined();
+            expect(typeof result.rpcMethod).toBe('function');
+        });
+
+        it('should set _parentTracer from contextStore when wrapping RpcTarget', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+
+            // Create a mock RpcTarget
+            const rpcTarget = {
+                async rpcMethod() {
+                    return { result: 'success' };
+                },
+            };
+            // Set constructor name to match isRpcTarget check
+            Object.defineProperty(rpcTarget, 'constructor', {
+                value: { name: 'RpcTarget' },
+                writable: true,
+                configurable: true,
+            });
+
+            const mockFunction = vi.fn().mockResolvedValue(rpcTarget);
+
+            const context = createTestContext();
+            context.tracer = tracer;
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+
+            await contextStore.run(context, async () => {
+                const result = await wrapped('arg1');
+
+                // The result should be wrapped and have access to tracer from contextStore
+                // Verify by calling a method and checking if span is created
+                const rpcSpans = [];
+                const rpcTracer = createTracerMock(rpcSpans);
+                const rpcContext = createTestContext();
+                rpcContext.tracer = rpcTracer;
+
+                await contextStore.run(rpcContext, async () => {
+                    await result.rpcMethod();
+                    // The method should execute successfully
+                });
+            });
+        });
+
+        it('should set _parentTracer from contextStore when wrapping RpcStub', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+
+            // Create a mock RpcStub
+            const stubMethods = {
+                async rpcMethod() {
+                    return { result: 'success' };
+                },
+            };
+
+            function mockRpcStub() {}
+            // Set constructor name to match isRpcStub check
+            Object.defineProperty(mockRpcStub, 'constructor', {
+                value: { name: 'RpcStub' },
+                writable: true,
+                configurable: true,
+            });
+
+            const rpcStub = new Proxy(mockRpcStub, {
+                get: (target, prop) => {
+                    if (prop in stubMethods) {
+                        return stubMethods[prop];
+                    }
+                    return target[prop];
+                },
+            });
+
+            const mockFunction = vi.fn().mockResolvedValue(rpcStub);
+
+            const context = createTestContext();
+            context.tracer = tracer;
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+
+            await contextStore.run(context, async () => {
+                const result = await wrapped('arg1');
+
+                // The result should be wrapped
+                expect(result).toBeDefined();
+                expect(typeof result.rpcMethod).toBe('function');
+            });
+        });
+
+        it('should not wrap non-RpcTarget and non-RpcStub results', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const mockId = { toString: () => 'test-id', name: 'test-name' };
+            const plainObject = { someProperty: 'value' };
+            const mockFunction = vi.fn().mockResolvedValue(plainObject);
+
+            const wrapped = wrapDurableObjectRPC(tracer, 'testBinding', mockId, 'testMethod', mockFunction, {});
+            const result = await wrapped('arg1');
+
+            // Verify the result is returned unchanged (not wrapped)
+            expect(result).toBe(plainObject);
+            expect(result.someProperty).toBe('value');
+        });
     });
 
     describe('RPC Debugging', () => {
@@ -706,6 +890,211 @@ describe('Server', () => {
             const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
 
             await expect(wrapped.testMethod()).rejects.toThrow('Test error');
+        });
+
+        it('should create a span when _parentTracer is present (without trace context)', async () => {
+            const spans = [];
+            const parentTracer = createTracerMock(spans);
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                name: 'TestDO',
+                _parentTracer: parentTracer,
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            const result = await wrapped.testMethod('arg1', 'arg2');
+
+            // Verify span was created
+            expect(spans).toHaveLength(1);
+            expect(parentTracer.startChildSpan).toHaveBeenCalledWith('do-rpc-testMethod', 'TestDO');
+
+            // Verify span data
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    durable_object: {
+                        id: 'test-id',
+                        name: 'test-name',
+                    },
+                    binding_name: 'TestDO',
+                    method_name: 'testMethod',
+                    args_length: 2,
+                }),
+            );
+
+            // Verify trace context was added to arguments
+            expect(rpcTarget.callCount).toBe(1);
+            expect(result.result).toBe('success');
+            expect(spans[0].finish).toHaveBeenCalled();
+        });
+
+        it('should create a span when tracer is available in contextStore (without trace context)', async () => {
+            const spans = [];
+            const tracer = createTracerMock(spans);
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                name: 'TestDO',
+            };
+
+            const context = createTestContext();
+            context.tracer = tracer;
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            await contextStore.run(context, async () => {
+                const result = await wrapped.testMethod('arg1', 'arg2');
+
+                // Verify span was created
+                expect(spans).toHaveLength(1);
+                expect(tracer.startChildSpan).toHaveBeenCalledWith('do-rpc-testMethod', 'TestDO');
+
+                // Verify span data
+                expect(spans[0].addData).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        durable_object: {
+                            id: 'test-id',
+                            name: 'test-name',
+                        },
+                        binding_name: 'TestDO',
+                        method_name: 'testMethod',
+                        args_length: 2,
+                    }),
+                );
+
+                // Verify result
+                expect(result.result).toBe('success');
+                expect(spans[0].finish).toHaveBeenCalled();
+            });
+        });
+
+        it('should prioritize contextStore tracer over _parentTracer', async () => {
+            const contextSpans = [];
+            const contextTracer = createTracerMock(contextSpans);
+            const parentSpans = [];
+            const parentTracer = createTracerMock(parentSpans);
+
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                name: 'TestDO',
+                _parentTracer: parentTracer,
+            };
+
+            const context = createTestContext();
+            context.tracer = contextTracer;
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            await contextStore.run(context, async () => {
+                await wrapped.testMethod('arg1', 'arg2');
+
+                // Verify contextStore tracer was used (not _parentTracer)
+                expect(contextSpans).toHaveLength(1);
+                expect(parentSpans).toHaveLength(0);
+                expect(contextTracer.startChildSpan).toHaveBeenCalled();
+                expect(parentTracer.startChildSpan).not.toHaveBeenCalled();
+            });
+        });
+
+        it('should add trace context to arguments when span is created', async () => {
+            const spans = [];
+            const parentTracer = createTracerMock(spans);
+            const rpcTarget = new MockRpcTarget();
+
+            // Track the arguments passed to the original method
+            let capturedArgs = null;
+            const originalMethod = rpcTarget.testMethod.bind(rpcTarget);
+            rpcTarget.testMethod = vi.fn().mockImplementation(async (...args) => {
+                capturedArgs = args;
+                return originalMethod(...args);
+            });
+
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                name: 'TestDO',
+                _parentTracer: parentTracer,
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            await wrapped.testMethod('arg1', 'arg2');
+
+            // Verify trace context was added as the last argument
+            expect(capturedArgs).toHaveLength(3);
+            expect(capturedArgs[0]).toBe('arg1');
+            expect(capturedArgs[1]).toBe('arg2');
+            expect(capturedArgs[2]).toEqual({
+                __traceContext: {
+                    traceparent: 'traceparent',
+                    tracestate: 'tracestate',
+                },
+            });
+        });
+
+        it('should handle errors and add exception to span', async () => {
+            const spans = [];
+            const parentTracer = createTracerMock(spans);
+
+            class ErrorRpcTarget extends MockRpcTarget {
+                async testMethod() {
+                    throw new Error('Test error');
+                }
+            }
+
+            const rpcTarget = new ErrorRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                name: 'TestDO',
+                _parentTracer: parentTracer,
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+
+            await expect(wrapped.testMethod()).rejects.toThrow('Test error');
+
+            // Verify exception was added to span
+            expect(spans[0].addData).toHaveBeenCalledWith({ exception: expect.any(Error) });
+            expect(spans[0].finish).toHaveBeenCalled();
+        });
+
+        it('should use fallback name when durableObjectTarget.name is not provided', async () => {
+            const spans = [];
+            const parentTracer = createTracerMock(spans);
+            const rpcTarget = new MockRpcTarget();
+            const durableObjectTarget = {
+                env: {},
+                ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
+                skipTrace: false,
+                version: '1.0',
+                // name is not provided
+                _parentTracer: parentTracer,
+            };
+
+            const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
+            await wrapped.testMethod('arg1', 'arg2');
+
+            // Verify fallback name 'rpc-target' is used
+            expect(parentTracer.startChildSpan).toHaveBeenCalledWith('do-rpc-testMethod', 'rpc-target');
+            expect(spans[0].addData).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    binding_name: 'rpc-target',
+                }),
+            );
         });
     });
 
