@@ -34,6 +34,10 @@ export class FirmlyAlertableError extends FirmlyError {
     isFirmlyAlertableError() {
         return true;
     }
+
+    makeNonAlertable() {
+        return new FirmlyError(this);
+    }
 }
 
 export const ErrorMissingTaxSync = /* @__PURE__ */ new FirmlyAlertableError({
