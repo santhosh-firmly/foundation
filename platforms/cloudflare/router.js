@@ -6,6 +6,9 @@ import { extractTraceProperties } from '../../utils/trace-properties.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
+// Module-level flag to track if env vars have been fetched
+let envVarsFetched = false;
+
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
 const METHODS_NOT_ALLOW_BODY = ['GET', 'DELETE', 'TRACE', 'OPTIONS', 'HEAD'];
@@ -71,14 +74,12 @@ async function getSharedEnvVars(env) {
     // If an envLoader is defined, use it to get the shared env vars.
     // The priority is always the env vars from the current service.
     if (env.envLoader) {
-        // Check if env vars have already been enriched for this request
-        // The env object is request-scoped, so this flag is per-request
-        if (env.isSharedEnvVarsEnriched) {
-            // Already enriched - return env as-is to avoid duplicate getEnvVars calls
+        // If already fetched, return env as-is (values already merged in previous call)
+        if (envVarsFetched) {
             return env;
         }
 
-        // Not enriched yet - call getEnvVars through the wrapped proxy (creates rpc-getEnvVars span)
+        // Call getEnvVars to fetch shared env vars
         const envVars = await env.envLoader.getEnvVars();
 
         // Merge enriched values into env itself so subsequent calls can use them
@@ -91,8 +92,8 @@ async function getSharedEnvVars(env) {
             }
         }
 
-        // Mark as enriched to avoid subsequent calls in the same request
-        env.isSharedEnvVarsEnriched = true;
+        // Mark as fetched to prevent duplicate calls
+        envVarsFetched = true;
 
         return env;
     }
