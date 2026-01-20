@@ -73,7 +73,7 @@ async function getSharedEnvVars(env) {
     if (env.envLoader) {
         // Check if env vars have already been enriched for this request
         // The env object is request-scoped, so this flag is per-request
-        if (env.sharedEnvVarsEnriched) {
+        if (env.isSharedEnvVarsEnriched) {
             // Already enriched - return env as-is to avoid duplicate getEnvVars calls
             return env;
         }
@@ -92,7 +92,7 @@ async function getSharedEnvVars(env) {
         }
 
         // Mark as enriched to avoid subsequent calls in the same request
-        env.sharedEnvVarsEnriched = true;
+        env.isSharedEnvVarsEnriched = true;
 
         return env;
     }

@@ -209,4 +209,127 @@ describe('createContext', () => {
 
         expect(context.traceProperties).toEqual({});
     });
+
+    it('Should prevent prototype pollution by filtering out __proto__ key', async () => {
+        const maliciousEnvVars = {
+            normalKey: 'normalValue',
+            __proto__: { polluted: true },
+            constructor: { prototype: { polluted: true } },
+        };
+
+        const envLoader = {
+            getEnvVars: async () => maliciousEnvVars,
+        };
+        const env = {
+            envLoader: envLoader,
+        };
+
+        const context = await createContext(null, env, {});
+
+        // Normal key should be present
+        expect(context.env.normalKey).toEqual('normalValue');
+
+        // __proto__ should not be merged into env
+        expect(context.env.__proto__).toBeUndefined();
+
+        // Prototype should not be polluted
+        expect(Object.prototype.polluted).toBeUndefined();
+        expect({}.polluted).toBeUndefined();
+    });
+
+    it('Should set isSharedEnvVarsEnriched flag after loading env vars', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({ shared: 'env' }),
+        };
+        const env = {
+            envLoader: envLoader,
+        };
+
+        const context = await createContext(null, env, {});
+
+        expect(context.env.isSharedEnvVarsEnriched).toBe(true);
+        expect(context.env.shared).toEqual('env');
+    });
+
+    it('Should not call getEnvVars multiple times when isSharedEnvVarsEnriched is already set', async () => {
+        let callCount = 0;
+        const envLoader = {
+            getEnvVars: async () => {
+                callCount++;
+                return { shared: 'env', callNumber: callCount };
+            },
+        };
+        const env = {
+            envLoader: envLoader,
+            isSharedEnvVarsEnriched: true,
+            existing: 'value',
+        };
+
+        const context = await createContext(null, env, {});
+
+        // Should not have called getEnvVars
+        expect(callCount).toBe(0);
+        expect(context.env.existing).toEqual('value');
+        expect(context.env.shared).toBeUndefined();
+        expect(context.env.isSharedEnvVarsEnriched).toBe(true);
+    });
+
+    it('Should merge shared env vars without overwriting existing service-specific vars', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({
+                sharedVar1: 'shared1',
+                sharedVar2: 'shared2',
+                conflictingVar: 'sharedValue',
+            }),
+        };
+        const env = {
+            envLoader: envLoader,
+            serviceVar1: 'service1',
+            conflictingVar: 'serviceValue',
+        };
+
+        const context = await createContext(null, env, {});
+
+        // Service-specific vars should be preserved
+        expect(context.env.serviceVar1).toEqual('service1');
+        expect(context.env.conflictingVar).toEqual('serviceValue');
+
+        // Shared vars should be added
+        expect(context.env.sharedVar1).toEqual('shared1');
+        expect(context.env.sharedVar2).toEqual('shared2');
+    });
+
+    it('Should handle empty envVars object', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({}),
+        };
+        const env = {
+            envLoader: envLoader,
+            existing: 'value',
+        };
+
+        const context = await createContext(null, env, {});
+
+        expect(context.env.existing).toEqual('value');
+        expect(context.env.isSharedEnvVarsEnriched).toBe(true);
+    });
+
+    it('Should handle envVars with only __proto__ key', async () => {
+        const envLoader = {
+            getEnvVars: async () => ({
+                __proto__: { polluted: true },
+            }),
+        };
+        const env = {
+            envLoader: envLoader,
+            existing: 'value',
+        };
+
+        const context = await createContext(null, env, {});
+
+        expect(context.env.existing).toEqual('value');
+        expect(context.env.__proto__).toBeUndefined();
+        expect(context.env.isSharedEnvVarsEnriched).toBe(true);
+        expect(Object.prototype.polluted).toBeUndefined();
+    });
 });
