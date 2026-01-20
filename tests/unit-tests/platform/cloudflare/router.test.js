@@ -229,8 +229,8 @@ describe('createContext', () => {
         // Normal key should be present
         expect(context.env.normalKey).toEqual('normalValue');
 
-        // __proto__ should not be merged into env
-        expect(context.env.__proto__).toBeUndefined();
+        // __proto__ should not be merged into env as an own property
+        expect(Object.prototype.hasOwnProperty.call(context.env, '__proto__')).toBe(false);
 
         // Prototype should not be polluted
         expect(Object.prototype.polluted).toBeUndefined();
@@ -328,7 +328,8 @@ describe('createContext', () => {
         const context = await createContext(null, env, {});
 
         expect(context.env.existing).toEqual('value');
-        expect(context.env.__proto__).toBeUndefined();
+        // __proto__ should not be merged into env as an own property
+        expect(Object.prototype.hasOwnProperty.call(context.env, '__proto__')).toBe(false);
         expect(context.env.isSharedEnvVarsEnriched).toBe(true);
         expect(Object.prototype.polluted).toBeUndefined();
     });
