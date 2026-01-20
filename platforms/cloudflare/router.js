@@ -71,10 +71,23 @@ async function getSharedEnvVars(env) {
     // If an envLoader is defined, use it to get the shared env vars.
     // The priority is always the env vars from the current service.
     if (env.envLoader) {
-        return {
-            ...((await env.envLoader.getEnvVars()) || {}),
-            ...env,
-        };
+        // Check if env vars have already been enriched for this request
+        // The env object is request-scoped, so this flag is per-request
+        if (env.sharedEnvVarsEnriched) {
+            // Already enriched - return env as-is to avoid duplicate getEnvVars calls
+            return env;
+        }
+
+        // Not enriched yet - call getEnvVars through the wrapped proxy (creates rpc-getEnvVars span)
+        const envVars = await env.envLoader.getEnvVars();
+
+        // Merge enriched values into env itself so subsequent calls can use them
+        Object.assign(env, envVars || {});
+
+        // Mark as enriched to avoid subsequent calls in the same request
+        env.sharedEnvVarsEnriched = true;
+
+        return env;
     }
     return env;
 }
