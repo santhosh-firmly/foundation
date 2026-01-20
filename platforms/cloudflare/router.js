@@ -82,7 +82,14 @@ async function getSharedEnvVars(env) {
         const envVars = await env.envLoader.getEnvVars();
 
         // Merge enriched values into env itself so subsequent calls can use them
-        Object.assign(env, envVars || {});
+        // Use safe iteration to prevent Prototype Pollution and preserve service-specific priority
+        if (envVars) {
+            for (const key of Object.keys(envVars)) {
+                if (key !== '__proto__' && !(key in env)) {
+                    env[key] = envVars[key];
+                }
+            }
+        }
 
         // Mark as enriched to avoid subsequent calls in the same request
         env.sharedEnvVarsEnriched = true;
