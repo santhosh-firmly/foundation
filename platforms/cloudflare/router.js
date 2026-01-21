@@ -6,6 +6,9 @@ import { extractTraceProperties } from '../../utils/trace-properties.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
+// Module-level flag to track if env vars have been fetched
+let envVarsFetched = false;
+
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
 const METHODS_NOT_ALLOW_BODY = ['GET', 'DELETE', 'TRACE', 'OPTIONS', 'HEAD'];
@@ -71,10 +74,28 @@ async function getSharedEnvVars(env) {
     // If an envLoader is defined, use it to get the shared env vars.
     // The priority is always the env vars from the current service.
     if (env.envLoader) {
-        return {
-            ...((await env.envLoader.getEnvVars()) || {}),
-            ...env,
-        };
+        // If already fetched, return env as-is (values already merged in previous call)
+        if (envVarsFetched) {
+            return env;
+        }
+
+        // Call getEnvVars to fetch shared env vars
+        const envVars = await env.envLoader.getEnvVars();
+
+        // Merge enriched values into env itself so subsequent calls can use them
+        // Use safe iteration to prevent Prototype Pollution and preserve service-specific priority
+        if (envVars) {
+            for (const key of Object.keys(envVars)) {
+                if (key !== '__proto__' && !(key in env)) {
+                    env[key] = envVars[key];
+                }
+            }
+        }
+
+        // Mark as fetched to prevent duplicate calls
+        envVarsFetched = true;
+
+        return env;
     }
     return env;
 }
