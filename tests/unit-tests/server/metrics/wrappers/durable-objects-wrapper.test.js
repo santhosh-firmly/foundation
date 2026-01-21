@@ -296,9 +296,10 @@ describe('Client', () => {
             });
 
             // Create a proxy that makes the stub behave like an RpcTarget
+            // NOTE: Use Object.hasOwn to avoid matching inherited properties like 'constructor'
             const rpcStub = new Proxy(mockRpcStub, {
                 get: (target, prop) => {
-                    if (prop in stubMethods) {
+                    if (Object.hasOwn(stubMethods, prop)) {
                         return stubMethods[prop];
                     }
                     return target[prop];

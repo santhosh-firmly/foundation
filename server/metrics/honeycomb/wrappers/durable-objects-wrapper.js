@@ -1,5 +1,3 @@
-import { RpcTarget } from 'cloudflare:workers';
-
 import { createContext } from '../../../../platforms/cloudflare/router.js';
 import { sendRpcToDebugger } from '../../../../utils/debug-utils.js';
 import { wrapConsole } from '../../../../utils/log.js';
@@ -34,23 +32,12 @@ function sanitizeProxyPropertyName(propertyName) {
     return sanitized.length > 160 ? sanitized.slice(0, 160) : sanitized;
 }
 
-/**
- * Checks if a value is an RpcTarget instance.
- * RpcTarget instances are returned from DO methods and need special handling
- * to ensure their methods run within the proper context.
- *
- * Uses both instanceof and constructor.name checks for robustness in deployed
- * environments where instanceof may fail due to bundling/module context issues.
- */
 function isRpcTarget(value) {
     if (!value || typeof value !== 'object') {
         return false;
     }
-    // Primary check
-    if (value instanceof RpcTarget) {
-        return true;
-    }
-    // Fallback: constructor name check (for bundling issues)
+
+    // Verifies only based on constructor name, importing libraries from 'cloudflare:*' is not available in node.js (vite)
     const constructorName = value.constructor?.name;
     return constructorName === 'RpcTarget' || constructorName === 'SessionTarget';
 }

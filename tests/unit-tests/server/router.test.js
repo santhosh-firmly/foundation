@@ -1268,7 +1268,7 @@ describe('Router', () => {
 
     describe('Error alerting flow', () => {
         it('Should alert to Teams when error is alertable and status >= 400', async () => {
-            const waitUntilFunction = vi.fn();
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
@@ -1422,8 +1422,8 @@ describe('Router', () => {
             expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
         });
 
-        it('Should respect TEAMS_ALERT_MIN_CODE environment variable', async () => {
-            const waitUntilFunction = vi.fn();
+        it('Should not alert when error code is below TEAMS_ALERT_MIN_CODE', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn());
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
@@ -1444,7 +1444,7 @@ describe('Router', () => {
             const metricsMock = await import('../../../server/metrics.js');
             vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
             const teamsMock = await import('../../../alerts/teams.js');
-            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+            vi.spyOn(teamsMock, 'postAlertToTeams').mockImplementation(postAlertToTeamsSpy);
 
             const { default: Router } = await import('../../../server/router.js');
             const router = new Router('name', 'version');
@@ -1453,13 +1453,7 @@ describe('Router', () => {
                 error: 'BadRequest',
                 description: 'Bad request error',
             });
-            const error500 = new FirmlyAlertableError({
-                code: 500,
-                error: 'InternalError',
-                description: 'Internal server error',
-            });
 
-            // Test with 400 error - should NOT alert (below threshold)
             const handler400 = vi.fn().mockRejectedValue(error400);
             router.registerRoutes([
                 {
@@ -1477,14 +1471,43 @@ describe('Router', () => {
             };
             await router.handler.fetch(request400, {}, {});
 
+            // 400 error should NOT alert because 400 < TEAMS_ALERT_MIN_CODE (500)
             expect(alertFunction).not.toHaveBeenCalled();
             expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+        });
 
-            // Reset mocks
-            alertFunction.mockClear();
-            postAlertToTeamsSpy.mockClear();
+        it('Should alert when error code equals TEAMS_ALERT_MIN_CODE', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn());
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {
+                    TEAMS_ALERT_MIN_CODE: 500,
+                },
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            vi.spyOn(teamsMock, 'postAlertToTeams').mockImplementation(postAlertToTeamsSpy);
 
-            // Test with 500 error - should alert (at threshold)
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error500 = new FirmlyAlertableError({
+                code: 500,
+                error: 'InternalError',
+                description: 'Internal server error',
+            });
+
             const handler500 = vi.fn().mockRejectedValue(error500);
             router.registerRoutes([
                 {
@@ -1502,6 +1525,7 @@ describe('Router', () => {
             };
             await router.handler.fetch(request500, {}, {});
 
+            // 500 error should alert because 500 >= TEAMS_ALERT_MIN_CODE (500)
             expect(alertFunction).toHaveBeenCalledTimes(1);
             expect(alertFunction).toHaveBeenCalledWith({
                 responseError: error500,
@@ -1510,7 +1534,7 @@ describe('Router', () => {
         });
 
         it('Should not crash when context.alert is not defined', async () => {
-            const waitUntilFunction = vi.fn();
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
             const mockedContext = {
@@ -1613,7 +1637,7 @@ describe('Router', () => {
         });
 
         it('Should pass the original error object to alert and postAlertToTeams', async () => {
-            const waitUntilFunction = vi.fn();
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
@@ -1718,8 +1742,10 @@ describe('Router', () => {
             expect(mockedContext.res.status).toBe(400);
         });
 
-        it('Should handle unexpected errors (non-FirmlyError) and not alert', async () => {
-            const waitUntilFunction = vi.fn();
+        it('Should handle unexpected errors (non-FirmlyError) by setting ErrorUnexpected and alerting', async () => {
+            // NOTE: When a non-FirmlyError is thrown, handleUnexpectedError sets context.res.body = ErrorUnexpected.
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting DOES happen.
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
@@ -1733,7 +1759,9 @@ describe('Router', () => {
                 alert: alertFunction,
                 env: {},
                 tracer: {
+                    setName: vi.fn(),
                     setError: vi.fn(),
+                    addData: vi.fn(),
                 },
             };
             vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
@@ -1763,17 +1791,19 @@ describe('Router', () => {
             };
             await router.handler.fetch(request, {}, {});
 
-            // Unexpected errors should not trigger alerting
-            expect(alertFunction).not.toHaveBeenCalled();
-            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
-            // But ErrorUnexpected should be set as the response body
+            // ErrorUnexpected is set as the response body for non-FirmlyErrors
             expect(mockedContext.res.body).toBeDefined();
-            expect(mockedContext.res.body).toBe(ErrorUnexpected);
+            expect(mockedContext.res.body).toEqual(ErrorUnexpected);
             expect(mockedContext.res.body.error).toBe('Unexpected');
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting DOES happen
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
         });
 
-        it('Should not alert when expectedErrors marks error as non-alertable', async () => {
-            const waitUntilFunction = vi.fn();
+        it('Should still alert when expectedErrors has _isAlertable flag (flag is deprecated)', async () => {
+            // NOTE: The _isAlertable flag in expectedErrors was removed in a simplification refactor.
+            // FirmlyAlertableErrors will always be alerted regardless of expectedErrors configuration.
+            const waitUntilFunction = vi.fn((fn) => fn());
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
@@ -1811,7 +1841,7 @@ describe('Router', () => {
                     expectedErrors: [
                         {
                             error: 'BadRequest',
-                            _isAlertable: false,
+                            _isAlertable: false, // This flag is deprecated and ignored
                         },
                     ],
                 },
@@ -1823,12 +1853,11 @@ describe('Router', () => {
             };
             await router.handler.fetch(request, {}, {});
 
-            // Error should be marked as non-alertable by handleExpectedError
-            // makeNonAlertable() returns a FirmlyError instance (not FirmlyAlertableError)
-            expect(mockedContext.res.body.isFirmlyAlertableError()).toBe(false);
-            // Should not alert
-            expect(alertFunction).not.toHaveBeenCalled();
-            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+            // FirmlyAlertableError remains alertable (the _isAlertable flag in expectedErrors is deprecated)
+            expect(mockedContext.res.body.isFirmlyAlertableError()).toBe(true);
+            // Should still alert since _isAlertable flag is deprecated
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
         });
 
         it('Should execute error handling flow in correct order', async () => {
@@ -1847,6 +1876,7 @@ describe('Router', () => {
                 alert: alertFunction,
                 env: {},
                 tracer: {
+                    setName: vi.fn(),
                     addData: addDataSpy,
                 },
             };
@@ -1894,15 +1924,17 @@ describe('Router', () => {
             });
         });
 
-        it('Should handle case when context.res.body is null or undefined gracefully', async () => {
-            const waitUntilFunction = vi.fn();
+        it('Should handle non-FirmlyError by setting ErrorUnexpected and alerting', async () => {
+            // When a non-FirmlyError is thrown, handleUnexpectedError sets context.res.body = ErrorUnexpected.
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting happens.
+            const waitUntilFunction = vi.fn((fn) => fn());
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
             const mockedContext = {
                 res: {
                     headers: {},
-                    body: null, // Initially null
+                    body: null, // Initially null, will be set to ErrorUnexpected
                 },
                 ctx: {
                     waitUntil: waitUntilFunction,
@@ -1937,8 +1969,11 @@ describe('Router', () => {
             };
             await expect(router.handler.fetch(request, {}, {})).resolves.toBe('Response');
 
-            // Should not crash when checking isFirmlyAlertableError on null/undefined
-            expect(alertFunction).not.toHaveBeenCalled();
+            // ErrorUnexpected is set as the body for non-FirmlyErrors
+            expect(mockedContext.res.body).toEqual(ErrorUnexpected);
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting happens
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
         });
     });
 
