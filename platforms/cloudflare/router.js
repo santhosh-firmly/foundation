@@ -6,8 +6,8 @@ import { extractTraceProperties } from '../../utils/trace-properties.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
-// Module-level flag to track if env vars have been fetched
-let envVarsFetched = false;
+// Module-level cache for env vars from envLoader
+let cachedEnvVars = null;
 
 // Do not allow body for certain HTTP verbs.
 // Reference: https://specs.openstack.org/openstack/api-wg/guidelines/http/methods.html
@@ -70,30 +70,42 @@ function createRequestHeadersProxy(request) {
     return null;
 }
 
+/**
+ * Safely merges source environment variables into target, preventing prototype pollution
+ * and preserving existing keys in the target.
+ *
+ * @param {Object} source - Source environment variables to merge
+ * @param {Object} target - Target environment object to merge into
+ */
+function mergeEnvVars(source, target) {
+    for (const key of Object.keys(source)) {
+        if (key !== '__proto__' && !(key in target)) {
+            target[key] = source[key];
+        }
+    }
+}
+
 async function getSharedEnvVars(env) {
     // If an envLoader is defined, use it to get the shared env vars.
     // The priority is always the env vars from the current service.
     if (env.envLoader) {
-        // If already fetched, return env as-is (values already merged in previous call)
-        if (envVarsFetched) {
+        // If we have cached env vars, merge them into THIS env object
+        if (cachedEnvVars) {
+            mergeEnvVars(cachedEnvVars, env);
             return env;
         }
 
         // Call getEnvVars to fetch shared env vars
         const envVars = await env.envLoader.getEnvVars();
 
-        // Merge enriched values into env itself so subsequent calls can use them
-        // Use safe iteration to prevent Prototype Pollution and preserve service-specific priority
+        // Cache the env vars at module level for future requests
         if (envVars) {
-            for (const key of Object.keys(envVars)) {
-                if (key !== '__proto__' && !(key in env)) {
-                    env[key] = envVars[key];
-                }
-            }
-        }
+            cachedEnvVars = envVars;
 
-        // Mark as fetched to prevent duplicate calls
-        envVarsFetched = true;
+            // Merge enriched values into env itself so subsequent calls can use them
+            // Use safe iteration to prevent Prototype Pollution and preserve service-specific priority
+            mergeEnvVars(envVars, env);
+        }
 
         return env;
     }

@@ -247,8 +247,8 @@ describe('JWT Utils', () => {
             const context = createContextMock(
                 {},
                 {
-                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: { kty: 'RSA', kid: 'key1', e: 'AQAB', n: 'modulus1' } }),
-                    'IdentityPublicKey_1672879424_key2': JSON.stringify({ JWK: newestKey }),
+                    IdentityPublicKey_1672879416_key1: JSON.stringify({ JWK: { kty: 'RSA', kid: 'key1', e: 'AQAB', n: 'modulus1' } }),
+                    IdentityPublicKey_1672879424_key2: JSON.stringify({ JWK: newestKey }),
                 },
             );
             const jwkProviderMock = vi.fn();
@@ -270,7 +270,7 @@ describe('JWT Utils', () => {
             const context = createContextMock(
                 {},
                 {
-                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: key1 }),
+                    IdentityPublicKey_1672879416_key1: JSON.stringify({ JWK: key1 }),
                 },
             );
             const jwkProviderMock = vi.fn();
@@ -310,7 +310,7 @@ describe('JWT Utils', () => {
             const context = createContextMock(
                 {},
                 {
-                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: key1 }),
+                    IdentityPublicKey_1672879416_key1: JSON.stringify({ JWK: key1 }),
                 },
             );
             const jwkProviderMock = vi.fn();
