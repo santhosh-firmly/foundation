@@ -264,7 +264,7 @@ describe('createContext', () => {
     it('Should cache env vars and only call getEnvVars once across multiple createContext calls', async () => {
         vi.resetModules();
         const { createContext } = await import('../../../../platforms/cloudflare/router.js');
-        
+
         let callCount = 0;
         const envLoader = {
             getEnvVars: async () => {
@@ -279,7 +279,7 @@ describe('createContext', () => {
             serviceVar: 'service1',
         };
         const context1 = await createContext(null, env1, {});
-        
+
         expect(callCount).toBe(1);
         expect(context1.env.shared).toEqual('env');
         expect(context1.env.serviceVar).toEqual('service1');
@@ -291,7 +291,7 @@ describe('createContext', () => {
             serviceVar: 'service2',
         };
         const context2 = await createContext(null, env2, {});
-        
+
         expect(callCount).toBe(1); // Still 1, not 2
         expect(context2.env.shared).toEqual('env');
         expect(context2.env.serviceVar).toEqual('service2');
@@ -303,7 +303,7 @@ describe('createContext', () => {
             serviceVar: 'service3',
         };
         const context3 = await createContext(null, env3, {});
-        
+
         expect(callCount).toBe(1); // Still 1
         expect(context3.env.shared).toEqual('env');
         expect(context3.env.serviceVar).toEqual('service3');
@@ -312,7 +312,7 @@ describe('createContext', () => {
     it('Should merge cached env vars into each new env object without overwriting service vars', async () => {
         vi.resetModules();
         const { createContext } = await import('../../../../platforms/cloudflare/router.js');
-        
+
         const envLoader = {
             getEnvVars: async () => ({
                 cachedVar1: 'cached1',
@@ -328,7 +328,7 @@ describe('createContext', () => {
             conflictingVar: 'serviceValue1',
         };
         const context1 = await createContext(null, env1, {});
-        
+
         expect(context1.env.cachedVar1).toEqual('cached1');
         expect(context1.env.cachedVar2).toEqual('cached2');
         expect(context1.env.serviceVar1).toEqual('service1');
@@ -341,7 +341,7 @@ describe('createContext', () => {
             conflictingVar: 'serviceValue2',
         };
         const context2 = await createContext(null, env2, {});
-        
+
         // Cached vars should be merged
         expect(context2.env.cachedVar1).toEqual('cached1');
         expect(context2.env.cachedVar2).toEqual('cached2');
@@ -422,7 +422,7 @@ describe('createContext', () => {
     it('Should handle null/undefined cached env vars gracefully', async () => {
         vi.resetModules();
         const { createContext } = await import('../../../../platforms/cloudflare/router.js');
-        
+
         // First call returns null
         const envLoader1 = {
             getEnvVars: async () => null,
@@ -446,7 +446,7 @@ describe('createContext', () => {
     it('Should not cache when envLoader is not present', async () => {
         vi.resetModules();
         const { createContext } = await import('../../../../platforms/cloudflare/router.js');
-        
+
         const env1 = {
             serviceVar: 'service1',
         };
