@@ -1,5 +1,6 @@
 import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, createLocalJWKSet } from 'jose';
 
+import { getNewestPublicKey } from '../crypto/key-manager.js';
 import { FirmlyError, ErrorInvalidJWTToken, ErrorInvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
@@ -77,29 +78,11 @@ export async function verifyAdToken(context, adToken, audience, v2 = false) {
 }
 
 /**
- * Retrieves identity public keys from environment variables.
- * Looks for all env variables that start with 'IdentityPublicKey' (loaded via envLoader.getEnvVars() in router).
- * Each variable should contain a single JWK key as a JSON string.
- *
- * @param {Object} env - Environment object containing the keys
- * @returns {Object|null} JWK set with keys array, or null if no keys found
- */
-export function getIdentityPublicKeys(env) {
-    const keys = Object.keys(env).filter((e) => e.startsWith('IdentityPublicKey'));
-    if (keys.length === 0) {
-        return null;
-    }
-    return {
-        keys: keys.map((k) => JSON.parse(env[k])),
-    };
-}
-
-/**
  * Verifies an identity service JWT token.
  * Key resolution priority:
  * 1. Direct keys parameter (if provided)
  * 2. IdentityPublicKey* env variables from envLoader (loaded via envLoader.getEnvVars() in router)
- *    Each variable starting with 'IdentityPublicKey' contains a single JWK key as JSON string
+ *    Uses getNewestPublicKey to get the newest key
  * 3. Remote JWK endpoint (fallback to ID_SERVICE_JWK_URI)
  *
  * @param {Object} context - Request context with env variables
@@ -114,10 +97,10 @@ export async function verifyIdentityServiceToken(context, jwt, keys, opts) {
         logger.info('Using provided keys parameter for JWT verification');
         jwks = createLocalJWKSet(keys);
     } else {
-        const identityKeys = getIdentityPublicKeys(context.env);
-        if (identityKeys) {
-            logger.info('Using IdentityPublicKey* env variables from envLoader for JWT verification', { keyCount: identityKeys.keys.length });
-            jwks = createLocalJWKSet(identityKeys);
+        const newestKey = await getNewestPublicKey(context, 'IdentityPublicKey', 'JWK');
+        if (newestKey) {
+            logger.info('Using IdentityPublicKey* env variables from envLoader for JWT verification', { keyId: newestKey.id });
+            jwks = createLocalJWKSet({ keys: [newestKey.data] });
         } else {
             logger.info('Falling back to remote JWK endpoint for JWT verification');
             jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));

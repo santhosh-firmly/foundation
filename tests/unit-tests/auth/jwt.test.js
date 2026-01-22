@@ -5,6 +5,7 @@ import { getClaims, sign, verify } from '../../../auth/jwt.js';
 import createContextMock from '../mocks/context.js';
 
 vi.mock('jose', async (importOriginal) => ({ ...(await importOriginal()) }));
+vi.mock('../../../crypto/key-manager.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 beforeEach(() => {
     vi.resetModules();
@@ -242,13 +243,12 @@ describe('JWT Utils', () => {
         });
 
         it('should use IdentityPublicKey* env variables from envLoader when available', async () => {
-            const key1 = { kty: 'RSA', kid: 'key1', e: 'AQAB', n: 'modulus1' };
-            const key2 = { kty: 'RSA', kid: 'key2', e: 'AQAB', n: 'modulus2' };
+            const newestKey = { kty: 'RSA', kid: 'key2', e: 'AQAB', n: 'modulus2' };
             const context = createContextMock(
                 {},
                 {
-                    IdentityPublicKey1: JSON.stringify(key1),
-                    IdentityPublicKey2: JSON.stringify(key2),
+                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: { kty: 'RSA', kid: 'key1', e: 'AQAB', n: 'modulus1' } }),
+                    'IdentityPublicKey_1672879424_key2': JSON.stringify({ JWK: newestKey }),
                 },
             );
             const jwkProviderMock = vi.fn();
@@ -261,7 +261,7 @@ describe('JWT Utils', () => {
 
             await jwt.verifyIdentityServiceToken(context, 'jwt');
             expect(createLocalJWKSetMock).toHaveBeenCalled();
-            expect(createLocalJWKSetMock).toHaveBeenCalledWith({ keys: [key1, key2] });
+            expect(createLocalJWKSetMock).toHaveBeenCalledWith({ keys: [newestKey] });
             expect(jwtVerifyMock).toHaveBeenCalled();
         });
 
@@ -270,7 +270,7 @@ describe('JWT Utils', () => {
             const context = createContextMock(
                 {},
                 {
-                    IdentityPublicKey1: JSON.stringify(key1),
+                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: key1 }),
                 },
             );
             const jwkProviderMock = vi.fn();
@@ -310,7 +310,7 @@ describe('JWT Utils', () => {
             const context = createContextMock(
                 {},
                 {
-                    IdentityPublicKey1: JSON.stringify(key1),
+                    'IdentityPublicKey_1672879416_key1': JSON.stringify({ JWK: key1 }),
                 },
             );
             const jwkProviderMock = vi.fn();
@@ -327,33 +327,6 @@ describe('JWT Utils', () => {
             expect(createLocalJWKSetMock).toHaveBeenCalledWith(providedKeys);
             expect(createRemoteJWKSetMock).not.toHaveBeenCalled();
             expect(jwtVerifyMock).toHaveBeenCalled();
-        });
-
-        it('should test getIdentityPublicKeys function directly', async () => {
-            const key1 = { kty: 'RSA', kid: 'key1', e: 'AQAB', n: 'modulus1' };
-            const key2 = { kty: 'RSA', kid: 'key2', e: 'AQAB', n: 'modulus2' };
-            const env = {
-                IdentityPublicKey1: JSON.stringify(key1),
-                IdentityPublicKey2: JSON.stringify(key2),
-                OtherKey: 'should be ignored',
-            };
-
-            const jwt = await import('../../../auth/jwt.js');
-            const result = jwt.getIdentityPublicKeys(env);
-
-            expect(result).toEqual({ keys: [key1, key2] });
-        });
-
-        it('should return null when no IdentityPublicKey* env variables are found', async () => {
-            const env = {
-                OtherKey: 'should be ignored',
-                AnotherKey: 'also ignored',
-            };
-
-            const jwt = await import('../../../auth/jwt.js');
-            const result = jwt.getIdentityPublicKeys(env);
-
-            expect(result).toBeNull();
         });
     });
 });
