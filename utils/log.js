@@ -92,8 +92,8 @@ class Logger {
             if (errorThrown instanceof Error) {
                 unmappedErrorData.error_name = errorThrown.name;
                 unmappedErrorData.error_message = errorThrown.message;
-                unmappedErrorData.route_name = errorThrown?.route_name;
-                unmappedErrorData.route_path = errorThrown?.route_path;
+                unmappedErrorData.route_name = context.route?.name;
+                unmappedErrorData.route_path = context.route?.path;
                 if (errorThrown.stack) {
                     unmappedErrorData.error_stack_trace = errorThrown.stack;
                 }
@@ -115,8 +115,8 @@ class Logger {
                     error_stack_trace: errorThrown.stack,
                     error_name: errorThrown.name,
                     error_message: errorThrown.message,
-                    route_name: errorThrown?.route_name,
-                    route_path: errorThrown?.route_path,
+                    route_name: context.route?.name,
+                    route_path: context.route?.path,
                 };
                 context.tracer?.addData?.({
                     unmapped_error: unmappedErrorData,
