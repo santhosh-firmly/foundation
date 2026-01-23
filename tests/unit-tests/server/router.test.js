@@ -2,7 +2,7 @@
 
 import { beforeEach, describe, expect, it, vi, afterEach } from 'vitest';
 
-import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError } from '../../../errors.js';
+import { FirmlyAlertableError, ErrorUnauthorized, FirmlyError, ErrorUnexpected } from '../../../errors.js';
 import { integer, string, object, min, max, trimmed, coerce, optional } from '../../../schema/definitions.js';
 import { RequestTracer } from '../../../server/metrics/honeycomb/request-tracer.js';
 
@@ -1264,6 +1264,717 @@ describe('Router', () => {
             url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
         };
         await expect(router.handler.fetch(request, {}, {})).rejects.toBe(error);
+    });
+
+    describe('Error alerting flow', () => {
+        it('Should alert to Teams when error is alertable and status >= 400', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(alertFunction).toHaveBeenCalledWith({
+                responseError: error,
+            });
+            expect(waitUntilFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('Should not alert to Teams when error is alertable but status < 400', async () => {
+            const waitUntilFunction = vi.fn();
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 200,
+                error: 'Success',
+                description: 'Success response',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            expect(alertFunction).not.toHaveBeenCalled();
+            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should not alert to Teams when error is not alertable', async () => {
+            const waitUntilFunction = vi.fn();
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const alertableError = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+            const error = alertableError.makeNonAlertable();
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            expect(alertFunction).not.toHaveBeenCalled();
+            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should not alert when error code is below TEAMS_ALERT_MIN_CODE', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn());
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {
+                    TEAMS_ALERT_MIN_CODE: 500,
+                },
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            vi.spyOn(teamsMock, 'postAlertToTeams').mockImplementation(postAlertToTeamsSpy);
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error400 = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+
+            const handler400 = vi.fn().mockRejectedValue(error400);
+            router.registerRoutes([
+                {
+                    name: 'getKeys400',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys400',
+                    handler: handler400,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request400 = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys400',
+            };
+            await router.handler.fetch(request400, {}, {});
+
+            // 400 error should NOT alert because 400 < TEAMS_ALERT_MIN_CODE (500)
+            expect(alertFunction).not.toHaveBeenCalled();
+            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should alert when error code equals TEAMS_ALERT_MIN_CODE', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn());
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {
+                    TEAMS_ALERT_MIN_CODE: 500,
+                },
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            vi.spyOn(teamsMock, 'postAlertToTeams').mockImplementation(postAlertToTeamsSpy);
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error500 = new FirmlyAlertableError({
+                code: 500,
+                error: 'InternalError',
+                description: 'Internal server error',
+            });
+
+            const handler500 = vi.fn().mockRejectedValue(error500);
+            router.registerRoutes([
+                {
+                    name: 'getKeys500',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys500',
+                    handler: handler500,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request500 = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys500',
+            };
+            await router.handler.fetch(request500, {}, {});
+
+            // 500 error should alert because 500 >= TEAMS_ALERT_MIN_CODE (500)
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(alertFunction).toHaveBeenCalledWith({
+                responseError: error500,
+            });
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('Should not crash when context.alert is not defined', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                env: {},
+                // alert is not defined
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await expect(router.handler.fetch(request, {}, {})).resolves.toBe('Response');
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('Should not crash when context.res.body does not have isFirmlyAlertableError method', async () => {
+            const waitUntilFunction = vi.fn();
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                    body: {
+                        code: 400,
+                        error: 'SomeError',
+                        description: 'Some error',
+                        // No isFirmlyAlertableError method
+                    },
+                    status: 400,
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyError({
+                code: 400,
+                error: 'SomeError',
+                description: 'Some error',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await expect(router.handler.fetch(request, {}, {})).resolves.toBe('Response');
+            expect(alertFunction).not.toHaveBeenCalled();
+            expect(postAlertToTeamsSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should pass the original error object to alert and postAlertToTeams', async () => {
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 404,
+                error: 'NotFound',
+                description: 'Resource not found',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            expect(alertFunction).toHaveBeenCalledWith({
+                responseError: error,
+            });
+            expect(postAlertToTeamsSpy).toHaveBeenCalledWith(mockedContext, undefined, error);
+        });
+
+        it('Should set context.res.body before checking isFirmlyAlertableError', async () => {
+            const waitUntilFunction = vi.fn();
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            // Verify that context.res.body was set and has the isFirmlyAlertableError method
+            expect(mockedContext.res.body).toBeDefined();
+            expect(mockedContext.res.body.isFirmlyAlertableError).toBeDefined();
+            expect(typeof mockedContext.res.body.isFirmlyAlertableError).toBe('function');
+            expect(mockedContext.res.body.isFirmlyAlertableError()).toBe(true);
+            expect(mockedContext.res.status).toBe(400);
+        });
+
+        it('Should handle unexpected errors (non-FirmlyError) by setting ErrorUnexpected and alerting', async () => {
+            // NOTE: When a non-FirmlyError is thrown, handleUnexpectedError sets context.res.body = ErrorUnexpected.
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting DOES happen.
+            const waitUntilFunction = vi.fn((fn) => fn()); // Execute the function passed to waitUntil
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+                tracer: {
+                    setName: vi.fn(),
+                    setError: vi.fn(),
+                    addData: vi.fn(),
+                },
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new Error('Unexpected error');
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            // ErrorUnexpected is set as the response body for non-FirmlyErrors
+            expect(mockedContext.res.body).toBeDefined();
+            expect(mockedContext.res.body).toEqual(ErrorUnexpected);
+            expect(mockedContext.res.body.error).toBe('Unexpected');
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting DOES happen
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('Should still alert when expectedErrors has _isAlertable flag (flag is deprecated)', async () => {
+            // NOTE: The _isAlertable flag in expectedErrors was removed in a simplification refactor.
+            // FirmlyAlertableErrors will always be alerted regardless of expectedErrors configuration.
+            const waitUntilFunction = vi.fn((fn) => fn());
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [
+                        {
+                            error: 'BadRequest',
+                            _isAlertable: false, // This flag is deprecated and ignored
+                        },
+                    ],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            // FirmlyAlertableError remains alertable (the _isAlertable flag in expectedErrors is deprecated)
+            expect(mockedContext.res.body.isFirmlyAlertableError()).toBe(true);
+            // Should still alert since _isAlertable flag is deprecated
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('Should execute error handling flow in correct order', async () => {
+            const waitUntilFunction = vi.fn();
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const addDataSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+                tracer: {
+                    setName: vi.fn(),
+                    addData: addDataSpy,
+                },
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new FirmlyAlertableError({
+                code: 404,
+                error: 'NotFound',
+                description: 'Resource not found',
+            });
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await router.handler.fetch(request, {}, {});
+
+            // Verify execution order: handleExpectedError sets res.body, then alerting check, then tracer.addData
+            expect(mockedContext.res.body).toBeDefined();
+            expect(mockedContext.res.status).toBe(404);
+            expect(alertFunction).toHaveBeenCalled();
+            expect(addDataSpy).toHaveBeenCalledWith({
+                error: {
+                    code: 404,
+                    error: 'NotFound',
+                    description: 'Resource not found',
+                },
+            });
+        });
+
+        it('Should handle non-FirmlyError by setting ErrorUnexpected and alerting', async () => {
+            // When a non-FirmlyError is thrown, handleUnexpectedError sets context.res.body = ErrorUnexpected.
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting happens.
+            const waitUntilFunction = vi.fn((fn) => fn());
+            const alertFunction = vi.fn();
+            const postAlertToTeamsSpy = vi.fn();
+            const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const mockedContext = {
+                res: {
+                    headers: {},
+                    body: null, // Initially null, will be set to ErrorUnexpected
+                },
+                ctx: {
+                    waitUntil: waitUntilFunction,
+                },
+                alert: alertFunction,
+                env: {},
+            };
+            vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
+            vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
+            const metricsMock = await import('../../../server/metrics.js');
+            vi.spyOn(metricsMock, 'default').mockImplementation((name, version, entry) => entry);
+            const teamsMock = await import('../../../alerts/teams.js');
+            teamsMock.postAlertToTeams = postAlertToTeamsSpy;
+
+            const { default: Router } = await import('../../../server/router.js');
+            const router = new Router('name', 'version');
+            const error = new Error('Some error');
+            const handler = vi.fn().mockRejectedValue(error);
+            router.registerRoutes([
+                {
+                    name: 'getKeys',
+                    methods: ['GET'],
+                    path: '/api/v1/common/discovery/keys',
+                    handler,
+                    expectedErrors: [],
+                },
+            ]);
+
+            const request = {
+                method: 'GET',
+                url: 'https://api.firmly.ai/api/v1/common/discovery/keys',
+            };
+            await expect(router.handler.fetch(request, {}, {})).resolves.toBe('Response');
+
+            // ErrorUnexpected is set as the body for non-FirmlyErrors
+            expect(mockedContext.res.body).toEqual(ErrorUnexpected);
+            // ErrorUnexpected is a FirmlyAlertableError, so alerting happens
+            expect(alertFunction).toHaveBeenCalledTimes(1);
+            expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('Should not crash if a optional body is not provided', async () => {

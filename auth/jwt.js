@@ -1,5 +1,6 @@
 import { jwtVerify, SignJWT, createRemoteJWKSet, importSPKI, importPKCS8, createLocalJWKSet } from 'jose';
 
+import { getNewestPublicKey } from '../crypto/key-manager.js';
 import { FirmlyError, ErrorInvalidJWTToken, ErrorInvalidToken } from '../errors.js';
 import { getLogger } from '../utils/log.js';
 
@@ -11,8 +12,6 @@ export * from 'jose';
 export const DEFAULT_JWT_EXP = 3600;
 
 const SUPPORTED_JWT_SIGNATURE_ALGS = ['EdDSA', 'ES256', 'ES256K', 'ES384', 'ES512', 'PS256', 'PS384', 'PS512', 'RS256', 'RS384', 'RS512'];
-
-let identityCacheKey;
 
 const logger = getLogger('JWT');
 
@@ -78,29 +77,34 @@ export async function verifyAdToken(context, adToken, audience, v2 = false) {
     return verify(adToken, jwks, { issuer: getAzureADIssuer(context), audience });
 }
 
+/**
+ * Verifies an identity service JWT token.
+ * Key resolution priority:
+ * 1. Direct keys parameter (if provided)
+ * 2. IdentityPublicKey* env variables from envLoader (loaded via envLoader.getEnvVars() in router)
+ *    Uses getNewestPublicKey to get the newest key
+ * 3. Remote JWK endpoint (fallback to ID_SERVICE_JWK_URI)
+ *
+ * @param {Object} context - Request context with env variables
+ * @param {string} jwt - JWT token to verify
+ * @param {Object|string} keys - Optional direct JWK keys (bypasses env lookup)
+ * @param {Object} opts - JWT verification options
+ * @returns {Promise<Object>} Verified JWT payload
+ */
 export async function verifyIdentityServiceToken(context, jwt, keys, opts) {
-    // In cloudflare we can leverage the service binding to retrieve the key from Identity.
-    // TODO: Move this to cloudflare specific code.
     let jwks;
     if (keys) {
+        logger.info('Using provided keys parameter for JWT verification');
         jwks = createLocalJWKSet(keys);
-    } else if (context.env.identity) {
-        if (!identityCacheKey) {
-            logger.info('Retrieving key from identity service through binding');
-            const getKeyRequest = new Request(context.env.ID_SERVICE_JWK_URI);
-            let response = await context.caches.default.match(getKeyRequest);
-            if (!response) {
-                response = await context.env.identity.fetch(getKeyRequest);
-            }
-            identityCacheKey = await response.json();
-            // TODO: Create expiration time for the key in memory.
-        } else {
-            logger.info('Retrieving key from isolate cache');
-        }
-        jwks = createLocalJWKSet(identityCacheKey);
     } else {
-        logger.warn('Retrieving key from identity service through HTTP');
-        jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
+        const newestKey = await getNewestPublicKey(context, 'IdentityPublicKey', 'JWK');
+        if (newestKey) {
+            logger.info('Using IdentityPublicKey* env variables from envLoader for JWT verification', { keyId: newestKey.id });
+            jwks = createLocalJWKSet({ keys: [newestKey.data] });
+        } else {
+            logger.info('Falling back to remote JWK endpoint for JWT verification');
+            jwks = createRemoteJWKSet(new URL(context.env.ID_SERVICE_JWK_URI));
+        }
     }
 
     return verify(jwt, jwks, opts);
