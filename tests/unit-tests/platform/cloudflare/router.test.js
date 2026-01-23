@@ -351,3 +351,82 @@ describe('createContext', () => {
         expect(Object.prototype.polluted).toBeUndefined();
     });
 });
+
+describe('getSharedEnvVars', () => {
+    it('should return merged env vars on two consecutive calls', async () => {
+        vi.resetModules();
+        const { getSharedEnvVars } = await import('../../../../platforms/cloudflare/router.js');
+
+        const envLoader = {
+            getEnvVars: async () => ({ shared1: 'value1', shared2: 'value2' }),
+        };
+        const env = {
+            envLoader,
+            serviceVar: 'serviceValue',
+        };
+
+        // First call
+        const result1 = await getSharedEnvVars(env);
+        expect(result1.serviceVar).toEqual('serviceValue');
+        expect(result1.shared1).toEqual('value1');
+        expect(result1.shared2).toEqual('value2');
+
+        // Second call should still have all merged vars
+        const result2 = await getSharedEnvVars(env);
+        expect(result2.serviceVar).toEqual('serviceValue');
+        expect(result2.shared1).toEqual('value1');
+        expect(result2.shared2).toEqual('value2');
+    });
+
+    it('should give precedence to env vars over envLoader vars', async () => {
+        vi.resetModules();
+        const { getSharedEnvVars } = await import('../../../../platforms/cloudflare/router.js');
+
+        const envLoader = {
+            getEnvVars: async () => ({
+                conflicting: 'fromEnvLoader',
+                onlyInLoader: 'loaderValue',
+            }),
+        };
+        const env = {
+            envLoader,
+            conflicting: 'fromEnv',
+            onlyInEnv: 'envValue',
+        };
+
+        const result = await getSharedEnvVars(env);
+
+        // Env vars should take precedence
+        expect(result.conflicting).toEqual('fromEnv');
+        expect(result.onlyInEnv).toEqual('envValue');
+        // EnvLoader vars should be merged where no conflict
+        expect(result.onlyInLoader).toEqual('loaderValue');
+    });
+
+    it('should merge envLoader vars into different env objects on consecutive calls', async () => {
+        vi.resetModules();
+        const { getSharedEnvVars } = await import('../../../../platforms/cloudflare/router.js');
+
+        const envLoader = {
+            getEnvVars: async () => ({ sharedKey: 'sharedValue' }),
+        };
+
+        // First env object
+        const env1 = {
+            envLoader,
+            env1Only: 'value1',
+        };
+        const result1 = await getSharedEnvVars(env1);
+        expect(result1.env1Only).toEqual('value1');
+        expect(result1.sharedKey).toEqual('sharedValue');
+
+        // Second env object (different instance)
+        const env2 = {
+            envLoader,
+            env2Only: 'value2',
+        };
+        const result2 = await getSharedEnvVars(env2);
+        expect(result2.env2Only).toEqual('value2');
+        expect(result2.sharedKey).toEqual('sharedValue');
+    });
+});
