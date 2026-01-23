@@ -109,10 +109,13 @@ class Logger {
 
             // Explicitly extract and store stack trace for better debugging
             if (errorThrown.stack) {
-                context.tracer?.addData?.({
+                const unmappedErrorData = {
                     error_stack_trace: errorThrown.stack,
                     error_name: errorThrown.name,
                     error_message: errorThrown.message,
+                };
+                context.tracer?.addData?.({
+                    unmapped_error: unmappedErrorData,
                 });
             }
         }
