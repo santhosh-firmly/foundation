@@ -1,7 +1,7 @@
 import { attachAlertFunction } from '../../alerts/index.js';
 import { ErrorInvalidInputBody } from '../../errors.js';
 import { filterObjectBy } from '../../utils/dash.js';
-import { sendTraceParentToDebugger } from '../../utils/debug-utils.js';
+import { isDebugAllowedEnv, sendTraceParentToDebugger, DEBUG_HEADER_VALUE } from '../../utils/debug-utils.js';
 import { extractTraceProperties } from '../../utils/trace-properties.js';
 
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
@@ -160,6 +160,10 @@ export async function createContext(request, env, ctx, appVersion) {
 export async function formatResponse(context) {
     const { res, request } = context;
     let body;
+
+    // Check if debug logs should be included in response (only in local/dev environments with magic string)
+    const includeDebugLogs = isDebugAllowedEnv(context) && request?.headers?.get('x-firmly-debug') === DEBUG_HEADER_VALUE;
+
     for (const [headerKey, headerValue] of Object.entries(
         filterObjectBy({
             'x-firmly-instance': getInstanceId(),
@@ -182,6 +186,15 @@ export async function formatResponse(context) {
     }
 
     if (res.body !== null && res.body !== undefined && !(res.body instanceof ReadableStream) && typeof res.body === 'object') {
+        // If debug header is present, include logs in response
+        if (includeDebugLogs && context.tracer?.data?.logs) {
+            res.body = {
+                ...res.body,
+                _debug: {
+                    logs: context.tracer.data.logs,
+                },
+            };
+        }
         body = JSON.stringify(res.body);
         res.headers['content-type'] = 'application/json;charset=UTF-8';
     } else {
