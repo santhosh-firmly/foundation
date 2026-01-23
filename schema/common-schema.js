@@ -409,6 +409,7 @@ export const LineItem = object({
     image: ImageObject,
     line_item_tax: optional(Amount),
     platform_line_item_id: optional(PlatformLineItemId),
+    properties: optional(object()),
 });
 
 export const ShipmentSchema = object({
