@@ -7,7 +7,8 @@ import { extractTraceProperties } from '../../utils/trace-properties.js';
 import { getInstanceId, incrementAndGetTotalRequests } from './common.js';
 
 // Module-level flag to track if env vars have been fetched
-let envVarsFetched = false;
+const ENV_VARS_SYNC_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+let nextVarsSyncTimestamp = null;
 let envLoaderEnvVars = null;
 
 // Do not allow body for certain HTTP verbs.
@@ -76,9 +77,9 @@ export async function getSharedEnvVars(env) {
     // The priority is always the env vars from the current service.
     if (env.envLoader) {
         // If already fetched, return env as-is (values already merged in previous call)
-        if (!envVarsFetched) {
+        if (!nextVarsSyncTimestamp || nextVarsSyncTimestamp < Date.now()) {
             envLoaderEnvVars = await env.envLoader.getEnvVars();
-            envVarsFetched = true;
+            nextVarsSyncTimestamp = Date.now() + ENV_VARS_SYNC_INTERVAL_MS;
         }
 
         // Merge enriched values into env itself so subsequent calls can use them
