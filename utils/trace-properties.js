@@ -1,3 +1,7 @@
+import { getLogger } from './log.js';
+
+const logger = getLogger('trace-properties');
+
 /**
  * Extract and parse trace properties from request headers
  * Header: x-firmly-trace-properties
@@ -19,7 +23,7 @@ export function extractTraceProperties(request) {
 
         return properties || {};
     } catch (error) {
-        console.warn('Failed to parse x-firmly-trace-properties header:', error.message);
+        logger.error('extractTraceProperties', 'Failed to parse x-firmly-trace-properties header:', error.message);
         return {};
     }
 }
