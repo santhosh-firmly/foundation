@@ -102,6 +102,29 @@ describe('Common schema constructs', () => {
             }
             expect(error.key).toBe('last_four');
         });
+        it.each([
+            {
+                description: 'with card_art',
+                payload: {
+                    payment_type: 'ClickToPay',
+                    card_art: 'https://card-art.example.com/visa.png',
+                },
+            },
+            {
+                description: 'without card_art',
+                payload: {
+                    payment_type: 'ClickToPay',
+                },
+            },
+        ])('Should correctly accept ClickToPay $description', async ({ payload }) => {
+            let error;
+            try {
+                paymentSummaryValidator.assert(payload);
+            } catch (err) {
+                error = err;
+            }
+            expect(error).toBeFalsy();
+        });
     });
 
     describe('uuid', () => {
