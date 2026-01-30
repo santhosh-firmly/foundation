@@ -35,6 +35,9 @@
         "web-bot-auth": "0.1.1",
         "xss": "^1.0.15"
     },
+    "peerDependencies": {
+        "@cloudflare/puppeteer": "^1.0.4"
+    },
     "devDependencies": {
         "@babel/eslint-parser": "^7.28.6",
         "@babel/plugin-syntax-import-assertions": "^7.28.6",
