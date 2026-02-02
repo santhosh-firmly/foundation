@@ -25,7 +25,8 @@ class Logger {
      * method's name.
      */
     debug(...args) {
-        console.debug(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.debug(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
@@ -35,7 +36,8 @@ class Logger {
      * method's name.
      */
     info(...args) {
-        console.info(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.info(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
@@ -45,7 +47,8 @@ class Logger {
      * method's name.
      */
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.warn(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
