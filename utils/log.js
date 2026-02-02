@@ -49,13 +49,31 @@ class Logger {
     }
 
     /**
+     * Serializes Error objects to ensure they log properly
+     * @param {any} arg - Argument that might be an Error
+     * @returns {any} Serialized error object or original argument
+     */
+    _serializeError(arg) {
+        if (arg instanceof Error) {
+            return {
+                name: arg.name,
+                message: arg.message,
+                stack: arg.stack,
+                ...(arg.cause && { cause: this._serializeError(arg.cause) }),
+            };
+        }
+        return arg;
+    }
+
+    /**
      *
      * @param  {...any} args
      *  It is not mandatory, but it is recommended that the first argument {args} to be the
      * method's name.
      */
     error(...args) {
-        console.error(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.error(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
