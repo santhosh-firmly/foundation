@@ -64,6 +64,29 @@ async function callEgress(context, url, headers, action) {
     logger.warn('Tried using egress, but no URL or service binding found');
 }
 
+/**
+ * Determines if the response error is proxy-specific and should trigger trying the next proxy.
+ * Proxy-specific errors include:
+ * - 403 Forbidden: Merchant IP whitelisting/blocking (merchant restricts specific proxy IPs)
+ * - 429 Too Many Requests: Rate limiting (might be proxy-specific)
+ * - 5xx Server Errors: Temporary server issues, proxy connectivity problems
+ * - Cloudflare errors: 520, 522, 524 (connection/timeout issues)
+ */
+function shouldTryNextProxy(response) {
+    const proxySpecificErrors = [
+        403, // Forbidden - IP whitelisting/blocking
+        429, // Too Many Requests - rate limiting
+        500, // Internal Server Error
+        502, // Bad Gateway
+        503, // Service Unavailable
+        504, // Gateway Timeout
+        520, // Web server returns unknown error (Cloudflare)
+        522, // Connection timed out (Cloudflare)
+        524, // A timeout occurred (Cloudflare)
+    ];
+    return proxySpecificErrors.includes(response.status);
+}
+
 async function callHomeProxy(context, url, headers, action) {
     appendProxyHeaders(context, url, headers, true);
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
@@ -73,7 +96,8 @@ async function callHomeProxy(context, url, headers, action) {
     }
 
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
+    const merchant = context.shopConfig?.store_id || context.domain || 'unknown';
+    const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
 
@@ -81,18 +105,33 @@ async function callHomeProxy(context, url, headers, action) {
         const urlObj = new URL(url);
         urlObj.protocol = 'https:';
         urlObj.host = context.env[proxy];
-        logger.info('proxyWrapper', 'Using home proxy', proxy, urlObj.host);
 
         const response = await action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
-        if (response.status >= 500) {
+        attemptedProxies.push({ proxy, status: response.status });
+
+        if (shouldTryNextProxy(response)) {
             proxy = randomSortedProxies.shift();
-            logger.info('proxyWrapper', 'dequeued home proxy', proxy, urlObj.host);
-            // If the proxy is not available, we need to fallback to the next proxy.
+            // If no more proxies available, log error and throw
             if (!proxy) {
-                throw new Error('ALERT: All home proxies are down. Please check the HOME_PROXY_ environment variables.');
+                logger.error('callHomeProxy', 'All home proxies exhausted', {
+                    merchant,
+                    totalAttempts: attemptedProxies.length,
+                    attemptedProxies,
+                    lastStatus: response.status,
+                });
+                throw new Error(`ALERT: All home proxies exhausted for merchant ${merchant}. ` + `Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
             }
 
             continue;
+        }
+
+        // Success - only log if we had to retry (indicates proxy compatibility issue)
+        if (attemptedProxies.length > 1) {
+            logger.info('callHomeProxy', 'Found working proxy after retries', {
+                merchant,
+                proxy,
+                totalAttempts: attemptedProxies.length,
+            });
         }
 
         return response;
@@ -131,12 +170,13 @@ async function useProxy(context, url, headers, opts, action) {
 }
 
 /**
- * Handles proxy rotation for proxyThrough requests.
+ * Handles proxy rotation for proxyThrough requests (mTLS-based proxies).
  */
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
+    const merchant = context.shopConfig?.store_id || context.domain || 'unknown';
+    const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
     const urlObj = new URL(url);
@@ -147,22 +187,39 @@ async function handleProxyThroughRequest(context, url, headers, action) {
 
     while (proxy) {
         urlObj.host = context.env[proxy];
-        logger.info('proxyWrapper', 'Using proxy', proxy, urlObj.host);
 
         // For the proxy we need to use mTLS for authentication.
         const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
 
         const response = await action(fetcher, urlObj.toString(), headers);
-        if (response.status < 500) {
-            return response;
+        attemptedProxies.push({ proxy, status: response.status });
+
+        if (shouldTryNextProxy(response)) {
+            proxy = randomSortedProxies.shift();
+
+            if (!proxy) {
+                logger.error('handleProxyThroughRequest', 'All proxies exhausted', {
+                    merchant,
+                    totalAttempts: attemptedProxies.length,
+                    attemptedProxies,
+                    lastStatus: response.status,
+                });
+                throw new Error(`ALERT: All proxies exhausted for merchant ${merchant}. ` + `Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
+            }
+
+            continue;
         }
 
-        proxy = randomSortedProxies.shift();
-        logger.info('proxyWrapper', 'dequeued proxy', proxy, urlObj.host);
-
-        if (!proxy) {
-            throw new Error('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+        // Success - only log if we had to retry (indicates proxy compatibility issue)
+        if (attemptedProxies.length > 1) {
+            logger.info('handleProxyThroughRequest', 'Found working proxy after retries', {
+                merchant,
+                proxy,
+                totalAttempts: attemptedProxies.length,
+            });
         }
+
+        return response;
     }
 }
 
@@ -220,18 +277,49 @@ async function createBodyAndHeaders(context, url, opts) {
     return { body, headers };
 }
 
+/**
+ * Determines if a response should be retried after all proxies have been exhausted.
+ * This is called by retryWrapper AFTER proxy rotation has completed.
+ *
+ * Non-retriable client errors (4xx) that indicate invalid requests:
+ * - 400 Bad Request: Invalid request structure
+ * - 401 Unauthorized: Authentication failure
+ * - 404 Not Found: Resource doesn't exist
+ * - 405 Method Not Allowed: Wrong HTTP method
+ * - 422 Unprocessable Entity: Business logic validation failure
+ *
+ * Retriable errors include:
+ * - 408 Request Timeout
+ * - 429 Too Many Requests (after all proxies tried)
+ * - 500 Internal Server Error
+ * - 502 Bad Gateway
+ * - 503 Service Unavailable
+ * - 504 Gateway Timeout
+ * - Cloudflare errors: 520, 522, 524
+ *
+ * Note: 403 is handled by proxy rotation, not general retry
+ */
 function isRetriable(response) {
-    /*
-     *Error 500: internal server error
-     *Error 520: web server returns an unknown error
-     *Error 522: connection timed out
-     *Error 524: a timeout occurred
-     *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
-     */
+    // Non-retriable client errors - these indicate problems with the request itself
+    const nonRetriable = [400, 401, 404, 405, 422];
+    if (nonRetriable.includes(response.status)) {
+        return false;
+    }
 
-    const retryCodes = [500, 522, 524, 520];
+    // Retriable errors - temporary issues that might resolve with retry
+    const retriable = [
+        408, // Request Timeout
+        429, // Too Many Requests (after proxy rotation)
+        500, // Internal Server Error
+        502, // Bad Gateway
+        503, // Service Unavailable
+        504, // Gateway Timeout
+        520, // Web server returns unknown error (Cloudflare)
+        522, // Connection timed out (Cloudflare)
+        524, // A timeout occurred (Cloudflare)
+    ];
 
-    return retryCodes.includes(response.status);
+    return retriable.includes(response.status);
 }
 
 async function retryWrapper(maxRetryCount, action) {

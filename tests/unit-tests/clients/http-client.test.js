@@ -233,7 +233,7 @@ describe('http-client', () => {
                     maxRetryCount: 1,
                     proxyThrough: 'SFO',
                 }),
-            ).rejects.toThrow('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+            ).rejects.toThrow('ALERT: All proxies exhausted for merchant');
         });
     });
 
