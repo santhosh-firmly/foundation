@@ -65,19 +65,26 @@ async function callEgress(context, url, headers, action) {
 }
 
 /**
- * Sanitizes merchant identifier to prevent log injection attacks.
- * Removes/escapes control characters and limits length.
- * @param {string} merchant - The merchant identifier from context
- * @returns {string} Sanitized merchant identifier
+ * Gets merchant identifier for logging, sanitizing context.domain if used.
+ * store_id is trusted (from database), but domain may come from request headers.
+ * @param {object} context - Request context
+ * @returns {string} Merchant identifier safe for logging
  */
-function sanitizeMerchantForLogging(merchant) {
-    if (!merchant || typeof merchant !== 'string') {
-        return 'unknown';
+function getMerchantForLogging(context) {
+    // store_id is trusted (from database)
+    if (context.shopConfig?.store_id) {
+        return context.shopConfig.store_id;
     }
-    // Remove control characters, newlines, and non-printable characters
-    // Keep only alphanumeric, hyphens, dots, underscores
-    const sanitized = merchant.replace(/[^\w.-]/g, '_').slice(0, 100);
-    return sanitized || 'unknown';
+
+    // domain may come from untrusted sources (Host header), sanitize it
+    if (context.domain && typeof context.domain === 'string') {
+        // Remove control characters, newlines, and non-printable characters
+        // Keep only alphanumeric, hyphens, dots, underscores
+        const sanitized = context.domain.replace(/[^\w.-]/g, '_').slice(0, 100);
+        return sanitized || 'unknown';
+    }
+
+    return 'unknown';
 }
 
 /**
@@ -112,7 +119,7 @@ async function callHomeProxy(context, url, headers, action) {
     }
 
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    const merchant = sanitizeMerchantForLogging(context.shopConfig?.store_id || context.domain);
+    const merchant = getMerchantForLogging(context);
     const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
@@ -191,7 +198,7 @@ async function useProxy(context, url, headers, opts, action) {
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    const merchant = sanitizeMerchantForLogging(context.shopConfig?.store_id || context.domain);
+    const merchant = getMerchantForLogging(context);
     const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
