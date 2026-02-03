@@ -65,6 +65,22 @@ async function callEgress(context, url, headers, action) {
 }
 
 /**
+ * Sanitizes merchant identifier to prevent log injection attacks.
+ * Removes/escapes control characters and limits length.
+ * @param {string} merchant - The merchant identifier from context
+ * @returns {string} Sanitized merchant identifier
+ */
+function sanitizeMerchantForLogging(merchant) {
+    if (!merchant || typeof merchant !== 'string') {
+        return 'unknown';
+    }
+    // Remove control characters, newlines, and non-printable characters
+    // Keep only alphanumeric, hyphens, dots, underscores
+    const sanitized = merchant.replace(/[^\w.-]/g, '_').slice(0, 100);
+    return sanitized || 'unknown';
+}
+
+/**
  * Determines if the response error is proxy-specific and should trigger trying the next proxy.
  * Proxy-specific errors include:
  * - 403 Forbidden: Merchant IP whitelisting/blocking (merchant restricts specific proxy IPs)
@@ -96,7 +112,7 @@ async function callHomeProxy(context, url, headers, action) {
     }
 
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    const merchant = context.shopConfig?.store_id || context.domain || 'unknown';
+    const merchant = sanitizeMerchantForLogging(context.shopConfig?.store_id || context.domain);
     const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
@@ -175,7 +191,7 @@ async function useProxy(context, url, headers, opts, action) {
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    const merchant = context.shopConfig?.store_id || context.domain || 'unknown';
+    const merchant = sanitizeMerchantForLogging(context.shopConfig?.store_id || context.domain);
     const attemptedProxies = [];
 
     let proxy = randomSortedProxies.shift();
