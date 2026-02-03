@@ -1046,15 +1046,15 @@ describe('http-client', () => {
             };
 
             it('should use store_id without sanitization when available', async () => {
-                await expect(
-                    makeMerchantContextRequest((ctx) => (ctx.shopConfig = { store_id: 'trusted-merchant.com' })),
-                ).rejects.toThrow('All home proxies exhausted for merchant trusted-merchant.com');
+                await expect(makeMerchantContextRequest((ctx) => (ctx.shopConfig = { store_id: 'trusted-merchant.com' }))).rejects.toThrow(
+                    'All home proxies exhausted for merchant trusted-merchant.com',
+                );
             });
 
             it('should sanitize context.domain when used as fallback', async () => {
-                await expect(
-                    makeMerchantContextRequest((ctx) => (ctx.domain = 'malicious\ndomain.com')),
-                ).rejects.toThrow('All home proxies exhausted for merchant malicious_domain.com');
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 'malicious\ndomain.com'))).rejects.toThrow(
+                    'All home proxies exhausted for merchant malicious_domain.com',
+                );
             });
 
             it('should return unknown when neither store_id nor domain available', async () => {
@@ -1062,15 +1062,11 @@ describe('http-client', () => {
             });
 
             it('should return unknown when domain is not a string', async () => {
-                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 12345))).rejects.toThrow(
-                    'All home proxies exhausted for merchant unknown',
-                );
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 12345))).rejects.toThrow('All home proxies exhausted for merchant unknown');
             });
 
             it('should sanitize special characters to underscores', async () => {
-                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = '\n\n\n'))).rejects.toThrow(
-                    'All home proxies exhausted for merchant ___',
-                );
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = '\n\n\n'))).rejects.toThrow('All home proxies exhausted for merchant ___');
             });
         });
 

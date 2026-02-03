@@ -64,22 +64,13 @@ async function callEgress(context, url, headers, action) {
     logger.warn('Tried using egress, but no URL or service binding found');
 }
 
-/**
- * Gets merchant identifier for logging, sanitizing context.domain if used.
- * store_id is trusted (from database), but domain may come from request headers.
- * @param {object} context - Request context
- * @returns {string} Merchant identifier safe for logging
- */
+// Returns merchant identifier for logging. store_id is trusted; domain is sanitized.
 function getMerchantForLogging(context) {
-    // store_id is trusted (from database)
     if (context.shopConfig?.store_id) {
         return context.shopConfig.store_id;
     }
 
-    // domain may come from untrusted sources (Host header), sanitize it
     if (context.domain && typeof context.domain === 'string') {
-        // Remove control characters, newlines, and non-printable characters
-        // Keep only alphanumeric, hyphens, dots, underscores
         const sanitized = context.domain.replace(/[^\w.-]/g, '_').slice(0, 100);
         return sanitized || 'unknown';
     }
@@ -87,40 +78,24 @@ function getMerchantForLogging(context) {
     return 'unknown';
 }
 
-// Proxy-specific error codes that should trigger immediate proxy rotation
+// Error codes that trigger immediate proxy rotation (try next proxy)
 const PROXY_SPECIFIC_ERROR_CODES = new Set([
-    403, // Forbidden - IP whitelisting/blocking
-    429, // Too Many Requests - rate limiting
-    500, // Internal Server Error
-    502, // Bad Gateway
-    503, // Service Unavailable
-    504, // Gateway Timeout
-    520, // Web server returns unknown error (Cloudflare)
-    522, // Connection timed out (Cloudflare)
-    524, // A timeout occurred (Cloudflare)
+    403,
+    429,
+    500,
+    502,
+    503,
+    504, // HTTP errors
+    520,
+    522,
+    524, // Cloudflare errors
 ]);
 
-/**
- * Determines if the response error is proxy-specific and should trigger trying the next proxy.
- * Proxy-specific errors include:
- * - 403 Forbidden: Merchant IP whitelisting/blocking (merchant restricts specific proxy IPs)
- * - 429 Too Many Requests: Rate limiting (might be proxy-specific)
- * - 5xx Server Errors: Temporary server issues, proxy connectivity problems
- * - Cloudflare errors: 520, 522, 524 (connection/timeout issues)
- */
 function shouldTryNextProxy(response) {
     return PROXY_SPECIFIC_ERROR_CODES.has(response.status);
 }
 
-/**
- * Generic proxy rotation handler with retry logic
- * @param {Object} options Configuration options
- * @param {string} options.functionName Name for logging
- * @param {string} options.proxyType Human-readable proxy type (e.g., "home proxies", "proxies")
- * @param {Array} options.availableProxies List of proxy environment variable keys
- * @param {Object} options.context Request context
- * @param {Function} options.executeRequest Function to execute the request with (fetcher, url, headers) => Promise<Response>
- */
+// Tries each proxy in random order until one succeeds or all are exhausted.
 async function retryWithProxyRotation({ functionName, proxyType, availableProxies, context, executeRequest }) {
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
     const merchant = getMerchantForLogging(context);
@@ -182,9 +157,6 @@ async function callHomeProxy(context, url, headers, action) {
     });
 }
 
-/**
- * Handles proxy routing for HTTP requests based on various proxy configurations.
- */
 async function useProxy(context, url, headers, opts, action) {
     const proxyV2 = context.proxyV2 || opts.proxyV2;
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
@@ -210,9 +182,6 @@ async function useProxy(context, url, headers, opts, action) {
     return action(context.fetch.bind(context.fetch), url, headers);
 }
 
-/**
- * Handles proxy rotation for proxyThrough requests (mTLS-based proxies).
- */
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
 
@@ -293,57 +262,24 @@ async function createBodyAndHeaders(context, url, opts) {
     return { body, headers };
 }
 
-// Non-retriable client error codes - these indicate problems with the request itself
-const NON_RETRIABLE_ERROR_CODES = new Set([
-    400, // Bad Request
-    401, // Unauthorized
-    404, // Not Found
-    405, // Method Not Allowed
-    422, // Unprocessable Entity
-]);
+// Client errors — fail immediately, no retry
+const NON_RETRIABLE_ERROR_CODES = new Set([400, 401, 404, 405, 422]);
 
-// Retriable error codes - temporary issues that might resolve with retry
+// Temporary errors — worth retrying (note: 403 is handled by proxy rotation, not here)
 const RETRIABLE_ERROR_CODES = new Set([
-    408, // Request Timeout
-    429, // Too Many Requests (after proxy rotation)
-    500, // Internal Server Error
-    502, // Bad Gateway
-    503, // Service Unavailable
-    504, // Gateway Timeout
-    520, // Web server returns unknown error (Cloudflare)
-    522, // Connection timed out (Cloudflare)
-    524, // A timeout occurred (Cloudflare)
+    408,
+    429,
+    500,
+    502,
+    503,
+    504, // HTTP errors
+    520,
+    522,
+    524, // Cloudflare errors
 ]);
 
-/**
- * Determines if a response should be retried after all proxies have been exhausted.
- * This is called by retryWrapper AFTER proxy rotation has completed.
- *
- * Non-retriable client errors (4xx) that indicate invalid requests:
- * - 400 Bad Request: Invalid request structure
- * - 401 Unauthorized: Authentication failure
- * - 404 Not Found: Resource doesn't exist
- * - 405 Method Not Allowed: Wrong HTTP method
- * - 422 Unprocessable Entity: Business logic validation failure
- *
- * Retriable errors include:
- * - 408 Request Timeout
- * - 429 Too Many Requests (after all proxies tried)
- * - 500 Internal Server Error
- * - 502 Bad Gateway
- * - 503 Service Unavailable
- * - 504 Gateway Timeout
- * - Cloudflare errors: 520, 522, 524
- *
- * Note: 403 is handled by proxy rotation, not general retry
- */
 function isRetriable(response) {
-    // Non-retriable client errors - fail immediately
-    if (NON_RETRIABLE_ERROR_CODES.has(response.status)) {
-        return false;
-    }
-
-    // Retriable errors - temporary issues that might resolve with retry
+    if (NON_RETRIABLE_ERROR_CODES.has(response.status)) return false;
     return RETRIABLE_ERROR_CODES.has(response.status);
 }
 
