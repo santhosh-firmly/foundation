@@ -112,47 +112,42 @@ function shouldTryNextProxy(response) {
     return PROXY_SPECIFIC_ERROR_CODES.has(response.status);
 }
 
-async function callHomeProxy(context, url, headers, action) {
-    appendProxyHeaders(context, url, headers, true);
-    const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
-
-    if (availableProxies.length === 0) {
-        throw new Error('ALERT: No HOME_PROXY_ environment variables configured.');
-    }
-
+/**
+ * Generic proxy rotation handler with retry logic
+ * @param {Object} options Configuration options
+ * @param {string} options.functionName Name for logging
+ * @param {string} options.proxyType Human-readable proxy type (e.g., "home proxies", "proxies")
+ * @param {Array} options.availableProxies List of proxy environment variable keys
+ * @param {Object} options.context Request context
+ * @param {Function} options.executeRequest Function to execute the request with (fetcher, url, headers) => Promise<Response>
+ */
+async function retryWithProxyRotation({ functionName, proxyType, availableProxies, context, executeRequest }) {
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
     const merchant = getMerchantForLogging(context);
     const attemptedProxies = [];
-
     let proxy = randomSortedProxies.shift();
 
     while (proxy) {
-        const urlObj = new URL(url);
-        urlObj.protocol = 'https:';
-        urlObj.host = context.env[proxy];
-
-        const response = await action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+        const response = await executeRequest(proxy);
         attemptedProxies.push({ proxy, status: response.status });
 
         if (shouldTryNextProxy(response)) {
             proxy = randomSortedProxies.shift();
-            // If no more proxies available, log error and throw
             if (!proxy) {
-                logger.error('callHomeProxy', 'All home proxies exhausted', {
+                logger.error(functionName, `All ${proxyType} exhausted`, {
                     merchant,
                     totalAttempts: attemptedProxies.length,
                     attemptedProxies,
                     lastStatus: response.status,
                 });
-                throw new Error(`ALERT: All home proxies exhausted for merchant ${merchant}. ` + `Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
+                throw new Error(`ALERT: All ${proxyType} exhausted for merchant ${merchant}. Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
             }
-
             continue;
         }
 
-        // Success - only log if we had to retry (indicates proxy compatibility issue)
+        // Success - only log if we had to retry
         if (attemptedProxies.length > 1) {
-            logger.info('callHomeProxy', 'Found working proxy after retries', {
+            logger.info(functionName, `Found working proxy after retries`, {
                 merchant,
                 proxy,
                 totalAttempts: attemptedProxies.length,
@@ -162,8 +157,29 @@ async function callHomeProxy(context, url, headers, action) {
         return response;
     }
 
-    // This line should never be reached because of the earlier checks
-    throw new Error('ALERT: Failed to process request through home proxy.');
+    throw new Error(`ALERT: Failed to process request through ${proxyType}.`);
+}
+
+async function callHomeProxy(context, url, headers, action) {
+    appendProxyHeaders(context, url, headers, true);
+    const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
+
+    if (availableProxies.length === 0) {
+        throw new Error('ALERT: No HOME_PROXY_ environment variables configured.');
+    }
+
+    return retryWithProxyRotation({
+        functionName: 'callHomeProxy',
+        proxyType: 'home proxies',
+        availableProxies,
+        context,
+        executeRequest: async (proxy) => {
+            const urlObj = new URL(url);
+            urlObj.protocol = 'https:';
+            urlObj.host = context.env[proxy];
+            return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+        },
+    });
 }
 
 /**
@@ -204,53 +220,23 @@ async function handleProxyThroughRequest(context, url, headers, action) {
         throw new Error('ALERT: No PROXY_ environment variables configured.');
     }
 
-    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    const merchant = getMerchantForLogging(context);
-    const attemptedProxies = [];
-
-    let proxy = randomSortedProxies.shift();
     const urlObj = new URL(url);
     appendProxyHeaders(context, url, headers);
-
-    // HTTP is not allowed by firmly policies.
+    // HTTP is not allowed by firmly policies
     urlObj.protocol = 'https:';
 
-    while (proxy) {
-        urlObj.host = context.env[proxy];
-
-        // For the proxy we need to use mTLS for authentication.
-        const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
-
-        const response = await action(fetcher, urlObj.toString(), headers);
-        attemptedProxies.push({ proxy, status: response.status });
-
-        if (shouldTryNextProxy(response)) {
-            proxy = randomSortedProxies.shift();
-
-            if (!proxy) {
-                logger.error('handleProxyThroughRequest', 'All proxies exhausted', {
-                    merchant,
-                    totalAttempts: attemptedProxies.length,
-                    attemptedProxies,
-                    lastStatus: response.status,
-                });
-                throw new Error(`ALERT: All proxies exhausted for merchant ${merchant}. ` + `Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
-            }
-
-            continue;
-        }
-
-        // Success - only log if we had to retry (indicates proxy compatibility issue)
-        if (attemptedProxies.length > 1) {
-            logger.info('handleProxyThroughRequest', 'Found working proxy after retries', {
-                merchant,
-                proxy,
-                totalAttempts: attemptedProxies.length,
-            });
-        }
-
-        return response;
-    }
+    return retryWithProxyRotation({
+        functionName: 'handleProxyThroughRequest',
+        proxyType: 'proxies',
+        availableProxies,
+        context,
+        executeRequest: async (proxy) => {
+            urlObj.host = context.env[proxy];
+            // For the proxy we need to use mTLS for authentication
+            const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
+            return action(fetcher, urlObj.toString(), headers);
+        },
+    });
 }
 
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
