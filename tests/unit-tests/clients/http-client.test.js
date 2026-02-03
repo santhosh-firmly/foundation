@@ -1027,8 +1027,8 @@ describe('http-client', () => {
         });
 
         describe('merchant sanitization', () => {
-            // Helper to test merchant context in error messages
-            const testMerchantContext = async (contextSetup, expectedMerchant) => {
+            // Helper to setup context and make failing request
+            const makeMerchantContextRequest = (contextSetup) => {
                 const context = createContextMockWithProxyThroughtEnv();
                 context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
                 context.env.HOME_PROXY_KEY = 'test-key';
@@ -1038,25 +1038,40 @@ describe('http-client', () => {
                     .post('/')
                     .reply(403, { error: 'Forbidden' });
 
-                await expect(
-                    post(context, 'https://api.awesome.site/', {
-                        useHomeProxy: true,
-                        json: { test: 'data' },
-                        maxRetryCount: 1,
-                    }),
-                ).rejects.toThrow(`All home proxies exhausted for merchant ${expectedMerchant}`);
+                return post(context, 'https://api.awesome.site/', {
+                    useHomeProxy: true,
+                    json: { test: 'data' },
+                    maxRetryCount: 1,
+                });
             };
 
-            it('should use store_id without sanitization when available', () =>
-                testMerchantContext((ctx) => (ctx.shopConfig = { store_id: 'trusted-merchant.com' }), 'trusted-merchant.com'));
+            it('should use store_id without sanitization when available', async () => {
+                await expect(
+                    makeMerchantContextRequest((ctx) => (ctx.shopConfig = { store_id: 'trusted-merchant.com' })),
+                ).rejects.toThrow('All home proxies exhausted for merchant trusted-merchant.com');
+            });
 
-            it('should sanitize context.domain when used as fallback', () => testMerchantContext((ctx) => (ctx.domain = 'malicious\ndomain.com'), 'malicious_domain.com'));
+            it('should sanitize context.domain when used as fallback', async () => {
+                await expect(
+                    makeMerchantContextRequest((ctx) => (ctx.domain = 'malicious\ndomain.com')),
+                ).rejects.toThrow('All home proxies exhausted for merchant malicious_domain.com');
+            });
 
-            it('should return unknown when neither store_id nor domain available', () => testMerchantContext(() => {}, 'unknown'));
+            it('should return unknown when neither store_id nor domain available', async () => {
+                await expect(makeMerchantContextRequest(() => {})).rejects.toThrow('All home proxies exhausted for merchant unknown');
+            });
 
-            it('should return unknown when domain is not a string', () => testMerchantContext((ctx) => (ctx.domain = 12345), 'unknown'));
+            it('should return unknown when domain is not a string', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 12345))).rejects.toThrow(
+                    'All home proxies exhausted for merchant unknown',
+                );
+            });
 
-            it('should sanitize special characters to underscores', () => testMerchantContext((ctx) => (ctx.domain = '\n\n\n'), '___'));
+            it('should sanitize special characters to underscores', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = '\n\n\n'))).rejects.toThrow(
+                    'All home proxies exhausted for merchant ___',
+                );
+            });
         });
 
         describe('successful proxy rotation', () => {
