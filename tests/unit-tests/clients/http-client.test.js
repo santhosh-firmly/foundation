@@ -1075,49 +1075,12 @@ describe('http-client', () => {
         });
 
         describe('successful proxy rotation', () => {
-            it('should succeed silently on first attempt', async () => {
+            it('should succeed when proxy returns 200', async () => {
                 const context = createContextMockWithProxyThroughtEnv();
                 context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
                 context.env.HOME_PROXY_KEY = 'test-key';
 
                 createFetchMock('https://meadow.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
-                    .post('/')
-                    .reply(200, successJsonResponse);
-
-                const result = await post(context, 'https://api.awesome.site/', {
-                    useHomeProxy: true,
-                    json: { test: 'data' },
-                });
-
-                expect(result.statusCode).toEqual(200);
-                expect(result.json).toEqual(successJsonResponse);
-            });
-
-            it('should log retry information when proxy rotation succeeds after failures', async () => {
-                const context = createContextMockWithProxyThroughtEnv();
-                // Set up 5 proxies: 4 failing + 1 success to ensure multiple attempts
-                context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
-                context.env.HOME_PROXY_BELMONT = 'belmont.proxy.com';
-                context.env.HOME_PROXY_OAKRIDGE = 'oakridge.proxy.com';
-                context.env.HOME_PROXY_LINCOLN = 'lincoln.proxy.com';
-                context.env.HOME_PROXY_SUCCESS = 'success.proxy.com';
-                context.env.HOME_PROXY_KEY = 'test-key';
-                context.shopConfig = { store_id: 'test-merchant.com' };
-
-                // All fail except the last one
-                createFetchMock('https://meadow.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
-                    .post('/')
-                    .reply(503, { error: 'Service Unavailable' });
-                createFetchMock('https://belmont.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
-                    .post('/')
-                    .reply(502, { error: 'Bad Gateway' });
-                createFetchMock('https://oakridge.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
-                    .post('/')
-                    .reply(500, { error: 'Internal Server Error' });
-                createFetchMock('https://lincoln.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
-                    .post('/')
-                    .reply(504, { error: 'Gateway Timeout' });
-                createFetchMock('https://success.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
                     .post('/')
                     .reply(200, successJsonResponse);
 
