@@ -185,8 +185,22 @@ const handleRequestProcessing = async (context, route, handler) => {
     );
 };
 
-const handleUnexpectedError = (context, e) => {
+const handleUnexpectedError = (context, e, route) => {
     context.tracer?.setError?.(e);
+
+    // Extract and store stack trace details for better debugging (similar to unmappedError handler)
+    if (e instanceof Error) {
+        const unmappedErrorData = {
+            error_stack_trace: e.stack,
+            error_name: e.name,
+            error_message: e.message,
+            route_name: route?.name,
+            route_path: route?.path,
+        };
+        context.tracer?.addData?.({
+            unmapped_error: unmappedErrorData,
+        });
+    }
 
     if (context.env?.FIRMLY_ENV === 'local') {
         throw e;
@@ -214,7 +228,7 @@ const handleExpectedError = async (context, e, route) => {
 
 const handleError = async (context, e, route) => {
     if (!e.isFirmlyError?.()) {
-        handleUnexpectedError(context, e);
+        handleUnexpectedError(context, e, route);
     } else {
         await handleExpectedError(context, e, route);
     }

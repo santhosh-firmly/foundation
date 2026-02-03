@@ -409,6 +409,7 @@ export const LineItem = object({
     image: ImageObject,
     line_item_tax: optional(Amount),
     platform_line_item_id: optional(PlatformLineItemId),
+    properties: optional(object()),
 });
 
 export const ShipmentSchema = object({
@@ -445,9 +446,14 @@ const PayPalSummary = object({
     }),
 });
 
+const ClickToPaySummary = object({
+    payment_type: string('ClickToPay'),
+    card_art: optional(string()),
+});
+
 // TODO: Tech debt: We need to call the schema validation by the same way
 //                  for input and output -> This schema may fail in dev due to input validation
-export const PaymentSummary = union([CreditCardSummary, PayPalSummary]);
+export const PaymentSummary = union([CreditCardSummary, PayPalSummary, ClickToPaySummary]);
 
 export const ClientInfo = object({
     client_ip: string(),

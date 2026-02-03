@@ -921,7 +921,7 @@ describe('Router', () => {
             },
         );
 
-        expect(addDataMock).toHaveBeenCalledTimes(3);
+        expect(addDataMock).toHaveBeenCalledTimes(4);
         expect(addDataMock).toHaveBeenCalledWith({
             device_id: 'deviceId',
             partner: 'partner',
@@ -930,6 +930,16 @@ describe('Router', () => {
             method: 'GET',
             instance: '123456',
             route: '/api/v1/common/discovery/keys',
+        });
+        // Verify that unmapped_error data is added when an unexpected error occurs
+        expect(addDataMock).toHaveBeenCalledWith({
+            unmapped_error: {
+                error_stack_trace: expect.any(String),
+                error_name: 'Error',
+                error_message: 'Oops...',
+                route_name: 'getKeys',
+                route_path: '/api/v1/common/discovery/keys',
+            },
         });
     });
 
@@ -1063,17 +1073,19 @@ describe('Router', () => {
         expect(errorSpy).toHaveBeenCalledWith('error');
         expect(infoSpy).toHaveBeenCalledWith('info');
         expect(tracer.log).toHaveBeenCalledTimes(5);
-        expect(tracer.log).toHaveBeenCalledWith('log', 'Hello');
-        expect(tracer.log).toHaveBeenCalledWith('warn', 'Test object', { a: 1 });
-        expect(tracer.log).toHaveBeenCalledWith('debug');
-        expect(tracer.log).toHaveBeenCalledWith('error');
-        expect(tracer.log).toHaveBeenCalledWith('info');
+        // wrapConsole adds the log level (propName) as the first argument
+        expect(tracer.log).toHaveBeenCalledWith('log', 'log', 'Hello');
+        expect(tracer.log).toHaveBeenCalledWith('warn', 'warn', 'Test object', { a: 1 });
+        expect(tracer.log).toHaveBeenCalledWith('debug', 'debug');
+        expect(tracer.log).toHaveBeenCalledWith('error', 'error');
+        expect(tracer.log).toHaveBeenCalledWith('info', 'info');
         expect(tracer.data.logs.length).toBe(5);
-        expect(tracer.data.logs[0]).toEqual(['log', 'Hello']);
-        expect(tracer.data.logs[1]).toEqual(['warn', 'Test object', { a: 1 }]);
-        expect(tracer.data.logs[2]).toEqual(['debug']);
-        expect(tracer.data.logs[3]).toEqual(['error']);
-        expect(tracer.data.logs[4]).toEqual(['info']);
+        // The logs array includes the log level as the first element
+        expect(tracer.data.logs[0]).toEqual(['log', 'log', 'Hello']);
+        expect(tracer.data.logs[1]).toEqual(['warn', 'warn', 'Test object', { a: 1 }]);
+        expect(tracer.data.logs[2]).toEqual(['debug', 'debug']);
+        expect(tracer.data.logs[3]).toEqual(['error', 'error']);
+        expect(tracer.data.logs[4]).toEqual(['info', 'info']);
         unwrapConsole();
     });
 
@@ -1135,8 +1147,9 @@ describe('Router', () => {
         await Promise.all([router.handler.fetch(request, env, ctx), router.handler.fetch(request, env, ctx)]);
 
         expect(honeycombTraces).toHaveLength(2);
-        const uniqueLogsRequest1 = JSON.parse(honeycombTraces[0])[0].data.logs?.filter((log) => log[0] === 'unique log in console') || [];
-        const uniqueLogsRequest2 = JSON.parse(honeycombTraces[1])[0].data.logs?.filter((log) => log[0] === 'unique log in console') || [];
+        // wrapConsole adds the log level as the first element, so the message is at log[1]
+        const uniqueLogsRequest1 = JSON.parse(honeycombTraces[0])[0].data.logs?.filter((log) => log[1] === 'unique log in console') || [];
+        const uniqueLogsRequest2 = JSON.parse(honeycombTraces[1])[0].data.logs?.filter((log) => log[1] === 'unique log in console') || [];
         expect(uniqueLogsRequest1).toHaveLength(1);
         expect(uniqueLogsRequest2).toHaveLength(1);
     });
@@ -1749,6 +1762,8 @@ describe('Router', () => {
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const setErrorSpy = vi.fn();
+            const addDataSpy = vi.fn();
             const mockedContext = {
                 res: {
                     headers: {},
@@ -1760,8 +1775,8 @@ describe('Router', () => {
                 env: {},
                 tracer: {
                     setName: vi.fn(),
-                    setError: vi.fn(),
-                    addData: vi.fn(),
+                    setError: setErrorSpy,
+                    addData: addDataSpy,
                 },
             };
             vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
@@ -1775,15 +1790,14 @@ describe('Router', () => {
             const router = new Router('name', 'version');
             const error = new Error('Unexpected error');
             const handler = vi.fn().mockRejectedValue(error);
-            router.registerRoutes([
-                {
-                    name: 'getKeys',
-                    methods: ['GET'],
-                    path: '/api/v1/common/discovery/keys',
-                    handler,
-                    expectedErrors: [],
-                },
-            ]);
+            const routeConfig = {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+                expectedErrors: [],
+            };
+            router.registerRoutes([routeConfig]);
 
             const request = {
                 method: 'GET',
@@ -1798,6 +1812,20 @@ describe('Router', () => {
             // ErrorUnexpected is a FirmlyAlertableError, so alerting DOES happen
             expect(alertFunction).toHaveBeenCalledTimes(1);
             expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+
+            // Verify that setError was called with the error
+            expect(setErrorSpy).toHaveBeenCalledWith(error);
+
+            // Verify that addData was called with unmapped_error containing stack trace details
+            expect(addDataSpy).toHaveBeenCalledWith({
+                unmapped_error: {
+                    error_stack_trace: error.stack,
+                    error_name: error.name,
+                    error_message: error.message,
+                    route_name: routeConfig.name,
+                    route_path: routeConfig.path,
+                },
+            });
         });
 
         it('Should still alert when expectedErrors has _isAlertable flag (flag is deprecated)', async () => {
@@ -1931,6 +1959,8 @@ describe('Router', () => {
             const alertFunction = vi.fn();
             const postAlertToTeamsSpy = vi.fn();
             const cloudflareRouterMock = await import('../../../platforms/cloudflare/router.js');
+            const setErrorSpy = vi.fn();
+            const addDataSpy = vi.fn();
             const mockedContext = {
                 res: {
                     headers: {},
@@ -1941,6 +1971,11 @@ describe('Router', () => {
                 },
                 alert: alertFunction,
                 env: {},
+                tracer: {
+                    setName: vi.fn(),
+                    setError: setErrorSpy,
+                    addData: addDataSpy,
+                },
             };
             vi.spyOn(cloudflareRouterMock, 'createContext').mockReturnValue(mockedContext);
             vi.spyOn(cloudflareRouterMock, 'formatResponse').mockReturnValue('Response');
@@ -1953,15 +1988,14 @@ describe('Router', () => {
             const router = new Router('name', 'version');
             const error = new Error('Some error');
             const handler = vi.fn().mockRejectedValue(error);
-            router.registerRoutes([
-                {
-                    name: 'getKeys',
-                    methods: ['GET'],
-                    path: '/api/v1/common/discovery/keys',
-                    handler,
-                    expectedErrors: [],
-                },
-            ]);
+            const routeConfig = {
+                name: 'getKeys',
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+                expectedErrors: [],
+            };
+            router.registerRoutes([routeConfig]);
 
             const request = {
                 method: 'GET',
@@ -1974,6 +2008,20 @@ describe('Router', () => {
             // ErrorUnexpected is a FirmlyAlertableError, so alerting happens
             expect(alertFunction).toHaveBeenCalledTimes(1);
             expect(postAlertToTeamsSpy).toHaveBeenCalledTimes(1);
+
+            // Verify that setError was called with the error
+            expect(setErrorSpy).toHaveBeenCalledWith(error);
+
+            // Verify that addData was called with unmapped_error containing stack trace details
+            expect(addDataSpy).toHaveBeenCalledWith({
+                unmapped_error: {
+                    error_stack_trace: error.stack,
+                    error_name: error.name,
+                    error_message: error.message,
+                    route_name: routeConfig.name,
+                    route_path: routeConfig.path,
+                },
+            });
         });
     });
 

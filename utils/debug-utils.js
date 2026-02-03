@@ -60,9 +60,23 @@ export function normalizeHeaders(headers) {
     return headers instanceof Headers ? processHeadersObject(headers) : processPlainObject(headers);
 }
 
+// Environments where debug features are allowed (local and dev only)
+export const DEBUG_ALLOWED_ENVS = ['local', 'dev'];
+
+// Magic string for x-firmly-debug header (obscurity layer)
+export const DEBUG_HEADER_VALUE = 'f1rmly-dbg-2024';
+
+/**
+ * Check if the current environment allows debug features
+ * @param {object} context - Request context with env
+ * @returns {boolean}
+ */
+export function isDebugAllowedEnv(context) {
+    return DEBUG_ALLOWED_ENVS.includes(context?.env?.FIRMLY_ENV?.toLowerCase());
+}
+
 export function isDebugModeEnabled(context) {
-    const debugEnvs = ['dev', 'qa', 'uat'];
-    return !!(debugEnvs.includes(context?.env?.FIRMLY_ENV) && context?.env?.DEBUG_STORE);
+    return !!(isDebugAllowedEnv(context) && context?.env?.DEBUG_STORE);
 }
 
 async function addRequestToDebugStore(context, data) {

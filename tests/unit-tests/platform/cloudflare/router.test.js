@@ -3,7 +3,8 @@ import util from 'node:util';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErrorInvalidInputBody } from '../../../../errors.js';
-import { createContext, parseRequestBody } from '../../../../platforms/cloudflare/router.js';
+import { createContext, formatResponse, parseRequestBody } from '../../../../platforms/cloudflare/router.js';
+import { DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
 
 beforeEach(() => {
     vi.resetModules();
@@ -428,5 +429,261 @@ describe('getSharedEnvVars', () => {
         const result2 = await getSharedEnvVars(env2);
         expect(result2.env2Only).toEqual('value2');
         expect(result2.sharedKey).toEqual('sharedValue');
+    });
+
+    it('should reload env vars after 5 minutes have elapsed', async () => {
+        vi.resetModules();
+        vi.useFakeTimers();
+
+        const { getSharedEnvVars } = await import('../../../../platforms/cloudflare/router.js');
+
+        let callCount = 0;
+        const envLoader = {
+            getEnvVars: vi.fn(async () => {
+                callCount++;
+                return { callNumber: callCount };
+            }),
+        };
+
+        const env = { envLoader };
+
+        // First call - should fetch env vars
+        await getSharedEnvVars(env);
+        expect(envLoader.getEnvVars).toHaveBeenCalledTimes(1);
+        expect(env.callNumber).toEqual(1);
+
+        // Immediate second call - should NOT fetch env vars (cached)
+        await getSharedEnvVars(env);
+        expect(envLoader.getEnvVars).toHaveBeenCalledTimes(1);
+
+        // Advance time by 4 minutes - should still NOT fetch
+        vi.advanceTimersByTime(4 * 60 * 1000);
+        await getSharedEnvVars(env);
+        expect(envLoader.getEnvVars).toHaveBeenCalledTimes(1);
+
+        // Advance time by another 2 minutes (total 6 minutes) - should fetch again
+        vi.advanceTimersByTime(2 * 60 * 1000);
+        const env2 = { envLoader };
+        await getSharedEnvVars(env2);
+        expect(envLoader.getEnvVars).toHaveBeenCalledTimes(2);
+        expect(env2.callNumber).toEqual(2);
+
+        vi.useRealTimers();
+    });
+
+    it('should not overwrite existing env keys when reloading after 5 minutes', async () => {
+        vi.resetModules();
+        vi.useFakeTimers();
+
+        const { getSharedEnvVars } = await import('../../../../platforms/cloudflare/router.js');
+
+        let callCount = 0;
+        const envLoader = {
+            getEnvVars: vi.fn(async () => {
+                callCount++;
+                return { sharedKey: `value-${callCount}`, newKey: `new-${callCount}` };
+            }),
+        };
+
+        // First call with serviceKey
+        const env1 = { envLoader, serviceKey: 'serviceValue' };
+        await getSharedEnvVars(env1);
+        expect(env1.sharedKey).toEqual('value-1');
+        expect(env1.serviceKey).toEqual('serviceValue');
+
+        // Advance time past the 5 minute threshold
+        vi.advanceTimersByTime(6 * 60 * 1000);
+
+        // Second call with a different env object that has a conflicting key
+        const env2 = { envLoader, sharedKey: 'overridden' };
+        await getSharedEnvVars(env2);
+
+        // Service-level key should take precedence over envLoader
+        expect(env2.sharedKey).toEqual('overridden');
+        // New key from envLoader should be added
+        expect(env2.newKey).toEqual('new-2');
+        // getEnvVars should have been called twice
+        expect(envLoader.getEnvVars).toHaveBeenCalledTimes(2);
+
+        vi.useRealTimers();
+    });
+});
+
+describe('formatResponse', () => {
+    it('should include _debug.logs in dev environment when x-firmly-debug header has magic string', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = {
+            data: {
+                logs: [
+                    ['2024-01-01T00:00:00.000Z', 'TestScope', 'Log message 1'],
+                    ['2024-01-01T00:00:01.000Z', 'TestScope', 'Log message 2'],
+                ],
+            },
+        };
+        context.res.body = { product: { id: '123', name: 'Test Product' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body.product).toEqual({ id: '123', name: 'Test Product' });
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toHaveLength(2);
+        expect(body._debug.logs[0]).toContain('Log message 1');
+    });
+
+    it.each(['local', 'dev'])('should include _debug.logs in %s environment', async (env) => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: env }, {});
+        context.tracer = { data: { logs: [['Log entry']] } };
+        context.res.body = { data: 'test' };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toHaveLength(1);
+    });
+
+    it.each(['ci', 'qa', 'uat', 'prod'])('should NOT include _debug in %s environment', async (env) => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: env }, {});
+        context.tracer = { data: { logs: [['Sensitive log']] } };
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should NOT include _debug when FIRMLY_ENV is not set', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, {}, {});
+        context.tracer = { data: { logs: [['Log']] } };
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should NOT include _debug when x-firmly-debug header is absent', async () => {
+        const request = new Request('https://firmly.ai/');
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = {
+            data: {
+                logs: [['Some log']],
+            },
+        };
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body.product).toEqual({ id: '123' });
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should NOT include _debug when x-firmly-debug header has wrong value', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', 'true'); // wrong - should be magic string
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = {
+            data: {
+                logs: [['Some log']],
+            },
+        };
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should NOT include _debug when tracer has no logs', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = { data: {} };
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should NOT include _debug when tracer is null', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = null;
+        context.res.body = { product: { id: '123' } };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeUndefined();
+    });
+
+    it('should return Response object unchanged when res.body is a Response', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'dev' }, {});
+        context.tracer = { data: { logs: [['Some log']] } };
+        context.res.body = new Response('raw response body', { status: 201 });
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+
+        expect(await response.text()).toBe('raw response body');
+        expect(response.status).toBe(201);
+    });
+
+    it('should not modify non-object response bodies', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, {}, {});
+        context.tracer = { data: { logs: [['Some log']] } };
+        context.res.body = 'plain text response';
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+
+        expect(await response.text()).toBe('plain text response');
     });
 });

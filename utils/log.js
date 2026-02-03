@@ -79,21 +79,49 @@ class Logger {
         const secondPart = `.${methodName}; ${ErrorNotMapped.error}; Error thrown: ${errorObj}; Message: ${message}`;
         // if the log is too long, it won't show properly, so we are persisting it on the tracer to not lose the content.
         if (firstPart.length + secondPart.length >= 110) {
+            const unmappedErrorData = {
+                scope: this.scope,
+                method_name: methodName,
+                error: errorObj || errorThrown,
+                message,
+                domain: context.shopConfig?.store_id,
+                platform: context.shopConfig?.platform_id,
+            };
+
+            // Include error details if errorThrown is an Error instance
+            if (errorThrown instanceof Error) {
+                unmappedErrorData.error_name = errorThrown.name;
+                unmappedErrorData.error_message = errorThrown.message;
+                unmappedErrorData.route_name = errorThrown?.route_name;
+                unmappedErrorData.route_path = errorThrown?.route_path;
+                if (errorThrown.stack) {
+                    unmappedErrorData.error_stack_trace = errorThrown.stack;
+                }
+            }
+
             context.tracer?.addData?.({
-                unmapped_error: {
-                    scope: this.scope,
-                    method_name: methodName,
-                    error: errorObj || errorThrown,
-                    message,
-                    domain: context.shopConfig?.store_id,
-                    platform: context.shopConfig?.platform_id,
-                },
+                unmapped_error: unmappedErrorData,
             });
         }
 
         if (errorThrown instanceof Error) {
             // This is an Error with a stack, aka. coding issue.
-            context.tracer?.setError(errorObj || errorThrown);
+            // Always pass the original Error instance, not errorObj (which might be a string/object)
+            context.tracer?.setError(errorThrown);
+
+            // Explicitly extract and store stack trace for better debugging
+            if (errorThrown.stack) {
+                const unmappedErrorData = {
+                    error_stack_trace: errorThrown.stack,
+                    error_name: errorThrown.name,
+                    error_message: errorThrown.message,
+                    route_name: errorThrown?.route_name,
+                    route_path: errorThrown?.route_path,
+                };
+                context.tracer?.addData?.({
+                    unmapped_error: unmappedErrorData,
+                });
+            }
         }
 
         this.error(secondPart, errorThrown);
@@ -117,7 +145,8 @@ export function wrapConsole() {
         const context = contextStore.getStore();
         // Skip sending logs to tracer if noTrace flag is set
         if (!context?.noTrace) {
-            context?.tracer?.log?.(...args);
+            // Pass log level (propName) as first argument so it's included in the log array
+            context?.tracer?.log?.(propName, ...args);
         }
         return globalThis.originalConsole[propName](...args);
     });

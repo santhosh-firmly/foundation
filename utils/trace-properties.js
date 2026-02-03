@@ -1,3 +1,7 @@
+import { getLogger } from './log.js';
+
+const logger = getLogger('TraceProperties');
+
 /**
  * Extract and parse trace properties from request headers
  * Header: x-firmly-trace-properties
@@ -11,15 +15,17 @@ export function extractTraceProperties(request) {
             return {};
         }
 
-        // Decode from Base64
+        /** Decode from Base64 */
         const decodedString = atob(propertiesHeader);
 
-        // Parse JSON
+        /** Parse JSON */
         const properties = JSON.parse(decodedString);
 
         return properties || {};
     } catch (error) {
-        console.warn('Failed to parse x-firmly-trace-properties header:', error.message);
+        logger.warn('extractTraceProperties', 'Failed to parse x-firmly-trace-properties header', {
+            error: error.message,
+        });
         return {};
     }
 }
