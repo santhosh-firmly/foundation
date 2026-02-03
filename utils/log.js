@@ -25,7 +25,8 @@ class Logger {
      * method's name.
      */
     debug(...args) {
-        console.debug(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.debug(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
@@ -35,7 +36,8 @@ class Logger {
      * method's name.
      */
     info(...args) {
-        console.info(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.info(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
@@ -45,7 +47,25 @@ class Logger {
      * method's name.
      */
     warn(...args) {
-        console.warn(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.warn(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
+    }
+
+    /**
+     * Serializes Error objects to ensure they log properly
+     * @param {any} arg - Argument that might be an Error
+     * @returns {any} Serialized error object or original argument
+     */
+    _serializeError(arg) {
+        if (arg instanceof Error) {
+            return {
+                name: arg.name,
+                message: arg.message,
+                stack: arg.stack,
+                ...(arg.cause && { cause: this._serializeError(arg.cause) }),
+            };
+        }
+        return arg;
     }
 
     /**
@@ -55,7 +75,8 @@ class Logger {
      * method's name.
      */
     error(...args) {
-        console.error(new Date().toISOString(), `${this.scope}`, ...args);
+        const serializedArgs = args.map((arg) => this._serializeError(arg));
+        console.error(new Date().toISOString(), `${this.scope}`, ...serializedArgs);
     }
 
     /**
@@ -92,8 +113,8 @@ class Logger {
             if (errorThrown instanceof Error) {
                 unmappedErrorData.error_name = errorThrown.name;
                 unmappedErrorData.error_message = errorThrown.message;
-                unmappedErrorData.route_name = errorThrown?.route_name;
-                unmappedErrorData.route_path = errorThrown?.route_path;
+                unmappedErrorData.route_name = context.route?.name;
+                unmappedErrorData.route_path = context.route?.path;
                 if (errorThrown.stack) {
                     unmappedErrorData.error_stack_trace = errorThrown.stack;
                 }
@@ -115,8 +136,8 @@ class Logger {
                     error_stack_trace: errorThrown.stack,
                     error_name: errorThrown.name,
                     error_message: errorThrown.message,
-                    route_name: errorThrown?.route_name,
-                    route_path: errorThrown?.route_path,
+                    route_name: context.route?.name,
+                    route_path: context.route?.path,
                 };
                 context.tracer?.addData?.({
                     unmapped_error: unmappedErrorData,
