@@ -87,6 +87,19 @@ function getMerchantForLogging(context) {
     return 'unknown';
 }
 
+// Proxy-specific error codes that should trigger immediate proxy rotation
+const PROXY_SPECIFIC_ERROR_CODES = new Set([
+    403, // Forbidden - IP whitelisting/blocking
+    429, // Too Many Requests - rate limiting
+    500, // Internal Server Error
+    502, // Bad Gateway
+    503, // Service Unavailable
+    504, // Gateway Timeout
+    520, // Web server returns unknown error (Cloudflare)
+    522, // Connection timed out (Cloudflare)
+    524, // A timeout occurred (Cloudflare)
+]);
+
 /**
  * Determines if the response error is proxy-specific and should trigger trying the next proxy.
  * Proxy-specific errors include:
@@ -96,18 +109,7 @@ function getMerchantForLogging(context) {
  * - Cloudflare errors: 520, 522, 524 (connection/timeout issues)
  */
 function shouldTryNextProxy(response) {
-    const proxySpecificErrors = [
-        403, // Forbidden - IP whitelisting/blocking
-        429, // Too Many Requests - rate limiting
-        500, // Internal Server Error
-        502, // Bad Gateway
-        503, // Service Unavailable
-        504, // Gateway Timeout
-        520, // Web server returns unknown error (Cloudflare)
-        522, // Connection timed out (Cloudflare)
-        524, // A timeout occurred (Cloudflare)
-    ];
-    return proxySpecificErrors.includes(response.status);
+    return PROXY_SPECIFIC_ERROR_CODES.has(response.status);
 }
 
 async function callHomeProxy(context, url, headers, action) {
@@ -197,6 +199,11 @@ async function useProxy(context, url, headers, opts, action) {
  */
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
+
+    if (availableProxies.length === 0) {
+        throw new Error('ALERT: No PROXY_ environment variables configured.');
+    }
+
     const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
     const merchant = getMerchantForLogging(context);
     const attemptedProxies = [];
@@ -300,6 +307,28 @@ async function createBodyAndHeaders(context, url, opts) {
     return { body, headers };
 }
 
+// Non-retriable client error codes - these indicate problems with the request itself
+const NON_RETRIABLE_ERROR_CODES = new Set([
+    400, // Bad Request
+    401, // Unauthorized
+    404, // Not Found
+    405, // Method Not Allowed
+    422, // Unprocessable Entity
+]);
+
+// Retriable error codes - temporary issues that might resolve with retry
+const RETRIABLE_ERROR_CODES = new Set([
+    408, // Request Timeout
+    429, // Too Many Requests (after proxy rotation)
+    500, // Internal Server Error
+    502, // Bad Gateway
+    503, // Service Unavailable
+    504, // Gateway Timeout
+    520, // Web server returns unknown error (Cloudflare)
+    522, // Connection timed out (Cloudflare)
+    524, // A timeout occurred (Cloudflare)
+]);
+
 /**
  * Determines if a response should be retried after all proxies have been exhausted.
  * This is called by retryWrapper AFTER proxy rotation has completed.
@@ -323,26 +352,13 @@ async function createBodyAndHeaders(context, url, opts) {
  * Note: 403 is handled by proxy rotation, not general retry
  */
 function isRetriable(response) {
-    // Non-retriable client errors - these indicate problems with the request itself
-    const nonRetriable = [400, 401, 404, 405, 422];
-    if (nonRetriable.includes(response.status)) {
+    // Non-retriable client errors - fail immediately
+    if (NON_RETRIABLE_ERROR_CODES.has(response.status)) {
         return false;
     }
 
     // Retriable errors - temporary issues that might resolve with retry
-    const retriable = [
-        408, // Request Timeout
-        429, // Too Many Requests (after proxy rotation)
-        500, // Internal Server Error
-        502, // Bad Gateway
-        503, // Service Unavailable
-        504, // Gateway Timeout
-        520, // Web server returns unknown error (Cloudflare)
-        522, // Connection timed out (Cloudflare)
-        524, // A timeout occurred (Cloudflare)
-    ];
-
-    return retriable.includes(response.status);
+    return RETRIABLE_ERROR_CODES.has(response.status);
 }
 
 async function retryWrapper(maxRetryCount, action) {
