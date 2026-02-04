@@ -262,24 +262,16 @@ async function createBodyAndHeaders(context, url, opts) {
     return { body, headers };
 }
 
-// Client errors — fail immediately, no retry
-const NON_RETRIABLE_ERROR_CODES = new Set([400, 401, 404, 405, 422]);
-
-// Temporary errors — worth retrying (note: 403 is handled by proxy rotation, not here)
-const RETRIABLE_ERROR_CODES = new Set([
-    408,
-    429,
-    500,
-    502,
-    503,
-    504, // HTTP errors
-    520,
-    522,
-    524, // Cloudflare errors
-]);
+/*
+ * Error 500: internal server error
+ * Error 520: web server returns an unknown error
+ * Error 522: connection timed out
+ * Error 524: a timeout occurred
+ * check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
+ */
+const RETRIABLE_ERROR_CODES = new Set([500, 520, 522, 524]);
 
 function isRetriable(response) {
-    if (NON_RETRIABLE_ERROR_CODES.has(response.status)) return false;
     return RETRIABLE_ERROR_CODES.has(response.status);
 }
 
