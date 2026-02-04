@@ -64,6 +64,77 @@ async function callEgress(context, url, headers, action) {
     logger.warn('Tried using egress, but no URL or service binding found');
 }
 
+// Returns merchant identifier for logging. store_id is trusted; domain is sanitized.
+function getMerchantForLogging(context) {
+    if (context.shopConfig?.store_id) {
+        return context.shopConfig.store_id;
+    }
+
+    if (context.domain && typeof context.domain === 'string') {
+        const sanitized = context.domain.replace(/[^\w.-]/g, '_').slice(0, 100);
+        return sanitized || 'unknown';
+    }
+
+    return 'unknown';
+}
+
+// Error codes that trigger immediate proxy rotation (try next proxy)
+const PROXY_SPECIFIC_ERROR_CODES = new Set([
+    403,
+    429,
+    500,
+    502,
+    503,
+    504, // HTTP errors
+    520,
+    522,
+    524, // Cloudflare errors
+]);
+
+function shouldTryNextProxy(response) {
+    return PROXY_SPECIFIC_ERROR_CODES.has(response.status);
+}
+
+// Tries each proxy in random order until one succeeds or all are exhausted.
+async function retryWithProxyRotation({ functionName, proxyType, availableProxies, context, executeRequest }) {
+    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
+    const merchant = getMerchantForLogging(context);
+    const attemptedProxies = [];
+    let proxy = randomSortedProxies.shift();
+
+    while (proxy) {
+        const response = await executeRequest(proxy);
+        attemptedProxies.push({ proxy, status: response.status });
+
+        if (shouldTryNextProxy(response)) {
+            proxy = randomSortedProxies.shift();
+            if (!proxy) {
+                logger.error(functionName, `All ${proxyType} exhausted`, {
+                    merchant,
+                    totalAttempts: attemptedProxies.length,
+                    attemptedProxies,
+                    lastStatus: response.status,
+                });
+                throw new Error(`ALERT: All ${proxyType} exhausted for merchant ${merchant}. Tried ${attemptedProxies.length} proxies. Last status: ${response.status}`);
+            }
+            continue;
+        }
+
+        // Success - only log if we had to retry
+        if (attemptedProxies.length > 1) {
+            logger.info(functionName, `Found working proxy after retries`, {
+                merchant,
+                proxy,
+                totalAttempts: attemptedProxies.length,
+            });
+        }
+
+        return response;
+    }
+
+    throw new Error(`ALERT: Failed to process request through ${proxyType}.`);
+}
+
 async function callHomeProxy(context, url, headers, action) {
     appendProxyHeaders(context, url, headers, true);
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('HOME_PROXY_') && key !== 'HOME_PROXY_KEY');
@@ -72,39 +143,20 @@ async function callHomeProxy(context, url, headers, action) {
         throw new Error('ALERT: No HOME_PROXY_ environment variables configured.');
     }
 
-    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
-
-    let proxy = randomSortedProxies.shift();
-
-    while (proxy) {
-        const urlObj = new URL(url);
-        urlObj.protocol = 'https:';
-        urlObj.host = context.env[proxy];
-        logger.info('proxyWrapper', 'Using home proxy', proxy, urlObj.host);
-
-        const response = await action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
-        if (response.status >= 500) {
-            proxy = randomSortedProxies.shift();
-            logger.info('proxyWrapper', 'dequeued home proxy', proxy, urlObj.host);
-            // If the proxy is not available, we need to fallback to the next proxy.
-            if (!proxy) {
-                throw new Error('ALERT: All home proxies are down. Please check the HOME_PROXY_ environment variables.');
-            }
-
-            continue;
-        }
-
-        return response;
-    }
-
-    // This line should never be reached because of the earlier checks
-    throw new Error('ALERT: Failed to process request through home proxy.');
+    return retryWithProxyRotation({
+        functionName: 'callHomeProxy',
+        proxyType: 'home proxies',
+        availableProxies,
+        context,
+        executeRequest: async (proxy) => {
+            const urlObj = new URL(url);
+            urlObj.protocol = 'https:';
+            urlObj.host = context.env[proxy];
+            return action(context.fetch.bind(context.fetch), urlObj.toString(), headers);
+        },
+    });
 }
 
-/**
- * Handles proxy routing for HTTP requests based on various proxy configurations.
- */
 async function useProxy(context, url, headers, opts, action) {
     const proxyV2 = context.proxyV2 || opts.proxyV2;
     const proxyThrough = context.proxyThrough || opts.proxyThrough;
@@ -130,40 +182,30 @@ async function useProxy(context, url, headers, opts, action) {
     return action(context.fetch.bind(context.fetch), url, headers);
 }
 
-/**
- * Handles proxy rotation for proxyThrough requests.
- */
 async function handleProxyThroughRequest(context, url, headers, action) {
     const availableProxies = Object.keys(context.env).filter((key) => key.startsWith('PROXY_') && key !== 'PROXY_KEY');
-    const randomSortedProxies = availableProxies.toSorted(() => Math.random() - 0.5);
-    logger.debug('proxyWrapper', 'Random sorted proxies', randomSortedProxies);
 
-    let proxy = randomSortedProxies.shift();
+    if (availableProxies.length === 0) {
+        throw new Error('ALERT: No PROXY_ environment variables configured.');
+    }
+
     const urlObj = new URL(url);
     appendProxyHeaders(context, url, headers);
-
-    // HTTP is not allowed by firmly policies.
+    // HTTP is not allowed by firmly policies
     urlObj.protocol = 'https:';
 
-    while (proxy) {
-        urlObj.host = context.env[proxy];
-        logger.info('proxyWrapper', 'Using proxy', proxy, urlObj.host);
-
-        // For the proxy we need to use mTLS for authentication.
-        const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
-
-        const response = await action(fetcher, urlObj.toString(), headers);
-        if (response.status < 500) {
-            return response;
-        }
-
-        proxy = randomSortedProxies.shift();
-        logger.info('proxyWrapper', 'dequeued proxy', proxy, urlObj.host);
-
-        if (!proxy) {
-            throw new Error('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
-        }
-    }
+    return retryWithProxyRotation({
+        functionName: 'handleProxyThroughRequest',
+        proxyType: 'proxies',
+        availableProxies,
+        context,
+        executeRequest: async (proxy) => {
+            urlObj.host = context.env[proxy];
+            // For the proxy we need to use mTLS for authentication
+            const fetcher = context.env.service_certificate.fetch.bind(context.env.service_certificate);
+            return action(fetcher, urlObj.toString(), headers);
+        },
+    });
 }
 
 async function fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount) {
@@ -220,18 +262,17 @@ async function createBodyAndHeaders(context, url, opts) {
     return { body, headers };
 }
 
+/*
+ * Error 500: internal server error
+ * Error 520: web server returns an unknown error
+ * Error 522: connection timed out
+ * Error 524: a timeout occurred
+ * check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
+ */
+const RETRIABLE_ERROR_CODES = new Set([500, 520, 522, 524]);
+
 function isRetriable(response) {
-    /*
-     *Error 500: internal server error
-     *Error 520: web server returns an unknown error
-     *Error 522: connection timed out
-     *Error 524: a timeout occurred
-     *check https://developers.cloudflare.com/support/troubleshooting/cloudflare-errors/troubleshooting-cloudflare-5xx-errors/ for more information
-     */
-
-    const retryCodes = [500, 522, 524, 520];
-
-    return retryCodes.includes(response.status);
+    return RETRIABLE_ERROR_CODES.has(response.status);
 }
 
 async function retryWrapper(maxRetryCount, action) {

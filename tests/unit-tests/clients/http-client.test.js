@@ -233,7 +233,7 @@ describe('http-client', () => {
                     maxRetryCount: 1,
                     proxyThrough: 'SFO',
                 }),
-            ).rejects.toThrow('ALERT: All proxies are down. Please check the PROXY_ environment variables.');
+            ).rejects.toThrow('ALERT: All proxies exhausted for merchant');
         });
     });
 
@@ -962,6 +962,132 @@ describe('http-client', () => {
             // Assert
             expect(result.statusCode).toEqual(200);
             expect(result.body).toEqual('body');
+        });
+    });
+
+    describe('proxy rotation improvements', () => {
+        // Helper to setup home proxy context with two proxies
+        const setupHomeProxyContext = (storeId = 'test-merchant.com') => {
+            const context = createContextMockWithProxyThroughtEnv();
+            context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
+            context.env.HOME_PROXY_BELMONT = 'belmont.proxy.com';
+            context.env.HOME_PROXY_KEY = 'test-key';
+            context.shopConfig = { store_id: storeId };
+            return context;
+        };
+
+        // Helper to create mocks for both proxies returning same error
+        const setupFailingProxyMocks = (statusCode, errorMsg = 'Error') => {
+            createFetchMock('https://meadow.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(statusCode, { error: errorMsg });
+            createFetchMock('https://belmont.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                .post('/')
+                .reply(statusCode, { error: errorMsg });
+        };
+
+        describe('shouldTryNextProxy error codes', () => {
+            it.each([
+                [403, 'Forbidden', 'IP whitelisting'],
+                [429, 'Rate limited', 'rate limiting'],
+                [500, 'Server Error', 'server errors'],
+                [502, 'Bad Gateway', 'bad gateway'],
+                [503, 'Service Unavailable', 'service unavailable'],
+                [520, 'Unknown Error', 'Cloudflare error 520'],
+                [522, 'Connection timed out', 'Cloudflare error 522'],
+                [524, 'A timeout occurred', 'Cloudflare error 524'],
+            ])('should rotate and exhaust proxies on %i (%s)', async (statusCode, errorMsg) => {
+                const context = setupHomeProxyContext(`merchant-${statusCode}.com`);
+                setupFailingProxyMocks(statusCode, errorMsg);
+
+                await expect(
+                    post(context, 'https://api.awesome.site/', {
+                        useHomeProxy: true,
+                        json: { test: 'data' },
+                        maxRetryCount: 1,
+                    }),
+                ).rejects.toThrow(`All home proxies exhausted for merchant merchant-${statusCode}.com`);
+            });
+
+            it.each([
+                [400, 'Bad Request'],
+                [404, 'Not Found'],
+                [405, 'Method Not Allowed'],
+            ])('should not retry on %i (%s)', async (statusCode, errorMsg) => {
+                const context = createContextMockWithFetch({ external_cart_id: 'external_cart_id' });
+                createFetchMock().post('/').reply(statusCode, { error: errorMsg });
+
+                await expect(
+                    post(context, 'https://awesome.site/', {
+                        json: { test: 'data' },
+                        maxRetryCount: 3,
+                    }),
+                ).rejects.toThrow();
+            });
+        });
+
+        describe('merchant sanitization', () => {
+            // Helper to setup context and make failing request
+            const makeMerchantContextRequest = (contextSetup) => {
+                const context = createContextMockWithProxyThroughtEnv();
+                context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
+                context.env.HOME_PROXY_KEY = 'test-key';
+                contextSetup(context);
+
+                createFetchMock('https://meadow.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                    .post('/')
+                    .reply(403, { error: 'Forbidden' });
+
+                return post(context, 'https://api.awesome.site/', {
+                    useHomeProxy: true,
+                    json: { test: 'data' },
+                    maxRetryCount: 1,
+                });
+            };
+
+            it('should use store_id without sanitization when available', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.shopConfig = { store_id: 'trusted-merchant.com' }))).rejects.toThrow(
+                    'All home proxies exhausted for merchant trusted-merchant.com',
+                );
+            });
+
+            it('should sanitize context.domain when used as fallback', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 'malicious\ndomain.com'))).rejects.toThrow(
+                    'All home proxies exhausted for merchant malicious_domain.com',
+                );
+            });
+
+            it('should return unknown when neither store_id nor domain available', async () => {
+                await expect(makeMerchantContextRequest(() => {})).rejects.toThrow('All home proxies exhausted for merchant unknown');
+            });
+
+            it('should return unknown when domain is not a string', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = 12345))).rejects.toThrow('All home proxies exhausted for merchant unknown');
+            });
+
+            it('should sanitize special characters to underscores', async () => {
+                await expect(makeMerchantContextRequest((ctx) => (ctx.domain = '\n\n\n'))).rejects.toThrow('All home proxies exhausted for merchant ___');
+            });
+        });
+
+        describe('successful proxy rotation', () => {
+            it('should succeed when proxy returns 200', async () => {
+                const context = createContextMockWithProxyThroughtEnv();
+                context.env.HOME_PROXY_MEADOW = 'meadow.proxy.com';
+                context.env.HOME_PROXY_KEY = 'test-key';
+
+                createFetchMock('https://meadow.proxy.com', { reqheaders: { 'x-firmly-host': 'api.awesome.site' } })
+                    .post('/')
+                    .reply(200, successJsonResponse);
+
+                const result = await post(context, 'https://api.awesome.site/', {
+                    useHomeProxy: true,
+                    json: { test: 'data' },
+                });
+
+                expect(result.statusCode).toEqual(200);
+                expect(result.json).toEqual(successJsonResponse);
+            });
         });
     });
 });
