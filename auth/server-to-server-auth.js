@@ -78,8 +78,9 @@ export default async function serverToServerAuth(context) {
     // can access it alongside the API token claims.
     // Override authName from 'apiToken' to 'serverToServer' since this
     // is the actual auth strategy being used.
-    context.authInfo.deviceId = deviceId;
-    context.authInfo.authName = 'serverToServer';
+    // Using spread syntax to create new object for robustness (avoids
+    // issues if apiTokenAuth returns a frozen object in the future).
+    context.authInfo = { ...context.authInfo, deviceId, authName: 'serverToServer' };
 }
 
 /**
