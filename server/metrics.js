@@ -1,4 +1,5 @@
 import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
+import { DEBUG_HEADER_VALUE } from '../utils/debug-utils.js';
 
 /**
  * Default configuration for request/response header redaction in tracing
@@ -24,7 +25,11 @@ export default function wrapRequest(serviceName, version, entryPoint) {
 
     return {
         fetch(request, env, ctx) {
-            if (env.HONEYCOMB_DATASET && env.HONEYCOMB_API_KEY) {
+            const isLocalEnv = String(env?.FIRMLY_ENV || '').toLowerCase() === 'local';
+            const debugHeader = request?.headers?.get?.('x-firmly-debug');
+            const forceTrace = isLocalEnv && debugHeader === DEBUG_HEADER_VALUE;
+
+            if ((env.HONEYCOMB_DATASET && env.HONEYCOMB_API_KEY) || forceTrace) {
                 return wrappedFetch.fetch(request, env, ctx);
             }
 
