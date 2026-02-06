@@ -11,5 +11,6 @@ export default async function msIdpAuth(context) {
         throw ErrorInvalidToken;
     }
     context.authInfo = await verifyAdToken(context, jwt, context.env.ServiceAzureADAppId);
+    context.authInfo.authName = 'azureAD';
     assertClaims(context.authInfo, ['appid', 'aud'], (context.env.IdentityRequiredGroupClaims || '').split('|'));
 }

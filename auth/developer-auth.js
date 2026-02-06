@@ -16,6 +16,7 @@ export default async function developerAuth(context) {
     }
 
     context.authInfo = {
+        authName: 'developer',
         sub: 'Developer',
     };
 }

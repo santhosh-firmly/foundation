@@ -30,6 +30,7 @@ import { apiTokenAuth } from './api-token-auth.js';
  *
  * Result:
  * On success, `context.authInfo` contains:
+ * - `authName`: 'serverToServer' - identifies the auth strategy used
  * - `appid`: The client/tenant identifier (from API token)
  * - `sub`: The subject/principal (from API token)
  * - `scopes`: Array of granted scopes (from API token)
@@ -74,8 +75,11 @@ export default async function serverToServerAuth(context) {
     await apiTokenAuth(context);
 
     // Attach the device ID to the auth info so downstream handlers
-    // can access it alongside the API token claims
+    // can access it alongside the API token claims.
+    // Override authName from 'apiToken' to 'serverToServer' since this
+    // is the actual auth strategy being used.
     context.authInfo.deviceId = deviceId;
+    context.authInfo.authName = 'serverToServer';
 }
 
 /**

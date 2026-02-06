@@ -25,8 +25,9 @@ describe('Auth Strategy', () => {
                 'k3PSe7S9B_QUAjx0piEj1mPSwZVBg-zn1ds5OyimHjxLhEkAFiuMaf5Ovv_D9T8ueVZjhRaKUCwI' +
                 'Jr0fijsWsD1A43DmDiSa9ootLvUVg';
 
+            const mockClaims = { appid: 'test-app', deviceid: 'test-device' };
             const mockJwt = await import('../../../auth/jwt.js');
-            mockJwt.verifyIdentityServiceToken = vi.fn().mockReturnValue('claims');
+            mockJwt.verifyIdentityServiceToken = vi.fn().mockReturnValue(mockClaims);
 
             const mockAuthUtils = await import('../../../auth/auth-utils.js');
             mockAuthUtils.assertClaims = vi.fn();
@@ -41,7 +42,8 @@ describe('Auth Strategy', () => {
             expect(mockJwt.verifyIdentityServiceToken).toHaveBeenCalledTimes(1);
             expect(mockJwt.verifyIdentityServiceToken).toHaveBeenCalledWith(context, jwt);
             expect(mockAuthUtils.assertClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith('claims', ['appid', 'deviceid']);
+            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith({ ...mockClaims, authName: 'device' }, ['appid', 'deviceid']);
+            expect(context.authInfo.authName).toBe('device');
         });
 
         it('Should correctly extract the JWT from the cookies', async () => {
@@ -56,8 +58,9 @@ describe('Auth Strategy', () => {
                 'k3PSe7S9B_QUAjx0piEj1mPSwZVBg-zn1ds5OyimHjxLhEkAFiuMaf5Ovv_D9T8ueVZjhRaKUCwI' +
                 'Jr0fijsWsD1A43DmDiSa9ootLvUVg';
 
+            const mockClaims = { appid: 'test-app', deviceid: 'test-device' };
             const mockJwt = await import('../../../auth/jwt.js');
-            mockJwt.verifyIdentityServiceToken = vi.fn().mockReturnValue('claims');
+            mockJwt.verifyIdentityServiceToken = vi.fn().mockReturnValue(mockClaims);
 
             const mockAuthUtils = await import('../../../auth/auth-utils.js');
             mockAuthUtils.assertClaims = vi.fn();
@@ -71,7 +74,8 @@ describe('Auth Strategy', () => {
             expect(mockJwt.verifyIdentityServiceToken).toHaveBeenCalledTimes(1);
             expect(mockJwt.verifyIdentityServiceToken).toHaveBeenCalledWith(context, jwt);
             expect(mockAuthUtils.assertClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith('claims', ['appid', 'deviceid']);
+            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith({ ...mockClaims, authName: 'device' }, ['appid', 'deviceid']);
+            expect(context.authInfo.authName).toBe('device');
         });
 
         it('Should throw error if no auth information if available', async () => {
