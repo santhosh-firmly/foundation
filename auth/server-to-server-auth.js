@@ -1,6 +1,6 @@
 import { ErrorBadRequest } from '../errors.js';
 
-import { apiTokenAuth } from './api-token-auth.js';
+import apiTokenAuth from './api-token-auth.js';
 
 /**
  * Server-to-Server Authentication Strategy
