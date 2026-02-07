@@ -69,6 +69,7 @@ describe('Auth Strategy', () => {
 
             await expect(serviceBindingAuth(context)).resolves.toBeUndefined();
             expect(context.authInfo).toEqual({
+                authName: 'serviceBinding',
                 deviceid: 'test-device-id',
                 appid: 'test-app-id',
                 sub: 'internal-service',

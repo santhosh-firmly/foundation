@@ -27,6 +27,7 @@ export default async function serviceBindingAuth(context) {
     }
 
     context.authInfo = {
+        authName: 'serviceBinding',
         deviceid: deviceId,
         appid: appId,
         sub: 'internal-service',

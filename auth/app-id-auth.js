@@ -15,6 +15,7 @@ export default async function appIdAuth(context, appIdParam) {
     }
 
     context.authInfo = {
+        authName: 'appId',
         appid: appIdInfo.clientId,
         sub: appIdInfo.subject,
         disableOrderSaving: appIdInfo.disableOrderSaving,
