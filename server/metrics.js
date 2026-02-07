@@ -1,5 +1,7 @@
-import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
+import { getSharedEnvVars } from '../platforms/cloudflare/router.js';
 import { DEBUG_HEADER_VALUE } from '../utils/debug-utils.js';
+
+import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
 /**
  * Default configuration for request/response header redaction in tracing
@@ -24,7 +26,9 @@ export default function wrapRequest(serviceName, version, entryPoint) {
     const wrappedFetch = cloudflareWorkerWrapper(config, entryPoint);
 
     return {
-        fetch(request, env, ctx) {
+        async fetch(request, env, ctx) {
+            await getSharedEnvVars(env);
+
             const isLocalEnv = String(env?.FIRMLY_ENV || '').toLowerCase() === 'local';
             const debugHeader = request?.headers?.get?.('x-firmly-debug');
             const forceTrace = isLocalEnv && debugHeader === DEBUG_HEADER_VALUE;
