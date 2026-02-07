@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../server/metrics/honeycomb/wrappers/module-wrapper.js', async (importOriginal) => ({ ...(await importOriginal()) }));
+vi.mock('../../../platforms/cloudflare/router.js', async (importOriginal) => ({ ...(await importOriginal()) }));
 
 beforeEach(() => {
     vi.resetModules();
@@ -245,5 +246,36 @@ describe('Metrics', () => {
 
         expect(originalService.fetch).toHaveBeenCalledTimes(1);
         expect(wrappedFetch.fetch).not.toHaveBeenCalled();
+    });
+
+    it('Should wrap the request when HONEYCOMB_API_KEY is provided by envLoader', async () => {
+        const originalService = {
+            fetch: vi.fn(),
+        };
+        const wrappedFetch = {
+            fetch: vi.fn().mockImplementation((...args) => originalService.fetch(...args)),
+        };
+
+        const workersHoneyCombLoggerMock = await import('../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        workersHoneyCombLoggerMock.cloudflareWorkerWrapper = vi.fn().mockReturnValue(wrappedFetch);
+
+        const routerMock = await import('../../../platforms/cloudflare/router.js');
+        routerMock.getSharedEnvVars = vi.fn().mockImplementation(async (env) => {
+            env.HONEYCOMB_API_KEY = 'FROM_ENV_LOADER';
+            return env;
+        });
+
+        const { default: wrapRequest } = await import('../../../server/metrics.js');
+        const wrappedService = wrapRequest('serviceName', 'version', originalService);
+
+        const env = {
+            HONEYCOMB_DATASET: 'HONEYCOMB_DATASET',
+            envLoader: { getEnvVars: vi.fn() },
+        };
+        await wrappedService.fetch('request', env, 'ctx');
+
+        expect(routerMock.getSharedEnvVars).toHaveBeenCalledWith(env);
+        expect(wrappedFetch.fetch).toHaveBeenCalled();
+        expect(wrappedFetch.fetch).toHaveBeenCalledTimes(1);
     });
 });
