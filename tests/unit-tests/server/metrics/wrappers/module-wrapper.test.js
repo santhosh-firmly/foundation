@@ -331,6 +331,59 @@ describe('Module Wrapper', () => {
         expect(tracers[0].finishMock).toHaveBeenCalledTimes(1);
     });
 
+    it('Should create tracer with disable() in dev env with debug header without Honeycomb keys', async () => {
+        const response = new Response();
+        const originalModule = {
+            fetch: vi.fn().mockResolvedValue(response),
+        };
+
+        // Dev env without Honeycomb keys (WfP namespace scenario)
+        const env = {
+            FIRMLY_ENV: 'dev',
+        };
+
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const tracers = [];
+        const requestTracerMock = await import('../../../../../server/metrics/honeycomb/request-tracer.js');
+        requestTracerMock.RequestTracer = class MockRequestTracer {
+            constructor() {
+                tracers.push(this);
+                this.executeWaitUntilMock = vi.fn();
+                this.finishMock = vi.fn();
+                this.disableMock = vi.fn();
+            }
+            executeWaitUntil(...args) {
+                return this.executeWaitUntilMock(...args);
+            }
+            finish(...args) {
+                return this.finishMock(...args);
+            }
+            disable(...args) {
+                return this.disableMock(...args);
+            }
+        };
+
+        const { cloudflareWorkerWrapper } = await import('../../../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        const wrappedAccessor = cloudflareWorkerWrapper({}, originalModule);
+
+        // Request with debug header
+        const request = new Request('http://someUrl', {
+            headers: {
+                'x-firmly-debug': 'f1rmly-dbg-2024',
+            },
+        });
+        const result = await wrappedAccessor.fetch(request, env, ctx);
+
+        expect(result).toEqual(response);
+        expect(originalModule.fetch).toHaveBeenCalledTimes(1);
+        expect(tracers).toHaveLength(1);
+        expect(tracers[0].disableMock).toHaveBeenCalledTimes(1);
+        expect(tracers[0].finishMock).toHaveBeenCalledTimes(1);
+    });
+
     it('Should not call disable() when Honeycomb keys are present', async () => {
         const response = new Response();
         const originalModule = {

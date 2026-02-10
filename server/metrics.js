@@ -1,5 +1,5 @@
 import { getSharedEnvVars } from '../platforms/cloudflare/router.js';
-import { DEBUG_HEADER_VALUE } from '../utils/debug-utils.js';
+import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../utils/debug-utils.js';
 
 import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
@@ -29,9 +29,9 @@ export default function wrapRequest(serviceName, version, entryPoint) {
         async fetch(request, env, ctx) {
             await getSharedEnvVars(env);
 
-            const isLocalEnv = String(env?.FIRMLY_ENV || '').toLowerCase() === 'local';
+            const isDebugEnv = DEBUG_ALLOWED_ENVS.includes(String(env?.FIRMLY_ENV || '').toLowerCase());
             const debugHeader = request?.headers?.get?.('x-firmly-debug');
-            const forceTrace = isLocalEnv && debugHeader === DEBUG_HEADER_VALUE;
+            const forceTrace = isDebugEnv && debugHeader === DEBUG_HEADER_VALUE;
 
             if ((env.HONEYCOMB_DATASET && env.HONEYCOMB_API_KEY) || forceTrace) {
                 return wrappedFetch.fetch(request, env, ctx);

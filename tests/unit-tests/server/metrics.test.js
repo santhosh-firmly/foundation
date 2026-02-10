@@ -248,6 +248,41 @@ describe('Metrics', () => {
         expect(wrappedFetch.fetch).not.toHaveBeenCalled();
     });
 
+    it('Should wrap the request entry point in dev env with debug header even without Honeycomb keys', async () => {
+        const originalService = {
+            fetch: vi.fn(),
+        };
+        const wrappedFetch = {
+            fetch: vi.fn().mockImplementation((...args) => originalService.fetch(...args)),
+        };
+
+        const workersHoneyCombLoggerMock = await import('../../../server/metrics/honeycomb/wrappers/module-wrapper.js');
+        workersHoneyCombLoggerMock.cloudflareWorkerWrapper = vi.fn().mockReturnValue(wrappedFetch);
+
+        const { default: wrapRequest } = await import('../../../server/metrics.js');
+        const wrappedService = wrapRequest('serviceName', 'version', originalService);
+
+        // Request with debug header
+        const request = {
+            headers: {
+                get: vi.fn().mockImplementation((name) => {
+                    if (name === 'x-firmly-debug') return 'f1rmly-dbg-2024';
+                    return null;
+                }),
+            },
+        };
+
+        // Dev env without Honeycomb keys (WfP namespace scenario)
+        const env = {
+            FIRMLY_ENV: 'dev',
+        };
+        await wrappedService.fetch(request, env, 'ctx');
+
+        expect(originalService.fetch).toHaveBeenCalledTimes(1);
+        expect(wrappedFetch.fetch).toHaveBeenCalled();
+        expect(wrappedFetch.fetch).toHaveBeenCalledTimes(1);
+    });
+
     it('Should wrap the request when HONEYCOMB_API_KEY is provided by envLoader', async () => {
         const originalService = {
             fetch: vi.fn(),

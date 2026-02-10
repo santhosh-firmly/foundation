@@ -8,7 +8,7 @@ import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
 import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
 
-import { DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
+import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
@@ -74,9 +74,9 @@ function createProxy(proxyTarget, TracerClass, config) {
                 environment: env.FIRMLY_ENV || config.environment,
             };
 
-            const isLocalEnv = String(env?.FIRMLY_ENV || '').toLowerCase() === 'local';
+            const isDebugEnv = DEBUG_ALLOWED_ENVS.includes(String(env?.FIRMLY_ENV || '').toLowerCase());
             const debugHeader = requestOrEvent?.headers?.get?.('x-firmly-debug');
-            const forceTrace = isLocalEnv && debugHeader === DEBUG_HEADER_VALUE;
+            const forceTrace = isDebugEnv && debugHeader === DEBUG_HEADER_VALUE;
 
             if ((!tracerConfig.apiKey || !tracerConfig.dataset) && !forceTrace) {
                 return Reflect.apply(target, thisArg, argArray);
