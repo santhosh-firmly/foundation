@@ -1,4 +1,4 @@
-import { createContext } from '../../../../platforms/cloudflare/router.js';
+import { createContext, getSharedEnvVars } from '../../../../platforms/cloudflare/router.js';
 import { sendRpcToDebugger } from '../../../../utils/debug-utils.js';
 import { wrapConsole } from '../../../../utils/log.js';
 import { interceptFunctionByName } from '../../../../utils/proxy.js';
@@ -129,7 +129,7 @@ export function wrapRpcTarget(rpcTarget, durableObjectTarget) {
                     if (hasTraceContext) args.pop();
 
                     // Use basic context for: no trace context OR skip tracing
-                    if (!hasTraceContext || durableObjectTarget.skipTrace) {
+                    if (!hasTraceContext || shouldSkipTrace(durableObjectTarget.tracerConfig)) {
                         const currentContext = getCurrentContext();
                         const parentTracer = getParentTracer(currentContext, durableObjectTarget);
 
@@ -235,7 +235,7 @@ export function wrapDurableObjectRPC(tracer, bindingName, id, doPropName, prop, 
             env: doTarget.env || {},
             version: doTarget.version,
             name: bindingName,
-            skipTrace: doTarget.skipTrace,
+            tracerConfig: doTarget.tracerConfig,
         };
 
         try {
@@ -517,7 +517,10 @@ function wrapServerDurableRPC(durableObj) {
                             // This is an RPC from an instrument service
                             args.pop();
 
-                            if (durableObjectTarget.skipTrace) {
+                            await getSharedEnvVars(durableObjectTarget.env);
+                            repopulateTraceConfig(durableObjectTarget.tracerConfig, durableObjectTarget.env);
+
+                            if (shouldSkipTrace(durableObjectTarget.tracerConfig)) {
                                 const context = await createContext(null, durableObjectTarget.env, durableObjectTarget.ctx, durableObjectTarget.version);
                                 return contextStore.run(context, async () => {
                                     const result = await Reflect.apply(originalMethod, thisContext, args);
@@ -546,6 +549,19 @@ function wrapServerDurableRPC(durableObj) {
     });
 }
 
+function shouldSkipTrace(tracerConfig) {
+    if (!tracerConfig) return true;
+    return !tracerConfig.apiKey || !tracerConfig.dataset;
+}
+
+// This repopulation logic ensures this order of priority:
+//     1. apiKey or dataset cofigured in the worker itself (initialized in constructor)
+//     2. apiKey or dataset retrieved from envLoader (through getSharedEnvVars)
+function repopulateTraceConfig(tracerConfig, env) {
+    tracerConfig.apiKey = tracerConfig.apiKey || env.HONEYCOMB_API_KEY;
+    tracerConfig.dataset = tracerConfig.dataset || env.HONEYCOMB_DATASET;
+}
+
 export function cloudflareDurableObjectWrapper(config, clazz, name) {
     return class extends clazz {
         constructor(ctx, env) {
@@ -560,15 +576,17 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
                 dataset: this.env?.HONEYCOMB_DATASET || config.dataset,
             };
 
-            this.skipTrace = !this.tracerConfig.apiKey || !this.tracerConfig.dataset;
-
             return wrapServerDurableRPC(this);
         }
 
         async fetch(request) {
+            await getSharedEnvVars(this.env);
+            repopulateTraceConfig(this.tracerConfig, this.env);
+
             request.tracer = request.tracer || new DurableObjectTracer(request, this.tracerConfig, name, this.ctx.id);
             const context = await createContext(request, this.env, this.ctx, this.version);
-            if (this.skipTrace) {
+
+            if (shouldSkipTrace(this.tracerConfig)) {
                 return super.fetch(request, context);
             }
 
@@ -596,7 +614,10 @@ export function cloudflareDurableObjectWrapper(config, clazz, name) {
         }
 
         async alarm() {
-            if (this.skipTrace) {
+            await getSharedEnvVars(this.env);
+            repopulateTraceConfig(this.tracerConfig, this.env);
+
+            if (shouldSkipTrace(this.tracerConfig)) {
                 const context = await createContext(null, this.env, this.ctx);
                 return super.alarm(context);
             }
