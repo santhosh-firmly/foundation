@@ -144,6 +144,10 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
         context.tracer = null;
     }
 
+    if (route.traceOnErrorOnly && context.request?.tracer) {
+        context.request.tracer.enableTraceOnErrorOnly();
+    }
+
     if (context.tracer) {
         context.tracer.setName(route.name);
         context.tracer.addData?.({
