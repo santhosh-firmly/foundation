@@ -2713,4 +2713,41 @@ describe('Router', () => {
 
         expect(honeycombTraces.length).toBeGreaterThanOrEqual(1);
     });
+
+    it('Should not enable traceOnErrorOnly when noTrace is also set on the route', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            throw new Error('Unexpected failure');
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                traceOnErrorOnly: true,
+                noTrace: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+            return new Response('ok', { status: 200 });
+        });
+
+        await router.handler.fetch(request, env, ctx);
+
+        expect(honeycombTraces).toHaveLength(0);
+    });
 });

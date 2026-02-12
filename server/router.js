@@ -144,7 +144,7 @@ const initializeContext = async (request, env, ctx, route, appVersion, appName) 
         context.tracer = null;
     }
 
-    if (route.traceOnErrorOnly && context.request?.tracer) {
+    if (route.traceOnErrorOnly && !route.noTrace && context.request?.tracer) {
         context.request.tracer.enableTraceOnErrorOnly();
     }
 
