@@ -3,49 +3,51 @@ import { wrapCtx, wrapEnv } from '../metrics/honeycomb/wrappers/module-wrapper.j
 import { TRACE_DEFAULT_CONFIG } from '../metrics.js';
 
 /**
- * Handles metrics collection and tracing for requests using Honeycomb
- * @param {Object} params - The handler parameters
- * @param {Object} params.event - The request event object
- * @param {Object} params.resolve - The resolve function to handle the request
- * @param {Object} [config={}] - Optional configuration object
+ * Creates a SvelteKit handle function for metrics collection and tracing using Honeycomb.
+ * Use with sequence(): sequence(handleMetrics({ serviceName, version }), otherHandle)
+ *
+ * @param {Object} [config={}] - Configuration object
  * @param {string} [config.serviceName] - Name of the service
  * @param {string} [config.version] - Version of the service
- * @returns {Promise<Response>} The response object
+ * @returns {Function} A SvelteKit handle function
  */
-export async function handleMetrics({ event, resolve }, config = {}) {
-    if (!event.platform.env.HONEYCOMB_API_KEY || !event.platform.env.HONEYCOMB_DATASET) {
-        return resolve(event);
-    }
-
-    const { request, platform, route } = event;
+export function handleMetrics(config = {}) {
     const { serviceName, version } = config;
 
-    const tracerConfig = {
-        ...TRACE_DEFAULT_CONFIG,
-        serviceName,
-        data: { version },
-        apiKey: platform.env.HONEYCOMB_API_KEY,
-        dataset: platform.env.HONEYCOMB_DATASET,
-        environment: platform.env.FIRMLY_ENV,
+    return async function handle({ event, resolve }) {
+        if (!event.platform?.env?.HONEYCOMB_API_KEY || !event.platform?.env?.HONEYCOMB_DATASET) {
+            return resolve(event);
+        }
+
+        const { request, platform, route } = event;
+
+        const tracerConfig = {
+            ...TRACE_DEFAULT_CONFIG,
+            serviceName,
+            data: { version },
+            apiKey: platform.env.HONEYCOMB_API_KEY,
+            dataset: platform.env.HONEYCOMB_DATASET,
+            environment: platform.env.FIRMLY_ENV,
+        };
+
+        const tracer = new RequestTracer(request, tracerConfig, route?.id);
+
+        request.tracer = tracer;
+        event.platform = {
+            env: wrapEnv(tracer, platform.env),
+            context: wrapCtx(tracer, platform.context),
+        };
+
+        try {
+            const response = await resolve(event);
+            await tracer.finish(response);
+            return response;
+        } catch (err) {
+            await tracer.finish(undefined, err);
+            throw err;
+        } finally {
+            // NOTE: This waitUntil is not wrapped.
+            platform.context.waitUntil(tracer.executeWaitUntil(platform.env));
+        }
     };
-
-    const tracer = new RequestTracer(request, tracerConfig, route?.id);
-
-    request.tracer = tracer;
-    event.platform = {
-        env: wrapEnv(tracer, platform.env),
-        context: wrapCtx(tracer, platform.context),
-    };
-
-    try {
-        const response = await resolve(event);
-        await tracer.finish(response);
-        return response;
-    } catch (err) {
-        await tracer.finish(undefined, err);
-        throw err;
-    } finally {
-        // NOTE: This waitUntil is not wrapped.
-        platform.context.waitUntil(tracer.executeWaitUntil(platform.env));
-    }
 }
