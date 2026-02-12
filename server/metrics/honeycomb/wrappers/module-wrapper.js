@@ -1,3 +1,4 @@
+import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
 import { CronTracer } from '../cron-tracer.js';
 import { RequestTracer } from '../request-tracer.js';
 
@@ -7,8 +8,6 @@ import { wrapDurableObject } from './durable-objects-wrapper.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
 import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
-
-import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 

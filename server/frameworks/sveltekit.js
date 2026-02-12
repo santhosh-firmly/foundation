@@ -15,7 +15,7 @@ export function handleMetrics(config = {}) {
     const { serviceName, version } = config;
 
     return async function handle({ event, resolve }) {
-        if (!event.platform?.env?.HONEYCOMB_API_KEY || !event.platform?.env?.HONEYCOMB_DATASET) {
+        if (!event.platform?.context || !event.platform.env?.HONEYCOMB_API_KEY || !event.platform.env?.HONEYCOMB_DATASET) {
             return resolve(event);
         }
 

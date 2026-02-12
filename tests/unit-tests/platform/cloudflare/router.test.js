@@ -754,9 +754,7 @@ describe('formatResponse', () => {
                     ['2024-01-01T00:00:01.000Z', 'Scope2', 'Second log'],
                 ],
             },
-            toHoneycombEvents: () => [
-                { name: 'root', duration: 500, status: 200 },
-            ],
+            toHoneycombEvents: () => [{ name: 'root', duration: 500, status: 200 }],
         };
         context.res.body = { result: 'success' };
         context.res.status = 200;
