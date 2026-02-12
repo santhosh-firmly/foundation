@@ -2699,8 +2699,9 @@ describe('Router', () => {
             HONEYCOMB_API_KEY: '123456',
             HONEYCOMB_DATASET: 'test',
         };
+        const waitUntilPromises = [];
         const ctx = {
-            waitUntil: vi.fn(),
+            waitUntil: vi.fn((promise) => waitUntilPromises.push(promise)),
         };
 
         const honeycombTraces = [];
@@ -2710,6 +2711,7 @@ describe('Router', () => {
         });
 
         await router.handler.fetch(request, env, ctx);
+        await Promise.allSettled(waitUntilPromises);
 
         expect(honeycombTraces.length).toBeGreaterThanOrEqual(1);
     });
