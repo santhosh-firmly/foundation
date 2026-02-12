@@ -158,7 +158,7 @@ export const ProductVariant = object({
     title: string(),
     sku: string(),
     available: boolean(),
-    variant_attributes: optional(object()),
+    variant_attributes: optional(array(object({ key: string(), value: string() }))),
     highlights: optional(array(string())),
     price: object({
         number: integer(),
