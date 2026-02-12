@@ -30,6 +30,11 @@ describe('handleMetrics', () => {
         vi.clearAllMocks();
     });
 
+    it('should return a handle function', () => {
+        const handle = handleMetrics(mockConfig);
+        expect(typeof handle).toBe('function');
+    });
+
     it('should skip tracing if Honeycomb credentials are not present', async () => {
         const mockResolve = vi.fn().mockResolvedValue(new Response());
         const eventWithoutHoneycomb = {
@@ -40,7 +45,8 @@ describe('handleMetrics', () => {
             },
         };
 
-        await handleMetrics({ event: eventWithoutHoneycomb, resolve: mockResolve });
+        const handle = handleMetrics();
+        await handle({ event: eventWithoutHoneycomb, resolve: mockResolve });
         const RequestTracerSpy = vi.spyOn(RequestTracerModule, 'RequestTracer');
 
         expect(RequestTracerSpy).not.toHaveBeenCalled();
@@ -58,7 +64,8 @@ describe('handleMetrics', () => {
             };
         });
 
-        const response = await handleMetrics({ event: mockEvent, resolve: mockResolve }, mockConfig);
+        const handle = handleMetrics(mockConfig);
+        const response = await handle({ event: mockEvent, resolve: mockResolve });
 
         expect(response).toBe(mockResponse);
         const mockTracer = RequestTracerSpy.mock.results[0].value;
@@ -76,7 +83,8 @@ describe('handleMetrics', () => {
             finish: mockFinish,
         }));
 
-        await expect(handleMetrics({ event: mockEvent, resolve: mockResolve }, mockConfig)).rejects.toThrow(mockError);
+        const handle = handleMetrics(mockConfig);
+        await expect(handle({ event: mockEvent, resolve: mockResolve })).rejects.toThrow(mockError);
 
         expect(mockFinish).toHaveBeenCalledWith(undefined, mockError);
         expect(mockExecuteWaitUntil).toHaveBeenCalledWith(mockEvent.platform.env);
