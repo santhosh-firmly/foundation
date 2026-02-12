@@ -243,4 +243,91 @@ describe('Request Tracer', () => {
         expect(honeyCombEvents[0].response_exception).not.toBeFalsy();
         expect(honeyCombEvents[0].exception).toBe(true);
     });
+
+    describe('traceOnErrorOnly', () => {
+        const createTracer = async () => {
+            const { RequestTracer } = await import('../../../../server/metrics/honeycomb/request-tracer.js');
+            const request = new Request('http://awesome.site');
+            const config = {
+                serviceName: 'serviceName',
+                dataset: 'test-dataset',
+                apiKey: 'test-key',
+                data: {},
+                environment: 'dev',
+            };
+            return new RequestTracer(request, config, 'requestName');
+        };
+
+        it('Should skip sending events when traceOnErrorOnly is enabled and no error occurred', async () => {
+            const tracer = await createTracer();
+            tracer.enableTraceOnErrorOnly();
+
+            const sendBatchSpy = vi.spyOn(tracer, 'sendBatch').mockResolvedValue();
+            const processEventsSpy = vi.spyOn(tracer, 'processEvents').mockResolvedValue();
+
+            const response = new Response('ok', { status: 200 });
+            await tracer.finish(response);
+            await tracer.sendEvents(null, {});
+
+            expect(sendBatchSpy).not.toHaveBeenCalled();
+            expect(processEventsSpy).not.toHaveBeenCalled();
+        });
+
+        it('Should send events when traceOnErrorOnly is enabled and response status is >= 400', async () => {
+            const tracer = await createTracer();
+            tracer.enableTraceOnErrorOnly();
+
+            const sendBatchSpy = vi.spyOn(tracer, 'sendBatch').mockResolvedValue();
+            const processEventsSpy = vi.spyOn(tracer, 'processEvents').mockResolvedValue();
+
+            const response = new Response('error', { status: 400 });
+            await tracer.finish(response);
+            await tracer.sendEvents(null, {});
+
+            expect(sendBatchSpy).toHaveBeenCalled();
+            expect(processEventsSpy).toHaveBeenCalled();
+        });
+
+        it('Should send events when traceOnErrorOnly is enabled and error data is present', async () => {
+            const tracer = await createTracer();
+            tracer.enableTraceOnErrorOnly();
+
+            const sendBatchSpy = vi.spyOn(tracer, 'sendBatch').mockResolvedValue();
+            const processEventsSpy = vi.spyOn(tracer, 'processEvents').mockResolvedValue();
+
+            tracer.addData({ error: { code: 400, error: 'BadRequest' } });
+            await tracer.sendEvents(null, {});
+
+            expect(sendBatchSpy).toHaveBeenCalled();
+            expect(processEventsSpy).toHaveBeenCalled();
+        });
+
+        it('Should send events when traceOnErrorOnly is enabled and setError was called', async () => {
+            const tracer = await createTracer();
+            tracer.enableTraceOnErrorOnly();
+
+            const sendBatchSpy = vi.spyOn(tracer, 'sendBatch').mockResolvedValue();
+            const processEventsSpy = vi.spyOn(tracer, 'processEvents').mockResolvedValue();
+
+            tracer.setError(new Error('unexpected'));
+            await tracer.sendEvents(null, {});
+
+            expect(sendBatchSpy).toHaveBeenCalled();
+            expect(processEventsSpy).toHaveBeenCalled();
+        });
+
+        it('Should send events when traceOnErrorOnly is enabled and exception data is present', async () => {
+            const tracer = await createTracer();
+            tracer.enableTraceOnErrorOnly();
+
+            const sendBatchSpy = vi.spyOn(tracer, 'sendBatch').mockResolvedValue();
+            const processEventsSpy = vi.spyOn(tracer, 'processEvents').mockResolvedValue();
+
+            await tracer.finish(null, new Error('exception'));
+            await tracer.sendEvents(null, {});
+
+            expect(sendBatchSpy).toHaveBeenCalled();
+            expect(processEventsSpy).toHaveBeenCalled();
+        });
+    });
 });

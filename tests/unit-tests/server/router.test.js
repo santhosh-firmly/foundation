@@ -2601,4 +2601,155 @@ describe('Router', () => {
             'analytics',
         );
     });
+
+    it('Should not send traces to Honeycomb when traceOnErrorOnly is enabled and handler succeeds', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            return { success: true };
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                traceOnErrorOnly: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+        });
+
+        await router.handler.fetch(request, env, ctx);
+
+        expect(honeycombTraces).toHaveLength(0);
+    });
+
+    it('Should send traces to Honeycomb when traceOnErrorOnly is enabled and handler throws FirmlyError', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            throw new FirmlyError({
+                code: 400,
+                error: 'BadRequest',
+                description: 'Bad request error',
+            });
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                traceOnErrorOnly: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+                expectedErrors: [{ error: 'BadRequest' }],
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+            return new Response('ok', { status: 200 });
+        });
+
+        await router.handler.fetch(request, env, ctx);
+
+        expect(honeycombTraces.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('Should send traces to Honeycomb when traceOnErrorOnly is enabled and handler throws unexpected error', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            throw new Error('Unexpected failure');
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                traceOnErrorOnly: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const waitUntilPromises = [];
+        const ctx = {
+            waitUntil: vi.fn((promise) => waitUntilPromises.push(promise)),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+            return new Response('ok', { status: 200 });
+        });
+
+        await router.handler.fetch(request, env, ctx);
+        await Promise.allSettled(waitUntilPromises);
+
+        expect(honeycombTraces.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('Should not enable traceOnErrorOnly when noTrace is also set on the route', async () => {
+        const { default: Router } = await import('../../../server/router.js');
+        const router = new Router('name', 'version');
+        const handler = async function hand() {
+            throw new Error('Unexpected failure');
+        };
+        router.registerRoutes([
+            {
+                name: 'getKeys',
+                traceOnErrorOnly: true,
+                noTrace: true,
+                methods: ['GET'],
+                path: '/api/v1/common/discovery/keys',
+                handler,
+            },
+        ]);
+
+        const request = new Request('https://api.firmly.ai/api/v1/common/discovery/keys');
+        const env = {
+            HONEYCOMB_API_KEY: '123456',
+            HONEYCOMB_DATASET: 'test',
+        };
+        const ctx = {
+            waitUntil: vi.fn(),
+        };
+
+        const honeycombTraces = [];
+        vi.spyOn(global, 'fetch').mockImplementation((url, options) => {
+            honeycombTraces.push(options.body);
+            return new Response('ok', { status: 200 });
+        });
+
+        await router.handler.fetch(request, env, ctx);
+
+        expect(honeycombTraces).toHaveLength(0);
+    });
 });

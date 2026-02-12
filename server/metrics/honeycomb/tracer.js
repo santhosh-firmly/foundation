@@ -14,6 +14,7 @@ const encoder = new TextEncoder();
 export class Tracer extends Span {
     sampleRate;
     disabled = false;
+    traceOnErrorOnly = false;
 
     constructor(init, config) {
         super(init, config);
@@ -26,6 +27,10 @@ export class Tracer extends Span {
 
     disable() {
         this.disabled = true;
+    }
+
+    enableTraceOnErrorOnly() {
+        this.traceOnErrorOnly = true;
     }
 
     getTimestamp() {
@@ -50,9 +55,18 @@ export class Tracer extends Span {
         }
     }
 
+    _hasError() {
+        return !!(this.error || this.data.exception || this.data.error || this.data.response?.status >= 400);
+    }
+
     async sendEvents(excludeSpans, env) {
         // Skip sending events if tracer is disabled (noTrace flag)
         if (this.disabled) {
+            return;
+        }
+
+        // Skip sending events if traceOnErrorOnly is enabled and no error occurred
+        if (this.traceOnErrorOnly && !this._hasError()) {
             return;
         }
 
