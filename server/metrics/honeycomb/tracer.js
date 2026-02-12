@@ -67,15 +67,23 @@ export class Tracer extends Span {
         if (!this.waitUntilSpan) {
             this.waitUntilSpan = this.startChildSpan('wait-until', this.serviceName);
         }
-        parentSpanStore.run(this.waitUntilSpan, async () => {
-            this.waitUntilTasks.push(task());
-        });
+        // Store the task without invoking it here. Execution is deferred until
+        // executeWaitUntil runs inside the real ctx.waitUntil (after the response).
+        // Invoking here would cause waitUntil work to run in parallel with the
+        // main handler (interleaving).
+        this.waitUntilTasks.push(task);
     }
 
     async executeWaitUntil(env) {
         if (this.waitUntilSpan) {
             try {
-                const promiseStatus = await Promise.allSettled(this.waitUntilTasks);
+                const promises = this.waitUntilTasks.map(async (task) => {
+                    await Promise.resolve();
+                    return parentSpanStore.run(this.waitUntilSpan, () =>
+                        typeof task === 'function' ? task() : task,
+                    );
+                });
+                const promiseStatus = await Promise.allSettled(promises);
                 this.waitUntilSpan.addData({ promise_status: promiseStatus });
                 const error = promiseStatus.find((p) => p.status === 'rejected');
                 if (error) {
