@@ -18,6 +18,7 @@ export default async function apiTokenAuth(context) {
     // the appid is primarily used for the user and orders partition in identity, profile and store service.
     // the appid is nothing but tenant separation.
     context.authInfo = {
+        authName: 'apiToken',
         appid: tokenInfo.clientId,
         sub: tokenInfo.subject,
         disableOrderSaving: tokenInfo.disableOrderSaving,

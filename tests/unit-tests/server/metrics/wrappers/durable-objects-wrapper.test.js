@@ -13,15 +13,19 @@ import * as debugUtils from '../../../../../utils/debug-utils.js';
 import { createFetchMock } from '../../../mocks/fetch.js';
 import { createTracerMock } from '../../../mocks/tracer.js';
 
-vi.mock('../../../../platforms/cloudflare/router.js', () => ({
-    createContext: async (request, env, ctx, version) => ({
-        tracer: request?.tracer,
-        storage: createMockStorage(), // Use our helper function
-        env,
-        ctx,
-        version,
-    }),
-}));
+vi.mock('../../../../platforms/cloudflare/router.js', async () => {
+    const actual = await vi.importActual('../../../../platforms/cloudflare/router.js');
+    return {
+        ...actual,
+        createContext: async (request, env, ctx, version) => ({
+            tracer: request?.tracer,
+            storage: createMockStorage(), // Use our helper function
+            env,
+            ctx,
+            version,
+        }),
+    };
+});
 
 function createTestContext(spanOverrides = {}) {
     const spans = [];
@@ -763,7 +767,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id' },
-                skipTrace: false,
+
                 version: '1.0',
             };
 
@@ -778,7 +782,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id' },
-                skipTrace: false,
+
                 version: '1.0',
             };
 
@@ -790,18 +794,18 @@ describe('Server', () => {
             expect(rpcTarget.callCount).toBe(1);
         });
 
-        it('should handle trace context without full tracing when skipTrace is true', async () => {
+        it('should handle trace context without full tracing when tracerConfig has no apiKey/dataset', async () => {
             const rpcTarget = new MockRpcTarget();
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id' },
-                skipTrace: true, // Skip tracing
+                tracerConfig: {}, // No apiKey or dataset - shouldSkipTrace returns true
                 version: '1.0',
             };
 
             const wrapped = wrapRpcTarget(rpcTarget, durableObjectTarget);
 
-            // Call with trace context, but skipTrace is true
+            // Call with trace context, but shouldSkipTrace is true
             const argsWithTrace = ['arg1', 'arg2', { __traceContext: { traceparent: 'test-trace' } }];
             const result = await wrapped.testMethod(...argsWithTrace);
 
@@ -817,7 +821,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
-                skipTrace: false,
+
                 version: '1.0',
                 tracerConfig: { apiKey: 'test', dataset: 'test' },
                 name: 'TestDO',
@@ -852,7 +856,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id', waitUntil: vi.fn((p) => waitUntilPromises.push(p)) },
-                skipTrace: false,
+
                 version: '1.0',
                 tracerConfig: { apiKey: 'test', dataset: 'test' },
                 name: 'TestDO',
@@ -886,7 +890,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: 'test-id' },
-                skipTrace: false,
+
                 version: '1.0',
             };
 
@@ -902,7 +906,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 name: 'TestDO',
                 _parentTracer: parentTracer,
@@ -941,7 +945,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 name: 'TestDO',
             };
@@ -987,7 +991,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 name: 'TestDO',
                 _parentTracer: parentTracer,
@@ -1025,7 +1029,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 name: 'TestDO',
                 _parentTracer: parentTracer,
@@ -1060,7 +1064,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 name: 'TestDO',
                 _parentTracer: parentTracer,
@@ -1082,7 +1086,7 @@ describe('Server', () => {
             const durableObjectTarget = {
                 env: {},
                 ctx: { id: { toString: () => 'test-id', name: 'test-name' } },
-                skipTrace: false,
+
                 version: '1.0',
                 // name is not provided
                 _parentTracer: parentTracer,
@@ -1259,6 +1263,125 @@ describe('Server', () => {
 
             const response = await instance.fetch(request);
             expect(response.status).toBe(200);
+        });
+
+        describe('envLoader integration', () => {
+            class EnvLoaderTestDO {
+                constructor(ctx, env) {
+                    this.ctx = ctx;
+                    this.env = env;
+                    this.state = ctx;
+                }
+                async fetch() {
+                    return new Response('ok');
+                }
+                async alarm() {
+                    return 'alarm-done';
+                }
+                async customMethod() {
+                    return 'result';
+                }
+            }
+
+            function createDOCtx() {
+                return {
+                    id: { toString: () => 'test-id', name: 'test-name' },
+                    storage: createMockStorage(),
+                    waitUntil: vi.fn(),
+                };
+            }
+
+            function createEnvWithLoader(envOverrides = {}) {
+                return {
+                    envLoader: {
+                        getEnvVars: async () => ({
+                            HONEYCOMB_API_KEY: 'envloader-key',
+                            HONEYCOMB_DATASET: 'envloader-dataset',
+                        }),
+                    },
+                    ...envOverrides,
+                };
+            }
+
+            function wrapTestDO(configOverrides = {}) {
+                return cloudflareDurableObjectWrapper({ serviceName: 'test-service', data: { version: '1.0' }, ...configOverrides }, EnvLoaderTestDO, 'TestDO');
+            }
+
+            function mockHoneycombBatch(dataset) {
+                createFetchMock('https://api.honeycomb.io').post(`/1/batch/${dataset}`).reply(200);
+            }
+
+            it('should enable tracing in fetch() when envLoader provides honeycomb keys not available at construction', async () => {
+                const tracer = createTracerMock();
+                const mockCtx = createDOCtx();
+                const mockEnv = createEnvWithLoader();
+                const Wrapped = wrapTestDO();
+
+                const instance = new Wrapped(mockCtx, mockEnv);
+                const request = new Request('http://test.com');
+                request.tracer = tracer;
+
+                await contextStore.run(mockCtx, async () => {
+                    const response = await instance.fetch(request);
+                    expect(response.status).toBe(200);
+                });
+
+                expect(mockEnv.HONEYCOMB_API_KEY).toBe('envloader-key');
+                expect(tracer.finish).toHaveBeenCalledTimes(1);
+            });
+
+            it('should enable tracing in alarm() when envLoader provides honeycomb keys not available at construction', async () => {
+                const mockCtx = createDOCtx();
+                const mockEnv = createEnvWithLoader();
+                mockHoneycombBatch('envloader-dataset');
+                const Wrapped = wrapTestDO();
+
+                const instance = new Wrapped(mockCtx, mockEnv);
+                await instance.alarm();
+
+                expect(mockEnv.HONEYCOMB_API_KEY).toBe('envloader-key');
+                expect(mockCtx.waitUntil).toHaveBeenCalled();
+            });
+
+            it('should enable tracing in RPC path when envLoader provides honeycomb keys not available at construction', async () => {
+                const mockCtx = createDOCtx();
+                const mockEnv = createEnvWithLoader();
+                mockHoneycombBatch('envloader-dataset');
+                const Wrapped = wrapTestDO();
+
+                const instance = new Wrapped(mockCtx, mockEnv);
+                await instance.customMethod({
+                    __traceContext: {
+                        traceparent: '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01',
+                    },
+                });
+
+                expect(mockEnv.HONEYCOMB_API_KEY).toBe('envloader-key');
+                expect(mockCtx.waitUntil).toHaveBeenCalled();
+            });
+
+            it('should prioritize constructor env keys over envLoader keys for tracing config', async () => {
+                const tracer = createTracerMock();
+                const mockCtx = createDOCtx();
+                const mockEnv = createEnvWithLoader({
+                    HONEYCOMB_API_KEY: 'constructor-key',
+                    HONEYCOMB_DATASET: 'constructor-dataset',
+                });
+                const Wrapped = wrapTestDO();
+
+                const instance = new Wrapped(mockCtx, mockEnv);
+                const request = new Request('http://test.com');
+                request.tracer = tracer;
+
+                await contextStore.run(mockCtx, async () => {
+                    const response = await instance.fetch(request);
+                    expect(response.status).toBe(200);
+                });
+
+                expect(mockEnv.HONEYCOMB_API_KEY).toBe('constructor-key');
+                expect(mockEnv.HONEYCOMB_DATASET).toBe('constructor-dataset');
+                expect(tracer.finish).toHaveBeenCalledTimes(1);
+            });
         });
     });
 });

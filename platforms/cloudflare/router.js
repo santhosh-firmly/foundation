@@ -187,12 +187,15 @@ export async function formatResponse(context) {
     }
 
     if (res.body !== null && res.body !== undefined && !(res.body instanceof ReadableStream) && typeof res.body === 'object') {
-        // If debug header is present, include logs in response
-        if (includeDebugLogs && context.tracer?.data?.logs) {
+        // If debug header is present, include logs and traces in response
+        if (includeDebugLogs && context.tracer) {
+            const logs = context.tracer.data?.logs || [];
+            const traces = context.tracer.toHoneycombEvents ? context.tracer.toHoneycombEvents() : [];
             res.body = {
                 ...res.body,
                 _debug: {
-                    logs: context.tracer.data.logs,
+                    logs,
+                    traces,
                 },
             };
         }

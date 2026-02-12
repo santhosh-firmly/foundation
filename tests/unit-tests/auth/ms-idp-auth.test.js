@@ -36,8 +36,9 @@ describe('Auth Strategy', () => {
         });
 
         it('Should successfully validate the JWT', async () => {
+            const mockClaims = { appid: 'test-app', aud: 'test-audience' };
             const mockJwt = await import('../../../auth/jwt.js');
-            mockJwt.verifyAdToken = vi.fn().mockReturnValue('claims');
+            mockJwt.verifyAdToken = vi.fn().mockReturnValue(mockClaims);
 
             const mockAuthUtils = await import('../../../auth/auth-utils.js');
             mockAuthUtils.getIssuerFromUnverifiedClaims = vi.fn().mockReturnValue('issuer');
@@ -58,7 +59,8 @@ describe('Auth Strategy', () => {
             expect(mockJwt.verifyAdToken).toHaveBeenCalledTimes(1);
             expect(mockJwt.verifyAdToken).toHaveBeenCalledWith(context, 'jwt', undefined);
             expect(mockAuthUtils.assertClaims).toHaveBeenCalledTimes(1);
-            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith('claims', ['appid', 'aud'], ['']);
+            expect(mockAuthUtils.assertClaims).toHaveBeenCalledWith({ ...mockClaims, authName: 'azureAD' }, ['appid', 'aud'], ['']);
+            expect(context.authInfo.authName).toBe('azureAD');
         });
     });
 });

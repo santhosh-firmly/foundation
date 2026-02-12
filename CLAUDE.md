@@ -67,7 +67,7 @@ Central hub for HTTP request processing in Cloudflare Workers with built-in sche
 Flexible multi-strategy authentication system supporting device tokens, app auth, JWT (multiple algorithms), Azure AD/Entra ID, API tokens, and composite strategies. Includes JWT signing/verification with RS256, EdDSA, ES256/384/512, PS256/384/512, and remote JWKS support.
 
 ### `/clients` - External Communication
-Advanced HTTP client with proxy support (egress, home proxy rotation), automatic retry, cookie jar, request/response interceptors, and header redaction. Includes specialized clients for GraphQL, HTML extraction, and Airtable integration.
+Advanced HTTP client with proxy support (egress, home proxy rotation), automatic retry, cookie jar, request/response interceptors, and header redaction. Includes specialized clients for GraphQL, HTML extraction, Airtable integration, and browser automation (Puppeteer) with session management.
 
 ### `/crypto` - Encryption & Key Management
 Cryptographic operations for data encryption/decryption with key derivation, generation, and rotation.
@@ -99,6 +99,7 @@ Cloudflare Workers specific abstractions for routing, caching, and error handlin
 - **Type**: ES Module (`"type": "module"`)
 - **Main Export**: Library (no main field - imported as `foundation/...`)
 - **Published Files**: Directories and files listed in `package.json`'s `files` array
+- **Peer Dependencies**: `@cloudflare/puppeteer` (required for browser automation features)
 
 ### Common Commands
 
@@ -178,6 +179,98 @@ const result = await post(context, 'https://api.example.com/endpoint', {
 });
 ```
 
+### Browser Client Pattern
+```javascript
+import { 
+    launchBrowser, 
+    createPage, 
+    closeBrowser, 
+    createBrowserAndPage,
+    getBrowserSessions,
+    getBrowserLimits,
+    getBrowserHistory
+} from 'foundation/clients/browser-client.js';
+
+// Basic usage (manual cleanup)
+const browser = await launchBrowser(context.env, {
+    retries: 3,                    // Number of retry attempts (default: 0, no retries)
+    retryDelay: 1000,              // Fixed delay in ms, or function(attempt) => delay
+    keepAlive: 300000              // Browser keep-alive time in ms (optional)
+});
+const page = await createPage(browser, { 
+    defaultTimeout: 30000          // Page operation timeout in ms (optional)
+});
+try {
+    await page.goto('https://example.com');
+    const result = await page.evaluate(() => document.title);
+} finally {
+    await closeBrowser(browser, {
+        throwOnError: false        // Whether to throw on close errors (default: false)
+    });
+}
+
+// Using helper (auto cleanup)
+const result = await createBrowserAndPage(
+    context.env,
+    {
+        launchOptions: { 
+            retries: 3, 
+            keepAlive: 600000,
+            retryDelay: (attempt) => Math.pow(2, attempt) * 1000  // Exponential backoff (default)
+        },
+        pageOptions: { 
+            defaultTimeout: 45000 
+        },
+        closeOptions: { 
+            throwOnError: false 
+        }
+    },
+    async (page, browser) => {
+        await page.goto('https://example.com');
+        return await page.evaluate(() => document.title);
+    }
+);
+
+// Session management utilities
+const sessions = await getBrowserSessions(context.env);
+// Returns: [{ connectionId, sessionId, startTime }, ...]
+
+const limits = await getBrowserLimits(context.env);
+// Returns: { 
+//   activeSessions: [{ id: string }],
+//   allowedBrowserAcquisitions: number,
+//   maxConcurrentSessions: number,
+//   timeUntilNextAllowedBrowserAcquisition: number
+// }
+if (limits.allowedBrowserAcquisitions === 0) {
+    // Rate limited, wait before launching
+}
+
+const history = await getBrowserHistory(context.env);
+// Returns: [{ sessionId, startTime, endTime, closeReason, closeReasonText }, ...]
+```
+
+**Browser Client Options:**
+- `launchBrowser(env, options)`:
+  - `retries` (number, default: 0) - Number of retry attempts on failure (0 = no retries, fail fast)
+  - `retryDelay` (number | function, default: exponential backoff) - Delay between retries in ms, or function(attempt) => delay
+  - `keepAlive` (number, optional) - Browser keep-alive time in milliseconds
+- `createPage(browser, options)`:
+  - `defaultTimeout` (number, optional) - Default timeout for page operations in ms
+- `closeBrowser(browser, options)`:
+  - `throwOnError` (boolean, default: false) - Whether to throw errors on close failure
+- `createBrowserAndPage(env, options, callback)`:
+  - `launchOptions` - Options passed to `launchBrowser`
+  - `pageOptions` - Options passed to `createPage`
+  - `closeOptions` - Options passed to `closeBrowser`
+
+**Error Handling:**
+- Throws `ErrorStoreUnavailable` if browser binding is missing or launch fails after all retries
+- Retry uses exponential backoff by default: 1s, 2s, 4s, 8s, etc. (2^attempt * 1000ms)
+- Custom retry delay can be a number (fixed delay) or function(attempt) => delay
+
+**Note**: Browser client requires `@cloudflare/puppeteer` as a peer dependency. Services using browser features must install it in their `package.json`. Browser binding must be configured in `wrangler.json`.
+
 ### Data Access Pattern
 ```javascript
 import { accessData } from 'foundation/data-management/data-accessor.js';
@@ -207,6 +300,18 @@ const deviceId = await verifyDeviceToken(context);
 - Cookie jar persistence
 - Request/response interceptors
 - Secret header injection
+
+### Browser Automation
+- Cloudflare Puppeteer integration with lazy loading (dynamic import)
+- Browser launch with configurable retry logic and exponential backoff (default: 2^attempt * 1000ms)
+- Custom retry delay support (fixed number or function-based)
+- Page creation with optional timeout configuration
+- Automatic browser cleanup with error handling (configurable throwOnError)
+- Session management utilities: `getBrowserSessions()`, `getBrowserLimits()`, `getBrowserHistory()`
+- Helper function `createBrowserAndPage()` for automatic resource cleanup
+- All options configurable from caller (retries, retryDelay, timeouts, keepAlive, throwOnError)
+- Comprehensive error messages with available bindings when browser binding is missing
+- Requires `@cloudflare/puppeteer` peer dependency and browser binding in wrangler.json
 
 ### Flexible Authentication
 - Multiple strategies with composition support

@@ -624,7 +624,7 @@ describe('formatResponse', () => {
         expect(body._debug).toBeUndefined();
     });
 
-    it('should NOT include _debug when tracer has no logs', async () => {
+    it('should include _debug with empty logs when tracer has no logs', async () => {
         const headers = new Headers();
         headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
         const request = new Request('https://firmly.ai/', { headers });
@@ -637,7 +637,10 @@ describe('formatResponse', () => {
         const response = await formatResponse(context);
         const body = await response.json();
 
-        expect(body._debug).toBeUndefined();
+        // _debug is still included with empty arrays when tracer exists
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toEqual([]);
+        expect(body._debug.traces).toEqual([]);
     });
 
     it('should NOT include _debug when tracer is null', async () => {
@@ -685,5 +688,86 @@ describe('formatResponse', () => {
         const response = await formatResponse(context);
 
         expect(await response.text()).toBe('plain text response');
+    });
+
+    it('should include _debug.traces when tracer.toHoneycombEvents is available', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'local' }, {});
+        context.tracer = {
+            data: {
+                logs: [['Log entry']],
+            },
+            toHoneycombEvents: () => [
+                { name: 'span1', duration: 100 },
+                { name: 'span2', duration: 200 },
+            ],
+        };
+        context.res.body = { data: 'test' };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toHaveLength(1);
+        expect(body._debug.traces).toHaveLength(2);
+        expect(body._debug.traces[0]).toEqual({ name: 'span1', duration: 100 });
+        expect(body._debug.traces[1]).toEqual({ name: 'span2', duration: 200 });
+    });
+
+    it('should include empty traces array when toHoneycombEvents is not available', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'local' }, {});
+        context.tracer = {
+            data: {
+                logs: [['Log entry']],
+            },
+            // No toHoneycombEvents method
+        };
+        context.res.body = { data: 'test' };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toHaveLength(1);
+        expect(body._debug.traces).toEqual([]);
+    });
+
+    it('should include both logs and traces in _debug for local env with debug header', async () => {
+        const headers = new Headers();
+        headers.set('x-firmly-debug', DEBUG_HEADER_VALUE);
+        const request = new Request('https://firmly.ai/', { headers });
+
+        const context = await createContext(request, { FIRMLY_ENV: 'local' }, {});
+        context.tracer = {
+            data: {
+                logs: [
+                    ['2024-01-01T00:00:00.000Z', 'Scope1', 'First log'],
+                    ['2024-01-01T00:00:01.000Z', 'Scope2', 'Second log'],
+                ],
+            },
+            toHoneycombEvents: () => [
+                { name: 'root', duration: 500, status: 200 },
+            ],
+        };
+        context.res.body = { result: 'success' };
+        context.res.status = 200;
+
+        const response = await formatResponse(context);
+        const body = await response.json();
+
+        expect(body.result).toEqual('success');
+        expect(body._debug).toBeDefined();
+        expect(body._debug.logs).toHaveLength(2);
+        expect(body._debug.traces).toHaveLength(1);
+        expect(body._debug.traces[0].name).toEqual('root');
     });
 });

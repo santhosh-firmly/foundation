@@ -1,3 +1,6 @@
+import { getSharedEnvVars } from '../platforms/cloudflare/router.js';
+import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../utils/debug-utils.js';
+
 import { cloudflareWorkerWrapper } from './metrics/honeycomb/wrappers/module-wrapper.js';
 
 /**
@@ -23,8 +26,14 @@ export default function wrapRequest(serviceName, version, entryPoint) {
     const wrappedFetch = cloudflareWorkerWrapper(config, entryPoint);
 
     return {
-        fetch(request, env, ctx) {
-            if (env.HONEYCOMB_DATASET && env.HONEYCOMB_API_KEY) {
+        async fetch(request, env, ctx) {
+            await getSharedEnvVars(env);
+
+            const isDebugEnv = DEBUG_ALLOWED_ENVS.includes(String(env?.FIRMLY_ENV || '').toLowerCase());
+            const debugHeader = request?.headers?.get?.('x-firmly-debug');
+            const forceTrace = isDebugEnv && debugHeader === DEBUG_HEADER_VALUE;
+
+            if ((env.HONEYCOMB_DATASET && env.HONEYCOMB_API_KEY) || forceTrace) {
                 return wrappedFetch.fetch(request, env, ctx);
             }
 

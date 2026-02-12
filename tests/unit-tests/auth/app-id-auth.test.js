@@ -27,6 +27,7 @@ describe('Auth Strategy', () => {
             expect(context.env.app_identifiers.get).toHaveBeenCalledTimes(1);
             expect(context.env.app_identifiers.get).toHaveBeenCalledWith(appId, { type: 'json' });
             expect(context.authInfo).toEqual({
+                authName: 'appId',
                 appid: 'clientId',
                 sub: 'subject',
                 disableOrderSaving: true,
@@ -111,6 +112,7 @@ describe('Auth Strategy', () => {
             expect(context.env.app_identifiers.get).toHaveBeenCalledTimes(1);
             expect(context.env.app_identifiers.get).toHaveBeenCalledWith(appId, { type: 'json' });
             expect(context.authInfo).toEqual({
+                authName: 'appId',
                 appid: 'clientId',
                 sub: 'subject',
                 disableOrderSaving: true,
@@ -149,6 +151,7 @@ describe('Auth Strategy', () => {
             expect(context.env.app_identifiers.get).toHaveBeenCalledTimes(1);
             expect(context.env.app_identifiers.get).toHaveBeenCalledWith(appId, { type: 'json' });
             expect(context.authInfo).toEqual({
+                authName: 'appId',
                 appid: 'clientId',
                 sub: 'subject',
                 disableOrderSaving: true,
