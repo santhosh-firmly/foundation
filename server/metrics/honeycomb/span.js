@@ -18,7 +18,7 @@ const redactHeaders = (from, toRedact = []) => {
 
 const isLowerEnvironment = (env) => ['dev', 'qa', 'local'].includes(env);
 
-const readBodyWithLimit = async (source, maxSize, errorPrefix) => {
+export const readBodyWithLimit = async (source, maxSize, errorPrefix) => {
     try {
         const clone = source.clone();
         const bodyText = await clone.text();

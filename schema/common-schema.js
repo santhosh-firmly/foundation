@@ -583,6 +583,7 @@ export const ShoppingCart = object({
     payment_url: optional(string()),
     urls: object({
         thank_you_page: optional(uri()),
+        order_status_page: optional(uri()),
     }),
     payment_method_options: optional(array(PaymentMethodOptions)),
     notice: optional(array(string())),

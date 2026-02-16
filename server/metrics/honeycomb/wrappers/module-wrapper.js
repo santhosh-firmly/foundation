@@ -1,6 +1,7 @@
 import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
 import { CronTracer } from '../cron-tracer.js';
 import { RequestTracer } from '../request-tracer.js';
+import { encryptAndPushToR2 } from '../r2-debug.js';
 
 import { wrapCaches } from './caches-wrapper.js';
 import { wrapD1 } from './d1-wrapper.js';
@@ -8,6 +9,53 @@ import { wrapDurableObject } from './durable-objects-wrapper.js';
 import { wrapFetcher } from './fetcher-wrapper.js';
 import { wrapKV } from './kv-wrapper.js';
 import { wrapR2 } from './r2-wrapper.js'; // Ensure consistent casing
+import { DEBUG_ALLOWED_ENVS, DEBUG_HEADER_VALUE } from '../../../../utils/debug-utils.js';
+
+function isR2LoggingUntilValid(until) {
+    if (until == null || until === '') return false;
+    const t = new Date(until).getTime();
+    return !Number.isNaN(t) && Date.now() <= t;
+}
+
+/**
+ * Decide whether to push this request's trace to R2. Two independent modes (from store_info):
+ * 1. All-traffic (initial days): push every request when r2_all_traffic_logging_until is valid (date not past), even if no external call failed.
+ * 2. Error logging: when r2_error_logging_enabled is true and any external call failed, push the full flow (all calls, success + failure).
+ * In both cases we push the entire buffer: incoming request + all external calls + final response.
+ */
+function shouldPushR2Trace(tracer) {
+    if (!tracer?.debugBuffer || !Array.isArray(tracer.debugBuffer) || tracer.debugBuffer.length === 0) {
+        return false;
+    }
+    const cfg = tracer.r2Config;
+    if (!cfg) return false;
+    const errorEnabled = cfg.errorLoggingEnabled === true;
+    const allTrafficValid = isR2LoggingUntilValid(cfg.allTrafficLoggingUntil);
+    if (tracer.r2CaptureNeeded && errorEnabled) return true;
+    if (allTrafficValid) return true;
+    return false;
+}
+
+function scheduleR2Push(tracer, env, error) {
+    if (!shouldPushR2Trace(tracer)) return;
+    if (tracer.r2PushScheduled) return;
+    tracer.r2PushScheduled = true;
+    const traceId = tracer.getTraceId();
+    const route = tracer.request?.url ? new URL(tracer.request.url).pathname : '';
+    const merchantId = tracer.data?.domain ?? 'unknown';
+    const errorSummary = error
+        ? { message: error?.message ?? String(error), name: error?.name }
+        : undefined;
+    const envelope = {
+        traceId,
+        env: env.FIRMLY_ENV,
+        route,
+        merchantId,
+        errorSummary,
+        entries: [...tracer.debugBuffer],
+    };
+    tracer.addTask(() => encryptAndPushToR2(env, envelope));
+}
 
 const instanceOf = (name) => (e) => e.constructor?.name?.toLowerCase() === name;
 
@@ -92,14 +140,25 @@ function createProxy(proxyTarget, TracerClass, config) {
             const wrappedEnv = wrapEnv(tracer, env);
             const wrappedCtx = wrapCtx(tracer, ctx);
 
+            // Initialize R2 debug buffer with incoming request (use clone so handler can read body)
+            if (TracerClass.name === 'RequestTracer' && requestOrEvent?.clone) {
+                try {
+                    await tracer.initDebugBuffer(requestOrEvent.clone());
+                } catch (_) {
+                    // non-blocking
+                }
+            }
+
             try {
                 const result = await Reflect.apply(target, thisArg, [requestOrEvent, wrappedEnv, wrappedCtx]);
                 await tracer.finish(result);
                 return result;
             } catch (err) {
+                scheduleR2Push(tracer, env, err);
                 await tracer.finish(undefined, err);
                 throw err;
             } finally {
+                scheduleR2Push(tracer, env);
                 // NOTE: This waitUntil is not wrapped.
                 ctx.waitUntil(tracer.executeWaitUntil(env));
             }

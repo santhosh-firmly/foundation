@@ -3,6 +3,7 @@ import { buildCookieHeader, updateJar } from '../managers/cookie-manager.js';
 import { isEmpty } from '../utils/dash.js';
 import { sendFetchToDebugger } from '../utils/debug-utils.js';
 import { getLogger } from '../utils/log.js';
+import { buildExternalCallEntry } from '../server/metrics/honeycomb/r2-debug.js';
 
 import { getWebBotAuthSignatureHeaders, shouldUseWebBotAuth } from './web-bot-auth.js';
 
@@ -235,6 +236,32 @@ async function fetchWithOptionalProxy(context, url, method, headers, body, opts,
         // Capture response data for debugging
         sendFetchToDebugger(context, method, url, headers, body, response);
 
+        // Append to R2 debug buffer (non-blocking best-effort; failures are ignored). Skip if at buffer limit.
+        if (context.tracer?.shouldBufferNextExternalCall?.()) {
+            try {
+                const cfg = context.tracer.r2Config || {};
+                const limits = {
+                    maxRequestBodyBytes: cfg.maxRequestBodyBytes,
+                    maxResponseBodyBytes: cfg.maxResponseBodyBytes,
+                };
+                const entry = await buildExternalCallEntry(
+                    method,
+                    url,
+                    headers,
+                    body,
+                    response,
+                    context.tracer.getTraceId(),
+                    limits,
+                );
+                context.tracer.pushToDebugBuffer(entry);
+                if (!response.ok || response.status >= 400) {
+                    context.tracer.markR2CaptureNeeded();
+                }
+            } catch (_) {
+                // do not fail the request
+            }
+        }
+
         return response;
     });
 }
@@ -401,24 +428,32 @@ async function processResponse(response) {
 export async function request(context, opts) {
     const updateCookieJar = opts.updateCookieJar ?? true;
     const maxRetryCount = opts.maxRetryCount ?? 3;
-    const response = await retryWrapper(maxRetryCount, async (retryCount) => {
-        const followRedirect = opts.followRedirect ?? true;
-        return followRedirectWrapper(context, followRedirect, 10, opts, async (url, method, headers, body) => {
-            // Construct cookie header for the request. It may have changed during the redirect.
-            if (context.getSessionState && !opts.noCookieJar) {
-                headers.cookie = await buildCookieHeader(context, url);
-            }
+    let response;
+    try {
+        response = await retryWrapper(maxRetryCount, async (retryCount) => {
+            const followRedirect = opts.followRedirect ?? true;
+            return followRedirectWrapper(context, followRedirect, 10, opts, async (url, method, headers, body) => {
+                // Construct cookie header for the request. It may have changed during the redirect.
+                if (context.getSessionState && !opts.noCookieJar) {
+                    headers.cookie = await buildCookieHeader(context, url);
+                }
 
-            const response = await fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount);
+                const res = await fetchWithOptionalProxy(context, url, method, headers, body, opts, retryCount);
 
-            // Save the cookies from the response. It needs to be done before processing redirects.
-            if (context.getSessionState && !opts.noCookieJar && updateCookieJar) {
-                await updateJar(context, response, url);
-            }
+                // Save the cookies from the response. It needs to be done before processing redirects.
+                if (context.getSessionState && !opts.noCookieJar && updateCookieJar) {
+                    await updateJar(context, res, url);
+                }
 
-            return response;
+                return res;
+            });
         });
-    });
+    } catch (e) {
+        if (context.tracer?.markR2CaptureNeeded) {
+            context.tracer.markR2CaptureNeeded();
+        }
+        throw e;
+    }
 
     const shouldProcessResponse = opts.processResponse ?? true;
     if (shouldProcessResponse) {
